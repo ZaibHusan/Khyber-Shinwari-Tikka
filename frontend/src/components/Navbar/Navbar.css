@@ -1,0 +1,337 @@
+.main_navbar {
+  position: relative;
+  width: 100%;
+  height: 100px;
+  background: transparent;
+  z-index: 100;
+  overflow: visible;
+}
+
+.navbar_container {
+  position: relative;
+  width: 100%;
+  max-width: 1400px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 75px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: visible;
+}
+
+/* LEFT: Location button */
+.navbar_left {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 33.333%;
+}
+
+.location_button {
+  min-height: 54px;
+  padding: 8px 22px 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f43b45;
+  color: #fff;
+  cursor: pointer;
+  /* Exact Nando's slanted polygon */
+  clip-path: polygon(0 0, 100% 6%, 97% 100%, 0 95%);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.location_button:hover {
+  background: #df1528;
+}
+
+.location_icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+/* Makes the Lucide MapPin look solid white with a red center dot like Nando's */
+.pin_svg {
+  width: 24px;
+  height: 24px;
+  fill: #ffffff;
+  color: #f43b45;
+}
+
+
+
+.location_text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
+  font-family: 'Titillium Web', sans-serif;
+  color: #ffffff;
+}
+
+.location_text strong {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+
+.location_text small {
+  margin-top: 1px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0px;
+}
+
+
+/* CENTER: Oversized logo */
+.navbar_center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -37%);
+  width: 210px;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  z-index: 5;
+}
+
+.navbar_logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* RIGHT: Cart and menu */
+.navbar_right {
+  width: 33.333%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.navbar_icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+/* Nando's Takeaway Bag styling updated with image */
+.cart_button {
+  background: transparent !important;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.cart_img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  pointer-events: none;
+  display: block;
+}
+
+.cart_count {
+  position: absolute;
+  top: 0px;
+  right: -4px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background-color: #ed1027;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(237, 16, 39, 0.35);
+}
+
+/* Nando's Soft Pink/Red Menu Button */
+.menu_button {
+  background: #e67d85;
+  color: #c9182b;
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+}
+
+
+
+.menu_svg {
+  width: 22px;
+  height: 22px;
+  color: #b80d1e;
+}
+
+/* =========================================================
+   PHONE VIEW ONLY (Matches Nando's Mobile Screenshot)
+   ========================================================= */
+@media (max-width: 768px) {
+  .main_navbar {
+    height: 70px;
+  }
+
+  .navbar_container {
+    padding: 0 14px;
+    justify-content: flex-start;
+    
+  }
+
+  /* 1. Move Logo to Far Left */
+  .navbar_center {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: translateY(6px);
+    order: 1;
+    width: 96px;
+    height: 78px;
+    margin-right: auto;
+  }
+
+  /* 2. Move Location Pin Strip to the Right & Hide Text */
+  .navbar_left {
+    order: 2;
+    width: auto;
+    margin-right: 12px;
+  }
+
+  .location_button {
+    min-height: 20px;
+    height: 20px;
+    width: 52px;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    clip-path: polygon(0 8%, 100% 0, 96% 100%, 0 92%);
+  }
+
+  .location_text {
+    display: none;
+  }
+
+  .pin_svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* 3. Keep Cart & Hamburger on Far Right */
+  .navbar_right {
+    order: 3;
+    width: auto;
+    gap: 10px;
+  }
+
+  .cart_button {
+    width: 28px;
+    height: 28px;
+  }
+
+  .cart_img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .cart_count {
+    top: -4px;
+    right: -4px;
+    min-width: 14px;
+    height: 14px;
+    font-size: 8px;
+    padding: 0 3px;
+  }
+
+  .menu_button {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  .menu_svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 380px) {
+  .navbar_container {
+    padding: 0 10px;
+  }
+
+  .navbar_center {
+    width: 82px;
+    height: 68px;
+  }
+
+  .navbar_left {
+    margin-right: 8px;
+  }
+
+  .location_button {
+    width: 44px;
+    height: 18px;
+    min-height: 18px;
+  }
+
+  .pin_svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .navbar_right {
+    gap: 7px;
+  }
+}
+
+/* Smooth, premium interactions */
+.location_button,
+.navbar_icon {
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+
+.location_button:focus-visible,
+.navbar_icon:focus-visible,
+.navbar_center:focus-visible {
+  outline: 2px solid #e7192d;
+  outline-offset: 4px;
+}
+
+/* Preserve accessible reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .location_button,
+  .navbar_icon,
+  .navbar_logo {
+    transition: none !important;
+    animation: none !important;
+  }
+}

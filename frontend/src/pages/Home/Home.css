@@ -1,0 +1,14 @@
+/* Home layout — keeps everything predictable for sticky positioning */
+.home {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* IMPORTANT: no overflow here — overflow: hidden would break position: sticky */
+  overflow: visible;
+}
+
+/* Ensure main sections don't clip sticky children */
+.home > * {
+  min-width: 0;
+}

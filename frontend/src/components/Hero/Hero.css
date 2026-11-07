@@ -1,0 +1,359 @@
+/* =========================================================
+   OUTER SECTION WRAPPER
+   ========================================================= */
+.nandos_hero_section {
+  width: 100%;
+  max-width: 1360px;
+  margin: 40px auto 0 auto;
+  padding: 6px 25px;
+  box-sizing: border-box;
+  background-color: transparent;
+}
+
+/* =========================================================
+   MAIN ROUNDED CARD (Holds Image + Bottom Spacer)
+   ========================================================= */
+.nandos_hero_card {
+  width: 100%;
+  background-color: #f4f5f7;
+  border-radius: 36px;
+  border: 1px solid #d9dbe0;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Top Image Viewport - NO FIXED HEIGHT on default so image is never cropped */
+.nandos_slider_viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #f5f2eb;
+  line-height: 0;
+}
+
+.nandos_slider_track {
+  display: flex;
+  width: 100%;
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+  will-change: transform;
+}
+
+.nandos_slide {
+  min-width: 100%;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+/* Banner Image */
+.nandos_banner_img {
+  width: 100%;
+  height: auto !important;
+  max-height: none !important;
+  display: block;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* =========================================================
+   LEFT & RIGHT NAVIGATION ARROWS
+   ========================================================= */
+.nandos_arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%) !important;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #444444;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  z-index: 5;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.nandos_arrow:hover {
+  background: #ffffff;
+  transform: translateY(-50%) scale(1.05) !important;
+}
+
+.nandos_arrow_left {
+  left: 16px;
+}
+
+.nandos_arrow_right {
+  right: 16px;
+}
+
+.nandos_arrow_icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* =========================================================
+   BOTTOM SPACER BAR
+   ========================================================= */
+.nandos_bottom_spacer {
+  position: relative;
+  width: 100%;
+  height: 54px;
+  background-color: #f4f5f7;
+  border-top: 1px solid #e2e4e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+/* Center Pagination Dots */
+.nandos_pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.nandos_dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #555555;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.nandos_dot.is_active {
+  width: 34px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* =========================================================
+   BOTTOM-RIGHT FLOATING "SECURE PAYMENTS" GLASS BOX
+   ========================================================= */
+.nandos_secure_box {
+  position: absolute;
+  right: 0px;
+  bottom: 0px;
+  z-index: 10;
+
+  /* Frosted Grey-Glass matching Nando's live site */
+  background: rgba(165, 172, 180, 0.42);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-left: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-right: none;
+  border-bottom: none;
+
+  padding: 10px 14px 10px 16px;
+
+  /* Top-left curves inward, bottom-right matches .nandos_hero_card */
+  border-top-left-radius: 18px;
+  border-top-right-radius: 0px;
+  border-bottom-right-radius: 36px;
+  border-bottom-left-radius: 0px;
+
+  box-shadow: -3px -3px 12px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.nandos_secure_label {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  letter-spacing: 0.6px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.nandos_payment_logos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nandos_pay_card {
+  background: #ffffff;
+  width: 50px;
+  height: 28px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  padding: 2px 4px;
+  box-sizing: border-box;
+}
+
+/* WIDE card for Easypaisa so the logo has room to be BIG */
+.nandos_pay_card_wide {
+  width: 74px;
+  height: 28px;
+  padding: 2px 4px;
+}
+
+.nandos_visa_text {
+  color: #1a1f71;
+  font-size: 11px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.4px;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1;
+}
+
+.nandos_mc_svg {
+  width: 28px;
+  height: 18px;
+}
+
+/* Easypaisa container + image — fills the card cleanly */
+.nandos_easypaisa_badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.nandos_easypaisa_img {
+  width: 100%;
+  height: 22px;
+  max-width: 64px;
+  object-fit: contain;
+  display: block;
+}
+
+/* =========================================================
+   PC ONLY — crop the banner to a fixed viewport height
+   ========================================================= */
+@media (min-width: 769px) {
+  .nandos_slider_viewport {
+    height: 550px;
+  }
+
+  .nandos_banner_img {
+    width: 100%;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: cover;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE: 320px - 768px MOBILE VIEW
+   ========================================================= */
+@media (max-width: 768px) {
+  .nandos_hero_section {
+    padding: 4px 10px 12px 10px;
+    margin-top: 25px;
+  }
+
+  .nandos_hero_card {
+    border-radius: 16px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+  }
+
+  .nandos_arrow {
+    width: 22px;
+    height: 22px;
+  }
+
+  .nandos_arrow_left {
+    left: 8px;
+  }
+
+  .nandos_arrow_right {
+    right: 8px;
+  }
+
+  .nandos_arrow_icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  .nandos_bottom_spacer {
+    height: 28px;
+    padding: 0 8px;
+  }
+
+  .nandos_pagination {
+    gap: 4px;
+  }
+
+  .nandos_dot {
+    width: 4px;
+    height: 4px;
+  }
+
+  .nandos_dot.is_active {
+    width: 16px;
+    height: 4px;
+  }
+
+  .nandos_secure_box {
+    right: 0px;
+    bottom: 0px;
+    padding: 4px 6px 4px 8px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 0px;
+    border-bottom-right-radius: 16px;
+    gap: 3px;
+  }
+
+  .nandos_secure_label {
+    font-size: 5px;
+    letter-spacing: 0.3px;
+  }
+
+  .nandos_payment_logos {
+    gap: 3px;
+  }
+
+  .nandos_pay_card {
+    width: 24px;
+    height: 13px;
+    border-radius: 2.5px;
+    padding: 1px 2px;
+  }
+
+  .nandos_pay_card_wide {
+    width: 34px;
+    height: 13px;
+    padding: 1px 2px;
+  }
+
+  .nandos_visa_text {
+    font-size: 5.5px;
+  }
+
+  .nandos_mc_svg {
+    width: 13px;
+    height: 9px;
+  }
+
+  .nandos_easypaisa_img {
+    height: 10px;
+    max-width: 30px;
+  }
+}

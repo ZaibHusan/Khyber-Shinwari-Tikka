@@ -1,0 +1,135 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:wght@700;900&display=swap');
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Premium warm paper base */
+  background-color: #faf8f5;
+
+  /* Clean, professional geometric lattice + soft depth */
+  background-image:
+    /* Soft top glow — gives the page a "lit" premium feel */
+    radial-gradient(
+      ellipse 120% 80% at 50% -10%,
+      rgba(255, 253, 248, 1) 0%,
+      rgba(250, 248, 245, 0) 60%
+    ),
+
+    /* Primary diamond lattice — thin, crisp, low-contrast */
+    linear-gradient(
+      45deg,
+      transparent 49.5%,
+      rgba(180, 168, 148, 0.14) 49.5%,
+      rgba(180, 168, 148, 0.14) 50.5%,
+      transparent 50.5%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 49.5%,
+      rgba(180, 168, 148, 0.14) 49.5%,
+      rgba(180, 168, 148, 0.14) 50.5%,
+      transparent 50.5%
+    );
+
+  background-size:
+    100% 100%,
+    56px 56px,
+    56px 56px;
+
+  background-position:
+    center top,
+    center center,
+    center center;
+
+  background-repeat:
+    no-repeat,
+    repeat,
+    repeat;
+
+  color: #1a1a1a;
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+
+
+body::after {
+  content: "";
+  position: fixed;
+  bottom: 0;
+  right: 20px;
+  width: 420px;
+  height: 520px;
+  background-image: url('/images/khyber-shinwari-watermark.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: bottom right;
+  opacity: 0.08; /* Ultra-smooth professional watermark transparency */
+  pointer-events: none; /* Allows users to click right through it */
+  z-index: 0;
+}
+
+/* Responsive adjustment for mobile screens */
+@media (max-width: 768px) {
+  body::after {
+    width: 220px;
+    height: 280px;
+    right: -20px;
+    opacity: 0.05;
+  }
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+ul, ol {
+  list-style: none;
+}
+
+img, video {
+  max-width: 100%;
+  display: block;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  border: none;
+  outline: none;
+  background: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Universal centered container */
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* Utility classes for horizontal scrollable bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
