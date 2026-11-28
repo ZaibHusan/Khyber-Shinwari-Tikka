@@ -1,0 +1,655 @@
+import React, { useState } from 'react';
+import {
+  Store,
+  Clock,
+  MapPin,
+  CreditCard,
+  Phone,
+  Image as ImageIcon,
+  Plus,
+  Trash2,
+  Save,
+  Upload,
+  AlertCircle,
+  Loader2,
+} from 'lucide-react';
+import PageHeader from '../../components/PageHeader/PageHeader';
+import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
+import Toast from '../../components/Toast/Toast';
+import useSettings, { DAYS_LIST } from '../../hooks/useSettings';
+import './Settings.css';
+
+export default function Settings() {
+  const [activeTab, setActiveTab] = useState('store');
+
+  const {
+    banners,
+    loading,
+    saving,
+    bannerBusy,
+    error,
+    toast,
+    clearToast,
+    formError,
+    isStoreOpen,
+    setIsStoreOpen,
+    closedMessage,
+    setClosedMessage,
+    hoursEnabled,
+    setHoursEnabled,
+    openTime,
+    setOpenTime,
+    closeTime,
+    setCloseTime,
+    openDays,
+    toggleDay,
+    deliveryZones,
+    addDeliveryZone,
+    updateDeliveryZone,
+    removeDeliveryZone,
+    codEnabled,
+    setCodEnabled,
+    maxCodAmount,
+    setMaxCodAmount,
+    paymentAccounts,
+    addPaymentAccount,
+    updatePaymentAccount,
+    removePaymentAccount,
+    phone,
+    setPhone,
+    whatsapp,
+    setWhatsapp,
+    bannerPreview,
+    bannerTitle,
+    setBannerTitle,
+    handleBannerFileChange,
+    handleUploadBanner,
+    deleteBannerTarget,
+    setDeleteBannerTarget,
+    handleConfirmDeleteBanner,
+    handleSaveSettings,
+  } = useSettings();
+
+  if (loading) {
+    return (
+      <div className="set-container">
+        <PageHeader
+          tag="Store Control"
+          title="Store Settings"
+          subtitle="Manage store gate, Peshawar delivery zones, payments, and hero banners."
+        />
+        <div className="set-state-box">
+          <Loader2 size={28} className="set-spin" />
+          <h3>Loading store settings...</h3>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="set-container">
+        <PageHeader
+          tag="Store Control"
+          title="Store Settings"
+          subtitle="Manage store gate, Peshawar delivery zones, payments, and hero banners."
+        />
+        <div className="set-state-box">
+          <AlertCircle size={28} color="#C83D2D" />
+          <h3>Could not load settings</h3>
+          <p className="set-error-text">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="set-container">
+      <PageHeader
+        tag="Store Control"
+        title="Store Settings"
+        subtitle="Manage store gate, Peshawar delivery zones, payments, and hero banners."
+        actions={
+          <button
+            type="button"
+            className="set-header-save-btn"
+            onClick={handleSaveSettings}
+            disabled={saving}
+          >
+            <Save size={17} />
+            <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+          </button>
+        }
+      />
+
+      {formError && (
+        <div className="set-banner-alert error">
+          <AlertCircle size={17} />
+          <span>{formError}</span>
+        </div>
+      )}
+
+      {/* Horizontal Category Tab Bar */}
+      <div className="set-tabs-scroll">
+        <div className="set-tabs-bar">
+          <button
+            type="button"
+            className={`set-tab-btn ${activeTab === 'store' ? 'active' : ''}`}
+            onClick={() => setActiveTab('store')}
+          >
+            <Store size={15} />
+            <span>Store & Hours</span>
+          </button>
+          <button
+            type="button"
+            className={`set-tab-btn ${activeTab === 'delivery' ? 'active' : ''}`}
+            onClick={() => setActiveTab('delivery')}
+          >
+            <MapPin size={15} />
+            <span>Delivery Areas ({deliveryZones.length})</span>
+          </button>
+          <button
+            type="button"
+            className={`set-tab-btn ${activeTab === 'payments' ? 'active' : ''}`}
+            onClick={() => setActiveTab('payments')}
+          >
+            <CreditCard size={15} />
+            <span>Payments & COD</span>
+          </button>
+          <button
+            type="button"
+            className={`set-tab-btn ${activeTab === 'contacts' ? 'active' : ''}`}
+            onClick={() => setActiveTab('contacts')}
+          >
+            <Phone size={15} />
+            <span>Contacts</span>
+          </button>
+          <button
+            type="button"
+            className={`set-tab-btn ${activeTab === 'banners' ? 'active' : ''}`}
+            onClick={() => setActiveTab('banners')}
+          >
+            <ImageIcon size={15} />
+            <span>Hero Banners ({banners.length})</span>
+          </button>
+        </div>
+      </div>
+
+      <form className="set-content" onSubmit={handleSaveSettings}>
+        {/* 1. Master Store Gate & Business Hours */}
+        {activeTab === 'store' && (
+        <section className="set-card">
+          <div className="set-card-head">
+            <div className="set-card-icon">
+              <Store size={18} />
+            </div>
+            <div>
+              <h2>Store Gate & Business Hours</h2>
+              <p>Close online ordering anytime or set automatic daily timings.</p>
+            </div>
+          </div>
+
+          <label className={`set-gate-toggle ${isStoreOpen ? 'open' : 'closed'}`}>
+            <div>
+              <strong>
+                {isStoreOpen ? 'Store is OPEN for Orders' : 'Store is CLOSED (Main Gate)'}
+              </strong>
+              <span>
+                {isStoreOpen
+                  ? 'Customers can place orders on the website.'
+                  : 'All website ordering is paused right now.'}
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={isStoreOpen}
+              onChange={(e) => setIsStoreOpen(e.target.checked)}
+            />
+          </label>
+
+          {!isStoreOpen && (
+            <div className="set-field">
+              <label>Closed Message Shown to Customers</label>
+              <input
+                type="text"
+                placeholder="e.g. We are currently closed. Orders open at 12:00 PM."
+                value={closedMessage}
+                onChange={(e) => setClosedMessage(e.target.value)}
+              />
+            </div>
+          )}
+
+          <div className="set-divider" />
+
+          <label className="set-switch-row">
+            <div className="set-switch-label">
+              <Clock size={16} color="#C83D2D" />
+              <div>
+                <strong>Automatic Business Hours Schedule</strong>
+                <span>Only accept orders during selected days & hours (Peshawar PKT)</span>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={hoursEnabled}
+              onChange={(e) => setHoursEnabled(e.target.checked)}
+            />
+          </label>
+
+          {hoursEnabled && (
+            <div className="set-hours-box">
+              <div className="set-row-2">
+                <div className="set-field">
+                  <label>Opening Time</label>
+                  <input
+                    type="time"
+                    value={openTime}
+                    onChange={(e) => setOpenTime(e.target.value)}
+                  />
+                </div>
+                <div className="set-field">
+                  <label>Closing Time</label>
+                  <input
+                    type="time"
+                    value={closeTime}
+                    onChange={(e) => setCloseTime(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="set-field">
+                <label>Open Days</label>
+                <div className="set-days-row">
+                  {DAYS_LIST.map((day) => {
+                    const active = openDays.includes(day);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        className={`set-day-chip ${active ? 'active' : ''}`}
+                        onClick={() => toggleDay(day)}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+        )}
+
+        {/* 2. Peshawar Delivery Areas */}
+        {activeTab === 'delivery' && (
+        <section className="set-card">
+          <div className="set-card-head">
+            <div className="set-card-icon">
+              <MapPin size={18} />
+            </div>
+            <div className="set-card-head-text">
+              <h2>Peshawar Delivery Areas</h2>
+              <p>Add areas where you deliver and set each fee (use 0 for free delivery).</p>
+            </div>
+            <button type="button" className="set-add-chip-btn" onClick={addDeliveryZone}>
+              <Plus size={15} />
+              <span>Add Area</span>
+            </button>
+          </div>
+
+          {deliveryZones.length === 0 ? (
+            <p className="set-empty-note">
+              No delivery areas added yet. Tap <strong>Add Area</strong> to add Saddar, Hayatabad, University Road, etc.
+            </p>
+          ) : (
+            <div className="set-list-stack">
+              {deliveryZones.map((zone, idx) => (
+                <div key={zone._id || idx} className="set-sub-card">
+                  <div className="set-zone-grid">
+                    <div className="set-field">
+                      <label>Area / Town Name</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Hayatabad Phase 1"
+                        value={zone.areaName}
+                        onChange={(e) =>
+                          updateDeliveryZone(idx, 'areaName', e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="set-field">
+                      <label>Delivery Fee (Rs.)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={zone.deliveryFee}
+                        onChange={(e) =>
+                          updateDeliveryZone(idx, 'deliveryFee', e.target.value)
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="set-sub-card-foot">
+                    <label className="set-mini-check">
+                      <input
+                        type="checkbox"
+                        checked={zone.isActive !== false}
+                        onChange={(e) =>
+                          updateDeliveryZone(idx, 'isActive', e.target.checked)
+                        }
+                      />
+                      <span>Active</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="set-del-btn"
+                      onClick={() => removeDeliveryZone(idx)}
+                    >
+                      <Trash2 size={14} />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        )}
+
+        {/* 3. Payments (COD + Easypaisa / Bank Accounts) */}
+        {activeTab === 'payments' && (
+        <section className="set-card">
+          <div className="set-card-head">
+            <div className="set-card-icon">
+              <CreditCard size={18} />
+            </div>
+            <div className="set-card-head-text">
+              <h2>Payments & COD Rules</h2>
+              <p>Control Cash on Delivery limit and add Easypaisa / Bank accounts.</p>
+            </div>
+          </div>
+
+          <label className="set-switch-row">
+            <div>
+              <strong>Cash on Delivery (COD)</strong>
+              <span>Allow customers to pay cash to the rider</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={codEnabled}
+              onChange={(e) => setCodEnabled(e.target.checked)}
+            />
+          </label>
+
+          {codEnabled && (
+            <div className="set-field">
+              <label>Max COD Order Limit (Rs.)</label>
+              <input
+                type="number"
+                min="0"
+                placeholder="5000"
+                value={maxCodAmount}
+                onChange={(e) => setMaxCodAmount(e.target.value)}
+              />
+              <small className="set-hint">
+                Orders above this amount will require Easypaisa or Bank Transfer.
+              </small>
+            </div>
+          )}
+
+          <div className="set-divider" />
+
+          <div className="set-accounts-head">
+            <strong>Online Payment Accounts (Easypaisa, JazzCash & Bank)</strong>
+            <div className="set-accounts-btns">
+              <button
+                type="button"
+                className="set-add-chip-btn"
+                onClick={() => addPaymentAccount('easypaisa')}
+              >
+                <Plus size={14} />
+                <span>Easypaisa</span>
+              </button>
+              <button
+                type="button"
+                className="set-add-chip-btn"
+                onClick={() => addPaymentAccount('jazzcash')}
+              >
+                <Plus size={14} />
+                <span>JazzCash</span>
+              </button>
+              <button
+                type="button"
+                className="set-add-chip-btn secondary"
+                onClick={() => addPaymentAccount('bank')}
+              >
+                <Plus size={14} />
+                <span>Bank</span>
+              </button>
+            </div>
+          </div>
+
+          {paymentAccounts.length === 0 ? (
+            <p className="set-empty-note">
+              No online payment accounts added yet.
+            </p>
+          ) : (
+            <div className="set-list-stack">
+              {paymentAccounts.map((acc, idx) => (
+                <div key={acc._id || idx} className="set-sub-card">
+                  <div className="set-acc-grid">
+                    <div className="set-field">
+                      <label>Type</label>
+                      <select
+                        value={acc.type}
+                        onChange={(e) =>
+                          updatePaymentAccount(idx, 'type', e.target.value)
+                        }
+                      >
+                        <option value="easypaisa">Easypaisa</option>
+                        <option value="jazzcash">JazzCash</option>
+                        <option value="bank">Bank Transfer</option>
+                      </select>
+                    </div>
+                    <div className="set-field">
+                      <label>Bank / Wallet Name</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Easypaisa or Meezan Bank"
+                        value={acc.bankName}
+                        onChange={(e) =>
+                          updatePaymentAccount(idx, 'bankName', e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="set-field">
+                      <label>Account Title</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Khyber Shinwari Tikka"
+                        value={acc.accountTitle}
+                        onChange={(e) =>
+                          updatePaymentAccount(idx, 'accountTitle', e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="set-field">
+                      <label>Account / Mobile / IBAN</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 0300-1234567"
+                        value={acc.accountNumber}
+                        onChange={(e) =>
+                          updatePaymentAccount(idx, 'accountNumber', e.target.value)
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="set-sub-card-foot">
+                    <label className="set-mini-check">
+                      <input
+                        type="checkbox"
+                        checked={acc.isActive !== false}
+                        onChange={(e) =>
+                          updatePaymentAccount(idx, 'isActive', e.target.checked)
+                        }
+                      />
+                      <span>Show at Checkout</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="set-del-btn"
+                      onClick={() => removePaymentAccount(idx)}
+                    >
+                      <Trash2 size={14} />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        )}
+
+        {/* 4. Hotel Contact Numbers */}
+        {activeTab === 'contacts' && (
+        <section className="set-card">
+          <div className="set-card-head">
+            <div className="set-card-icon">
+              <Phone size={18} />
+            </div>
+            <div>
+              <h2>Hotel Contact Numbers</h2>
+              <p>Shown on the website for direct calls and WhatsApp support.</p>
+            </div>
+          </div>
+
+          <div className="set-row-2">
+            <div className="set-field">
+              <label>Direct Call Number</label>
+              <input
+                type="tel"
+                placeholder="e.g. 0300-1234567"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+            <div className="set-field">
+              <label>WhatsApp Number</label>
+              <input
+                type="tel"
+                placeholder="e.g. 0300-1234567"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+              />
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* Save Bar (Only for Store, Delivery, Payments, Contacts) */}
+        {activeTab !== 'banners' && (
+          <div className="set-save-bar">
+            <button type="submit" className="set-save-btn" disabled={saving}>
+              <Save size={17} />
+              <span>{saving ? 'Saving Settings...' : 'Save Store Settings'}</span>
+            </button>
+          </div>
+        )}
+
+        {/* 5. Website Hero Banners (Instant Upload / Delete) */}
+        {activeTab === 'banners' && (
+        <section className="set-card">
+          <div className="set-card-head">
+            <div className="set-card-icon">
+              <ImageIcon size={18} />
+            </div>
+            <div>
+              <h2>Website Hero Banners ({banners.length})</h2>
+              <p>Upload or delete homepage hero slides (saves immediately).</p>
+            </div>
+          </div>
+
+          <div className="set-banner-uploader">
+            <label className="set-upload-box">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif,image/heic"
+                className="set-upload-input"
+                onChange={handleBannerFileChange}
+              />
+              {bannerPreview ? (
+                <>
+                  <img src={bannerPreview} alt="Preview" className="set-upload-preview" />
+                  <span className="set-upload-overlay">Tap to change banner</span>
+                </>
+              ) : (
+                <div className="set-upload-placeholder">
+                  <Upload size={22} color="#C83D2D" />
+                  <strong>Tap to select hero banner image</strong>
+                  <span>Recommended wide image · Max 5MB</span>
+                </div>
+              )}
+            </label>
+
+            <div className="set-banner-upload-row">
+              <input
+                type="text"
+                className="set-banner-title-input"
+                placeholder="Optional banner title (e.g. Family Dera Feast)"
+                value={bannerTitle}
+                onChange={(e) => setBannerTitle(e.target.value)}
+              />
+              <button
+                type="button"
+                className="set-upload-btn"
+                onClick={handleUploadBanner}
+                disabled={bannerBusy}
+              >
+                <Upload size={16} />
+                <span>{bannerBusy ? 'Uploading...' : 'Upload Banner'}</span>
+              </button>
+            </div>
+          </div>
+
+          {banners.length > 0 && (
+            <div className="set-banners-grid">
+              {banners.map((b, idx) => (
+                <div key={b._id || idx} className="set-banner-item">
+                  <img src={b.url} alt={b.title || `Banner ${idx + 1}`} />
+                  <div className="set-banner-item-foot">
+                    <span>{b.title || `Slide #${idx + 1}`}</span>
+                    <button
+                      type="button"
+                      className="set-del-btn"
+                      onClick={() => setDeleteBannerTarget(b)}
+                      disabled={bannerBusy}
+                    >
+                      <Trash2 size={14} />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        )}
+      </form>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteBannerTarget)}
+        title="Delete Hero Banner"
+        message="Are you sure you want to remove this banner from the website?"
+        confirmLabel="Delete Banner"
+        loading={bannerBusy}
+        onCancel={() => setDeleteBannerTarget(null)}
+        onConfirm={handleConfirmDeleteBanner}
+      />
+
+      <Toast toast={toast} onClose={clearToast} />
+    </div>
+  );
+}

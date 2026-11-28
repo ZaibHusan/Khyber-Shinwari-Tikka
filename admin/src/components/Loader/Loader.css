@@ -1,0 +1,236 @@
+/* ============================================================
+   LOADER WRAPPER
+   ============================================================ */
+
+.loader-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 40px;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+.loader-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(230, 57, 70, 0.08), transparent 60%),
+    #0a0a0a;
+  min-height: 100vh;
+  animation: loaderFadeIn 0.2s ease-out;
+}
+
+@keyframes loaderFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ============================================================
+   STAGE — orbit rings + core
+   ============================================================ */
+
+.loader-stage {
+  position: relative;
+  width: 130px;
+  height: 130px;
+  display: grid;
+  place-items: center;
+}
+
+/* Orbit rings */
+.loader-orbit {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+}
+
+.loader-orbit-outer {
+  width: 130px;
+  height: 130px;
+  border-top-color: rgba(230, 57, 70, 0.9);
+  border-right-color: rgba(230, 57, 70, 0.25);
+  animation: loaderSpin 1.6s linear infinite;
+}
+
+.loader-orbit-inner {
+  width: 96px;
+  height: 96px;
+  border-bottom-color: rgba(251, 191, 36, 0.9);
+  border-left-color: rgba(251, 191, 36, 0.25);
+  animation: loaderSpinReverse 2.2s linear infinite;
+}
+
+/* Dots on the orbit rings */
+.loader-orbit-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.loader-orbit-outer .loader-orbit-dot {
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #e63946;
+  box-shadow: 0 0 10px 2px rgba(230, 57, 70, 0.8);
+}
+
+.loader-orbit-inner .loader-orbit-dot {
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fbbf24;
+  box-shadow: 0 0 10px 2px rgba(251, 191, 36, 0.8);
+}
+
+/* Core icon */
+.loader-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #1f1f24, #0f0f12);
+  border: 1px solid #26262b;
+  box-shadow:
+    0 0 0 6px rgba(230, 57, 70, 0.06),
+    0 12px 30px -8px rgba(230, 57, 70, 0.45);
+}
+
+.loader-flame {
+  width: 34px;
+  height: 34px;
+  animation: flameFlicker 1.4s ease-in-out infinite;
+  position: relative;
+  z-index: 2;
+}
+
+/* Pulsing glow behind icon */
+.loader-pulse {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(230, 57, 70, 0.35), transparent 70%);
+  animation: corePulse 1.8s ease-in-out infinite;
+  z-index: 1;
+}
+
+/* ============================================================
+   TEXT
+   ============================================================ */
+
+.loader-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.loader-text strong {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: #ffffff;
+  background: linear-gradient(90deg, #ffffff, #fbbf24, #e63946, #ffffff);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 3s linear infinite;
+}
+
+.loader-sub {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #71717a;
+}
+
+/* Crisp contrast when used inline inside light/white admin cards */
+.loader-wrap:not(.loader-fullscreen) .loader-text strong {
+  background: linear-gradient(90deg, #252321, #c83d2d, #252321);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ============================================================
+   ANIMATED DOTS
+   ============================================================ */
+
+.loader-dots {
+  display: flex;
+  gap: 7px;
+}
+
+.loader-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e63946;
+  animation: dotBounce 1.2s ease-in-out infinite;
+}
+
+.loader-dots span:nth-child(2) {
+  background: #f97316;
+  animation-delay: 0.15s;
+}
+
+.loader-dots span:nth-child(3) {
+  background: #fbbf24;
+  animation-delay: 0.3s;
+}
+
+/* ============================================================
+   KEYFRAMES
+   ============================================================ */
+
+@keyframes loaderSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes loaderSpinReverse {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes flameFlicker {
+  0%, 100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+  25%      { transform: scale(1.08) rotate(2deg); opacity: 0.95; }
+  50%      { transform: scale(0.96) rotate(-1deg); opacity: 1; }
+  75%      { transform: scale(1.05) rotate(1deg); opacity: 0.92; }
+}
+
+@keyframes corePulse {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50%      { transform: scale(1.25); opacity: 0.9; }
+}
+
+@keyframes shimmer {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 300% 50%; }
+}
+
+@keyframes dotBounce {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.5; }
+  50%      { transform: translateY(-7px) scale(1.15); opacity: 1; }
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,29 @@
+.dashboard-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: #F8F2E8;
+  color: #252321;
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+.dashboard-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Mobile layout */
+@media (max-width: 767px) {
+  .dashboard-layout {
+    display: block;
+  }
+
+  .dashboard-content {
+    min-height: 100dvh;
+    padding: 0 0 84px 0;
+  }
+}

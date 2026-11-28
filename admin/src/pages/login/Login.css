@@ -1,0 +1,474 @@
+/* =====================================================
+   KHYBER SHINWARI — ADMIN LOGIN (White Geo, Black Box, Red)
+   ===================================================== */
+
+.ks-login,
+.ks-login * {
+  box-sizing: border-box;
+}
+
+.ks-login {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2.5vw, 32px);
+  overflow: hidden;
+  font-family: "Manrope", system-ui, sans-serif;
+  
+  /* WHITE GEOMETRIC BACKGROUND */
+  background-color: #F8F9FA;
+  background-image:
+    /* Soft glow to blend the card */
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 1) 0%, rgba(248, 249, 250, 0.4) 60%, transparent 100%),
+    /* Crisp geometric grid */
+    linear-gradient(to right, #E5E7EB 1px, transparent 1px),
+    linear-gradient(to bottom, #E5E7EB 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+  background-position: center;
+}
+
+/* =====================================================
+   MAIN CARD (BLACK BOX)
+   ===================================================== */
+.ks-login__shell {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  height: min(700px, calc(100dvh - 48px));
+  display: grid;
+  grid-template-columns: 0.95fr 1.12fr;
+  overflow: hidden;
+  
+  /* BLACK BACKGROUND FOR THE ENTIRE BOX */
+  background: #0D0D0D;
+  border: 1px solid #222222;
+  border-radius: 20px;
+  box-shadow: 
+    0 24px 60px -16px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+/* =====================================================
+   LEFT FORM COLUMN (BLACK)
+   ===================================================== */
+.ks-login__form-col {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(24px, 4vh, 40px) clamp(24px, 4.5vw, 48px);
+  gap: clamp(16px, 3vh, 24px);
+  background: #0D0D0D;
+  border-right: 1px solid #1F1F1F;
+}
+
+/* Header & Logo */
+.ks-login__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ks-login__brand {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.ks-login__brand-logo {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+}
+
+/* RED ACCENT TAG */
+.ks-login__tag {
+  padding: 5px 10px;
+  color: #C83D2D;
+  background: rgba(200, 61, 45, 0.1);
+  border: 1px solid rgba(200, 61, 45, 0.3);
+  border-radius: 100px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+/* Form Content */
+.ks-login__form-wrap {
+  width: 100%;
+  max-width: 350px;
+  margin: auto;
+}
+
+/* RED EYEBROW */
+.ks-login__eyebrow {
+  margin: 0 0 8px;
+  color: #C83D2D;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+/* WHITE TITLE */
+.ks-login__title {
+  margin: 0 0 8px;
+  color: #FFFFFF;
+  font-family: "Barlow Condensed", "Manrope", sans-serif;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+/* RED DOT IN TITLE */
+.ks-login__title span {
+  color: #C83D2D;
+}
+
+.ks-login__sub {
+  margin: 0 0 clamp(20px, 3vh, 28px);
+  color: #8A8A8A;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Error */
+.ks-login__error {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  color: #FFAAA1;
+  background: rgba(200, 61, 45, 0.15);
+  border: 1px solid rgba(200, 61, 45, 0.3);
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Inputs */
+.ks-login__form {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.2vh, 16px);
+}
+
+.ks-login__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ks-login__field label {
+  color: #A5A5A5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.ks-login__field input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  background: #131313;
+  border: 1px solid #252525;
+  border-radius: 8px;
+  outline: none;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ks-login__field input::placeholder {
+  color: #555555;
+}
+
+.ks-login__field input:hover:not(:disabled) {
+  border-color: #393939;
+}
+
+/* RED FOCUS RING */
+.ks-login__field input:focus {
+  border-color: #C83D2D;
+  box-shadow: 0 0 0 3px rgba(200, 61, 45, 0.2);
+}
+
+.ks-login__field input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Chrome Autofill Fix */
+.ks-login__field input:-webkit-autofill,
+.ks-login__field input:-webkit-autofill:hover,
+.ks-login__field input:-webkit-autofill:focus,
+.ks-login__field input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 40px #131313 inset !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  caret-color: #FFFFFF;
+}
+
+/* Password Eye */
+.ks-login__pass {
+  position: relative;
+}
+
+.ks-login__pass input {
+  padding-right: 44px;
+}
+
+.ks-login__eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #8A8A8A;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+
+.ks-login__eye:hover {
+  color: #FFFFFF;
+  background: #252525;
+}
+
+/* RED SUBMIT BUTTON */
+.ks-login__submit {
+  width: 100%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+  background: #C83D2D;
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.ks-login__submit:hover:not(:disabled) {
+  background: #A92F24;
+}
+
+.ks-login__submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ks-login__submit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.ks-login__spin {
+  animation: ksSpin 0.8s linear infinite;
+}
+
+@keyframes ksSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Secure Note & Footer */
+.ks-login__secure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  color: #777777;
+  font-size: 11px;
+}
+
+/* RED DOT */
+.ks-login__secure-dot {
+  width: 6px;
+  height: 6px;
+  background: #C83D2D;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(200, 61, 45, 0.25);
+}
+
+.ks-login__footer {
+  color: #555555;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+/* =====================================================
+   RIGHT IMAGE PANEL (CLEAR IMAGE WITH BLACK FADE)
+   ===================================================== */
+.ks-login__visual {
+  position: relative;
+  overflow: hidden;
+  background: #000000;
+}
+
+.ks-login__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 50% 15%;
+  user-select: none;
+}
+
+/* Clean dark fade so the image is NOT tinted red, just fades to black for text */
+.ks-login__visual-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.4) 35%,
+    rgba(0, 0, 0, 0.0) 75%
+  );
+}
+
+.ks-login__visual-copy {
+  position: absolute;
+  z-index: 2;
+  left: 32px;
+  right: 32px;
+  bottom: 32px;
+}
+
+.ks-login__quote {
+  margin: 0 0 16px;
+  color: #FFFFFF;
+  font-family: "Barlow Condensed", "Manrope", sans-serif;
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.ks-login__signature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* RED SIGNATURE BOX */
+.ks-login__signature-mark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: #C83D2D;
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ks-login__signature-name {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ks-login__signature-role {
+  margin: 2px 0 0;
+  color: #A5A5A5;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+/* =====================================================
+   RESPONSIVE (TABLET & MOBILE)
+   ===================================================== */
+@media (max-width: 860px) {
+  .ks-login {
+    padding: 0;
+    align-items: stretch;
+    /* Keep geometric background on mobile too */
+  }
+
+  .ks-login__shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: 30dvh 1fr;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  /* Image moves to top */
+  .ks-login__visual {
+    order: -1;
+  }
+
+  .ks-login__visual-overlay {
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.0) 0%,
+      rgba(0, 0, 0, 0.85) 100%
+    );
+  }
+
+  .ks-login__visual-copy {
+    left: 20px;
+    right: 20px;
+    bottom: 16px;
+  }
+
+  .ks-login__form-col {
+    padding: 24px 20px;
+    gap: 16px;
+    border-right: 0;
+  }
+
+  .ks-login__form-wrap {
+    max-width: 400px;
+  }
+
+  .ks-login__footer {
+    text-align: center;
+  }
+
+  /* 16px prevents iOS zoom */
+  .ks-login__field input {
+    height: 48px;
+    font-size: 16px;
+  }
+
+  .ks-login__submit {
+    height: 50px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ks-login__shell {
+    grid-template-rows: 24dvh 1fr;
+  }
+  
+  .ks-login__title {
+    font-size: 26px;
+  }
+
+  .ks-login__brand-logo {
+    height: 36px;
+  }
+}

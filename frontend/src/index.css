@@ -72,7 +72,7 @@ body::after {
   right: 20px;
   width: 420px;
   height: 520px;
-  background-image: url('/images/khyber-shinwari-watermark.png');
+  /* background-image: url('/images/khyber-shinwari-watermark.png'); */
   background-size: contain;
   background-repeat: no-repeat;
   background-position: bottom right;

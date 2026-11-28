@@ -1,0 +1,451 @@
+/* ============================================================
+   BASE — shared link style
+   ============================================================ */
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #a1a1aa;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  position: relative;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.sidebar-link svg {
+  flex-shrink: 0;
+  color: #71717a;
+  transition: color 0.18s ease;
+}
+
+.sidebar-link:hover {
+  background: #161616;
+  color: #ffffff;
+}
+
+.sidebar-link:hover svg {
+  color: #ffffff;
+}
+
+.sidebar-link.active {
+  background: rgba(230, 57, 70, 0.1);
+  color: #ffffff;
+}
+
+.sidebar-link.active svg {
+  color: #e63946;
+}
+
+/* ============================================================
+   DESKTOP SIDEBAR
+   ============================================================ */
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  width: 250px;
+  flex-shrink: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+  background: #0a0a0a;
+  border-right: 1px solid #1a1a1a;
+  overflow-y: auto;
+  z-index: 40;
+}
+
+/* ============================================================
+   BRAND — clean, no outer box, bigger logo
+   ============================================================ */
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 22px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.sidebar-brand:hover {
+  color: #ffffff;
+}
+
+/* No wrapper box — logo sits directly on the sidebar */
+.brand-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.brand-logo-img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(230, 57, 70, 0.35));
+  transition: transform 0.22s ease;
+}
+
+.sidebar-brand:hover .brand-logo-img {
+  transform: scale(1.05);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.brand-text strong {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-text small {
+  font-size: 10.5px;
+  color: #71717a;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================
+   SECTION LABEL
+   ============================================================ */
+
+.sidebar-section-label {
+  padding: 4px 12px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #52525b;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Active indicator bar (desktop only) */
+.sidebar-nav .sidebar-link.active::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 20px;
+  border-radius: 0 3px 3px 0;
+  background: #e63946;
+}
+
+/* ============================================================
+   BOTTOM BLOCK
+   ============================================================ */
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid #1a1a1a;
+}
+
+.sidebar-website {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #a1a1aa;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.sidebar-website span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-website:hover {
+  background: #161616;
+  color: #ffffff;
+}
+
+.sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #a1a1aa;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  background: transparent;
+  border: none;
+  width: 100%;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.sidebar-logout svg {
+  color: #71717a;
+  flex-shrink: 0;
+  transition: color 0.18s ease;
+}
+
+.sidebar-logout:hover {
+  background: rgba(230, 57, 70, 0.1);
+  color: #e63946;
+}
+
+.sidebar-logout:hover svg {
+  color: #e63946;
+}
+
+/* ============================================================
+   PROFILE
+   ============================================================ */
+
+.sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #131313;
+  border: 1px solid #1f1f1f;
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #e63946, #8f222c);
+  color: #ffffff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-info strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-info small {
+  font-size: 10.5px;
+  color: #71717a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-status {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   HIDDEN BY DEFAULT — mobile components
+   ============================================================ */
+
+.mobile-bottom-nav,
+.mobile-more-menu,
+.mobile-menu-backdrop {
+  display: none;
+}
+
+/* ============================================================
+   MOBILE  (≤ 767px)
+   ============================================================ */
+
+@media (max-width: 767px) {
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 50;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: rgba(10, 10, 10, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid #1f1f1f;
+    justify-content: space-around;
+    gap: 2px;
+  }
+
+  .mobile-link {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 4px;
+    font-size: 10.5px;
+    border-radius: 10px;
+    text-align: center;
+  }
+
+  .mobile-link span {
+    font-size: 10.5px;
+    line-height: 1;
+  }
+
+  .mobile-link.active {
+    background: rgba(230, 57, 70, 0.14);
+    color: #ffffff;
+  }
+
+  .mobile-link.active svg {
+    color: #e63946;
+  }
+
+  .mobile-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    border: none;
+    padding: 0;
+    cursor: default;
+    animation: fadeIn 0.18s ease;
+  }
+
+  .mobile-more-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: fixed;
+    inset-inline: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    z-index: 70;
+    padding: 10px;
+    border-radius: 16px;
+    background: #111111;
+    border: 1px solid #1f1f1f;
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.85);
+    animation: slideUp 0.2s ease;
+  }
+
+  .mobile-more-menu .sidebar-link {
+    padding: 12px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+
+  .mobile-more-menu .sidebar-link.active {
+    background: rgba(230, 57, 70, 0.14);
+    color: #ffffff;
+  }
+
+  .mobile-more-menu .sidebar-link.active svg {
+    color: #e63946;
+  }
+}
+
+/* ============================================================
+   TABLET  (768px – 1023px)
+   ============================================================ */
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sidebar {
+    width: 210px;
+    padding: 18px 12px;
+  }
+
+  .sidebar-link {
+    font-size: 13px;
+    padding: 9px 10px;
+  }
+
+  /* Slightly smaller logo on tablet, still clean */
+  .brand-logo-img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .brand-text strong {
+    font-size: 14px;
+  }
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

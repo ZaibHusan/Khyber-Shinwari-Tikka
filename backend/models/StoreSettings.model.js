@@ -1,0 +1,155 @@
+import mongoose from 'mongoose';
+
+const deliveryZoneSchema = new mongoose.Schema(
+  {
+    areaName: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 80, // e.g., "Hayatabad Phase 1", "University Road", "Saddar"
+    },
+    deliveryFee: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0, // Set 0 for free delivery offers
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  { _id: true }
+);
+
+const paymentAccountSchema = new mongoose.Schema(
+  {
+    type: {
+      type: String,
+      enum: ['easypaisa', 'jazzcash', 'bank'],
+      required: true,
+    },
+    bankName: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: '', // e.g., "Easypaisa" or "Meezan Bank" / "HBL"
+    },
+    accountTitle: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 100, // Account holder name
+    },
+    accountNumber: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 60, // Mobile number or IBAN / Account No.
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  { _id: true }
+);
+
+const bannerSchema = new mongoose.Schema(
+  {
+    url: {
+      type: String,
+      required: true,
+    },
+    publicId: {
+      type: String,
+      required: true,
+    },
+    title: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: '',
+    },
+  },
+  { _id: true }
+);
+
+const storeSettingsSchema = new mongoose.Schema(
+  {
+    // Singleton key ensures only 1 settings document ever exists
+    singletonKey: {
+      type: String,
+      default: 'MAIN_STORE',
+      unique: true,
+    },
+
+    // 1. Master Store Gate & Business Hours
+    isStoreOpen: {
+      type: Boolean,
+      default: true, // Master switch ("main gate")
+    },
+    closedMessage: {
+      type: String,
+      trim: true,
+      maxlength: 250,
+      default: 'We are currently closed. Please check back during business hours.',
+    },
+    businessHours: {
+      enabled: { type: Boolean, default: false }, // Optional auto-schedule
+      openTime: { type: String, default: '12:00' }, // 24h format: "12:00"
+      closeTime: { type: String, default: '23:59' }, // 24h format: "23:59"
+      openDays: {
+        type: [String],
+        default: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      },
+      timezone: { type: String, default: 'Asia/Karachi' },
+    },
+
+    // 2. Peshawar Delivery Zones
+    deliveryZones: {
+      type: [deliveryZoneSchema],
+      default: [],
+    },
+
+    // 3. Payments (COD + Easypaisa / Bank Accounts)
+    codEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    maxCodAmount: {
+      type: Number,
+      min: 0,
+      default: 5000, // Orders above this require Easypaisa / Bank transfer
+    },
+    paymentAccounts: {
+      type: [paymentAccountSchema],
+      default: [],
+    },
+
+    // 4. Hotel Contact Numbers
+    phone: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: '',
+    },
+    whatsapp: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: '',
+    },
+
+    // 5. Website Hero Banners
+    banners: {
+      type: [bannerSchema],
+      default: [],
+    },
+  },
+  { timestamps: true }
+);
+
+const StoreSettings = mongoose.model('StoreSettings', storeSettingsSchema);
+
+export default StoreSettings;
