@@ -9,6 +9,7 @@ import drinkRouter from './routes/drink.routers.js';
 import productRouter from './routes/product.routers.js';
 import dealRouter from './routes/deal.routers.js';
 import settingsRouter from './routes/settings.routers.js';
+import orderRouter from './routes/order.routers.js';
 
 import { connectDB } from './config/db.js';
 
@@ -50,6 +51,7 @@ app.use('/api/drinks', drinkRouter);
 app.use('/api/products', productRouter);
 app.use('/api/deals', dealRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/orders', orderRouter);
 const startServer = async () => {
   try {
     await connectDB(); // 1. Wait for DB connection first

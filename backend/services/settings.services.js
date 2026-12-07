@@ -13,7 +13,7 @@ export const getOrCreateSettings = async () => {
 };
 
 // Helper: Check if store is open right now in Peshawar (PKT)
-const isStoreCurrentlyOpen = (settings) => {
+export const isStoreCurrentlyOpen = (settings) => {
   // 1. Master Gate closed? Stop immediately
   if (!settings.isStoreOpen) return false;
 

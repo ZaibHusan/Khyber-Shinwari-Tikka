@@ -2,16 +2,46 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   MapPin,
   ShoppingBag,
   Menu,
   Flame,
 } from 'lucide-react';
+import { openLocationModal } from '../../redux/fulfillmentSlice';
+import { openCartDrawer } from '../../redux/cartSlice';
 import './Navbar.css';
 
 export default function Navbar() {
+  const dispatch = useDispatch();
   const reduceMotion = useReducedMotion();
+  const { orderType, area, deliveryFee, tableNumber, hasSelectedLocation } =
+    useSelector((state) => state.fulfillment);
+  const cartItems = useSelector((state) => state.cart.items);
+  const totalCartCount = cartItems.reduce((sum, item) => sum + (item.qty || 1), 0);
+
+  let locationTitle = 'Change Location';
+  let locationSub = 'Delivery or Pick-Up';
+  let isFreeDelivery = false;
+
+  if (hasSelectedLocation) {
+    if (orderType === 'dine_in') {
+      locationTitle = tableNumber || 'Dine-In';
+      locationSub = 'Table QR Order';
+    } else if (orderType === 'takeaway') {
+      locationTitle = 'Self Pick-Up';
+      locationSub = 'Collect at Kitchen';
+    } else if (area) {
+      locationTitle = area;
+      if (deliveryFee > 0) {
+        locationSub = `Delivery · Rs. ${Number(deliveryFee).toLocaleString()}`;
+      } else {
+        isFreeDelivery = true;
+        locationSub = '🎉 Free Delivery!';
+      }
+    }
+  }
 
   const transition = reduceMotion
     ? { duration: 0 }
@@ -32,6 +62,7 @@ export default function Navbar() {
             type="button"
             className="location_button"
             aria-label="Change location"
+            onClick={() => dispatch(openLocationModal())}
             whileHover={reduceMotion ? undefined : { scale: 1.025 }}
             whileTap={reduceMotion ? undefined : { scale: 0.97 }}
             transition={transition}
@@ -41,8 +72,19 @@ export default function Navbar() {
             </span>
 
             <span className="location_text">
-              <strong>Change Location</strong>
-              <small>And More</small>
+              <strong>{locationTitle}</strong>
+              {isFreeDelivery ? (
+                <motion.small
+                  className="free_delivery_surprise"
+                  initial={reduceMotion ? false : { scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 18 }}
+                >
+                  {locationSub}
+                </motion.small>
+              ) : (
+                <small>{locationSub}</small>
+              )}
             </span>
           </motion.button>
         </div>
@@ -74,12 +116,13 @@ export default function Navbar() {
           />
         </Link>
 
-       {/* RIGHT: Shopping bag and menu */}
+        {/* RIGHT: Shopping bag and menu */}
         <div className="navbar_right">
           <motion.button
             type="button"
             className="navbar_icon cart_button"
-            aria-label="Shopping cart, 0 items"
+            aria-label={`Shopping cart, ${totalCartCount} items`}
+            onClick={() => dispatch(openCartDrawer())}
             whileHover={reduceMotion ? undefined : { y: -2 }}
             whileTap={reduceMotion ? undefined : { scale: 0.92 }}
             transition={transition}
@@ -100,7 +143,7 @@ export default function Navbar() {
               animate={{ scale: 1 }}
               transition={transition}
             >
-              0
+              {totalCartCount}
             </motion.span>
           </motion.button>
 

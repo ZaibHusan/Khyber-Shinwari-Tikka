@@ -1,0 +1,72 @@
+import { createSlice } from '@reduxjs/toolkit';
+
+const initialState = {
+  items: [],
+  statusCounts: {},
+  loading: false,
+  updatingId: null,
+  error: null,
+  hasFetched: false,
+};
+
+const orderSlice = createSlice({
+  name: 'order',
+  initialState,
+  reducers: {
+    setLoading: (state, action) => {
+      state.loading = action.payload;
+    },
+    setUpdatingId: (state, action) => {
+      state.updatingId = action.payload;
+    },
+    setError: (state, action) => {
+      state.error = action.payload;
+    },
+    setOrdersData: (state, action) => {
+      state.items = action.payload?.orders || [];
+      state.statusCounts = action.payload?.statusCounts || {};
+      state.hasFetched = true;
+      state.loading = false;
+      state.error = null;
+    },
+    updateOrderInStore: (state, action) => {
+      const updated = action.payload;
+      const idx = state.items.findIndex((o) => o._id === updated._id);
+      if (idx !== -1) {
+        const oldStatus = state.items[idx].status;
+        const newStatus = updated.status;
+
+        // Keep statusCounts accurate immediately without waiting for re-fetch
+        if (oldStatus !== newStatus) {
+          state.statusCounts[oldStatus] = Math.max(
+            0,
+            (state.statusCounts[oldStatus] || 1) - 1
+          );
+          state.statusCounts[newStatus] = (state.statusCounts[newStatus] || 0) + 1;
+        }
+
+        state.items[idx] = {
+          ...state.items[idx],
+          ...updated,
+        };
+      }
+    },
+    setCustomerBlockInStore: (state, action) => {
+      const { phone, isBlocked } = action.payload;
+      state.items = state.items.map((o) =>
+        o.customer?.phone === phone ? { ...o, isCustomerBlocked: isBlocked } : o
+      );
+    },
+  },
+});
+
+export const {
+  setLoading,
+  setUpdatingId,
+  setError,
+  setOrdersData,
+  updateOrderInStore,
+  setCustomerBlockInStore,
+} = orderSlice.actions;
+
+export default orderSlice.reducer;

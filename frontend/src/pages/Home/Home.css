@@ -1,14 +1,18 @@
-/* Home layout — keeps everything predictable for sticky positioning */
 .home {
-  width: 100%;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  /* IMPORTANT: no overflow here — overflow: hidden would break position: sticky */
-  overflow: visible;
 }
 
-/* Ensure main sections don't clip sticky children */
-.home > * {
-  min-width: 0;
+.home-closed-banner {
+  background: #252321;
+  color: #FFFFFF;
+  text-align: center;
+  padding: 10px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.home-closed-banner strong {
+  color: #FBE9E6;
 }
