@@ -10,6 +10,7 @@ import productRouter from './routes/product.routers.js';
 import dealRouter from './routes/deal.routers.js';
 import settingsRouter from './routes/settings.routers.js';
 import orderRouter from './routes/order.routers.js';
+import seoRouter from './routes/seo.routers.js';
 
 import { connectDB } from './config/db.js';
 
@@ -19,15 +20,22 @@ const app = express();
 
 const BACKEND_PORT = process.env.BACKEND_PORT || 9000;
 
+// app.use(cors({
+//   origin: [
+//     process.env.FRONTEND_URL,
+//     process.env.ADMIN_URL,
+//     "http://localhost:5173",
+//     "http://localhost:5174"
+//   ].filter(Boolean),
+//   credentials: true
+// }));
+
+
 app.use(cors({
-  origin: [
-    process.env.FRONTEND_URL,
-    process.env.ADMIN_URL,
-    "http://localhost:5173",
-    "http://localhost:5174"
-  ].filter(Boolean),
+  origin: true,
   credentials: true
 }));
+
 app.use(express.json());
 app.use(cookieParser());
 
@@ -52,6 +60,7 @@ app.use('/api/products', productRouter);
 app.use('/api/deals', dealRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/orders', orderRouter);
+app.use('/api/seo', seoRouter);
 const startServer = async () => {
   try {
     await connectDB(); // 1. Wait for DB connection first

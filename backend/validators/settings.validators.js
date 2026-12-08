@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { inspectPaymentQr } from '../utils/paymentQr.util.js';
 
 const VALID_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const TIME_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/; // 24-hour format e.g. "12:00", "23:30"
@@ -16,6 +17,28 @@ const paymentAccountSchema = z.object({
   bankName: z.string().trim().max(80).optional().default(''),
   accountTitle: z.string().trim().min(2, 'Account title is required').max(100),
   accountNumber: z.string().trim().min(5, 'Account number is required').max(60),
+  qrPayload: z
+    .string()
+    .trim()
+    .max(600, 'QR string must be 600 characters or fewer')
+    .optional()
+    .default('')
+    .refine((val) => !val || inspectPaymentQr(val).valid, {
+      message: 'Invalid Easypaisa or Raast QR string (checksum check failed).',
+    }),
+  qrNote: z
+    .string()
+    .trim()
+    .max(140, 'Payment note must be 140 characters or fewer')
+    .optional()
+    .default(''),
+  isActive: z.boolean().optional().default(true),
+});
+
+const diningTableSchema = z.object({
+  _id: z.string().optional(),
+  name: z.string().trim().min(1, 'Table name is required').max(40),
+  seats: z.coerce.number().int().min(1).max(30).optional().default(4),
   isActive: z.boolean().optional().default(true),
 });
 
@@ -40,6 +63,8 @@ export const updateSettingsSchema = z.object({
 
   phone: z.string().trim().max(30).optional(),
   whatsapp: z.string().trim().max(30).optional(),
+
+  tables: z.array(diningTableSchema).optional(),
 });
 
 export const addBannerSchema = z.object({

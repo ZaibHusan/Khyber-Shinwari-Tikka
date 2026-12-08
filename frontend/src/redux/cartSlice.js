@@ -1,11 +1,15 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 const CART_KEY = 'kst_cart';
+const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 
+// Load saved cart items (ignore old non-Mongo demo items)
 const loadSavedCart = () => {
   try {
     const raw = localStorage.getItem(CART_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) => OBJECT_ID_REGEX.test(String(item.itemId || '')));
   } catch {
     return [];
   }
@@ -17,6 +21,19 @@ const persistCart = (items) => {
   } catch {
     // Ignore storage errors
   }
+};
+
+const buildCartKey = (item) => {
+  const extrasKey = Array.isArray(item.extras)
+    ? [...item.extras].sort().join('|')
+    : '';
+  return [
+    item.itemType,
+    item.itemId,
+    item.variantId || item.variantName || 'base',
+    item.spiceLevel || '',
+    extrasKey,
+  ].join('::');
 };
 
 const initialState = {
@@ -35,33 +52,47 @@ const cartSlice = createSlice({
       state.drawerOpen = false;
     },
     addToCart: (state, action) => {
-      const newItem = action.payload;
-      const idx = state.items.findIndex(
-        (item) => item.cartKey === newItem.cartKey
-      );
-      if (idx !== -1) {
-        state.items[idx].qty += newItem.qty || 1;
+      const payload = action.payload;
+      const key = buildCartKey(payload);
+      const qtyToAdd = Math.max(1, Number(payload.qty) || 1);
+      const existing = state.items.find((i) => i.id === key);
+
+      if (existing) {
+        existing.qty += qtyToAdd;
       } else {
-        state.items.push({ ...newItem, qty: newItem.qty || 1 });
+        const unitPrice = Number(payload.priceValue) || 0;
+        state.items.push({
+          id: key,
+          cartKey: key,
+          itemType: payload.itemType || 'product',
+          itemId: payload.itemId,
+          variantId: payload.variantId || undefined,
+          variantName: payload.variantName || '',
+          spiceLevel: payload.spiceLevel || '',
+          extras: Array.isArray(payload.extras) ? payload.extras : [],
+          title: payload.title,
+          image: payload.image || '',
+          priceValue: unitPrice,
+          qty: qtyToAdd,
+        });
       }
+
       persistCart(state.items);
     },
-    updateCartQty: (state, action) => {
-      const { cartKey, qty } = action.payload;
-      if (qty <= 0) {
-        state.items = state.items.filter((i) => i.cartKey !== cartKey);
-      } else {
-        const target = state.items.find((i) => i.cartKey === cartKey);
-        if (target) target.qty = qty;
-      }
+    changeCartQty: (state, action) => {
+      const { id, delta } = action.payload;
+      state.items = state.items
+        .map((i) => (i.id === id ? { ...i, qty: i.qty + delta } : i))
+        .filter((i) => i.qty > 0);
       persistCart(state.items);
     },
-    removeFromCart: (state, action) => {
-      state.items = state.items.filter((i) => i.cartKey !== action.payload);
+    removeCartItem: (state, action) => {
+      state.items = state.items.filter((i) => i.id !== action.payload);
       persistCart(state.items);
     },
     clearCart: (state) => {
       state.items = [];
+      state.drawerOpen = false;
       persistCart([]);
     },
   },
@@ -71,8 +102,8 @@ export const {
   openCartDrawer,
   closeCartDrawer,
   addToCart,
-  updateCartQty,
-  removeFromCart,
+  changeCartQty,
+  removeCartItem,
   clearCart,
 } = cartSlice.actions;
 

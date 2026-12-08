@@ -29,6 +29,14 @@ const orderSlice = createSlice({
       state.loading = false;
       state.error = null;
     },
+    addOrderToStore: (state, action) => {
+      const created = action.payload;
+      if (!created?._id) return;
+      state.items = [created, ...state.items.filter((o) => o._id !== created._id)];
+      if (created.status) {
+        state.statusCounts[created.status] = (state.statusCounts[created.status] || 0) + 1;
+      }
+    },
     updateOrderInStore: (state, action) => {
       const updated = action.payload;
       const idx = state.items.findIndex((o) => o._id === updated._id);
@@ -65,6 +73,7 @@ export const {
   setUpdatingId,
   setError,
   setOrdersData,
+  addOrderToStore,
   updateOrderInStore,
   setCustomerBlockInStore,
 } = orderSlice.actions;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Store,
   Clock,
@@ -16,6 +16,7 @@ import {
 import PageHeader from '../../components/PageHeader/PageHeader';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
 import Toast from '../../components/Toast/Toast';
+import PaymentQrAccountSection from './PaymentQrAccountSection';
 import useSettings, { DAYS_LIST } from '../../hooks/useSettings';
 import './Settings.css';
 
@@ -486,6 +487,11 @@ export default function Settings() {
                       />
                     </div>
                   </div>
+                  <PaymentQrAccountSection
+                    account={acc}
+                    idx={idx}
+                    onUpdateAccount={updatePaymentAccount}
+                  />
                   <div className="set-sub-card-foot">
                     <label className="set-mini-check">
                       <input

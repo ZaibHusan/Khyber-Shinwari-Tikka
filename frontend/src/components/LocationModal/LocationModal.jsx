@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { X, ChevronDown, MapPin, Check } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { X, ChevronDown, MapPin, Check, Search, RotateCw } from 'lucide-react';
 import { useLocationPicker } from '../../hooks/useLocationPicker';
+import { LocationListSkeleton } from '../Skeleton/Skeleton';
 import './LocationModal.css';
 
 export default function LocationModal() {
@@ -8,10 +9,16 @@ export default function LocationModal() {
     isOpen,
     hasSelectedLocation,
     deliveryZones,
+    filteredZones,
+    loading,
+    error,
+    retryFetch,
     tabType,
-    setTabType,
+    switchTab,
     selectedArea,
     setSelectedArea,
+    searchText,
+    setSearchText,
     matchedZone,
     handleConfirm,
     handleClose,
@@ -20,12 +27,28 @@ export default function LocationModal() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  // Close custom dropdown when clicking outside or switching tabs
+  // Lock page scroll & handle Escape key
   useEffect(() => {
-    setDropdownOpen(false);
-  }, [tabType, isOpen]);
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (dropdownOpen) setDropdownOpen(false);
+        else if (hasSelectedLocation) handleClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, dropdownOpen, hasSelectedLocation, handleClose]);
+
+  // Close dropdown when clicking outside
   useEffect(() => {
+    if (!dropdownOpen) return;
     const handleOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setDropdownOpen(false);
@@ -33,13 +56,14 @@ export default function LocationModal() {
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+  }, [dropdownOpen]);
 
   if (!isOpen) return null;
 
   const handleSelectOption = (areaName) => {
     setSelectedArea(areaName);
     setDropdownOpen(false);
+    setSearchText('');
   };
 
   return (
@@ -74,7 +98,13 @@ export default function LocationModal() {
           />
         </div>
 
-        <form className="loc-body" onSubmit={handleConfirm}>
+        <form
+          className="loc-body"
+          onSubmit={(e) => {
+            setDropdownOpen(false);
+            handleConfirm(e);
+          }}
+        >
           <h2 className="loc-title">Select Your Order Type</h2>
 
           {/* Delivery | Pick-Up Pill Toggle */}
@@ -82,14 +112,20 @@ export default function LocationModal() {
             <button
               type="button"
               className={`loc-type-btn ${tabType === 'delivery' ? 'active' : ''}`}
-              onClick={() => setTabType('delivery')}
+              onClick={() => {
+                setDropdownOpen(false);
+                switchTab('delivery');
+              }}
             >
               Delivery
             </button>
             <button
               type="button"
               className={`loc-type-btn ${tabType === 'takeaway' ? 'active' : ''}`}
-              onClick={() => setTabType('takeaway')}
+              onClick={() => {
+                setDropdownOpen(false);
+                switchTab('takeaway');
+              }}
             >
               Pick-Up
             </button>
@@ -99,7 +135,6 @@ export default function LocationModal() {
             <div className="loc-field" ref={dropdownRef}>
               <label>Please select your location</label>
 
-              {/* Custom Styled Dropdown Trigger */}
               <button
                 type="button"
                 className={`loc-dropdown-trigger ${dropdownOpen ? 'open' : ''}`}
@@ -109,7 +144,10 @@ export default function LocationModal() {
                 <span className="loc-trigger-left">
                   <MapPin size={16} className="loc-trigger-pin" />
                   <span className={selectedArea ? 'loc-val' : 'loc-placeholder'}>
-                    {selectedArea || 'Please select your location'}
+                    {selectedArea ||
+                      (loading
+                        ? 'Loading Peshawar areas...'
+                        : 'Please select your location')}
                   </span>
                 </span>
                 <ChevronDown
@@ -118,34 +156,63 @@ export default function LocationModal() {
                 />
               </button>
 
-              {/* Custom Styled Dropdown Menu */}
               {dropdownOpen && (
                 <div className="loc-dropdown-menu" role="listbox">
-                  {deliveryZones.length === 0 ? (
+                  {deliveryZones.length > 5 && (
+                    <div className="loc-dropdown-search">
+                      <Search size={14} />
+                      <input
+                        type="text"
+                        value={searchText}
+                        onChange={(e) => setSearchText(e.target.value)}
+                        placeholder="Search area..."
+                        aria-label="Search delivery area"
+                      />
+                    </div>
+                  )}
+
+                  {loading ? (
+                    <LocationListSkeleton />
+                  ) : error ? (
+                    <div className="loc-dropdown-error">
+                      <span>{error}</span>
+                      <button
+                        type="button"
+                        className="loc-retry-btn"
+                        onClick={retryFetch}
+                      >
+                        <RotateCw size={13} /> Retry
+                      </button>
+                    </div>
+                  ) : filteredZones.length === 0 ? (
                     <div className="loc-dropdown-empty">
-                      No delivery areas available right now. Try Pick-Up!
+                      {deliveryZones.length === 0
+                        ? 'No delivery areas available right now. Try Pick-Up!'
+                        : 'No matching area found.'}
                     </div>
                   ) : (
-                    deliveryZones.map((zone) => {
-                      const isSelected =
-                        zone.areaName.trim().toLowerCase() ===
-                        selectedArea.trim().toLowerCase();
-                      return (
-                        <button
-                          key={zone._id || zone.areaName}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          className={`loc-dropdown-item ${
-                            isSelected ? 'selected' : ''
-                          }`}
-                          onClick={() => handleSelectOption(zone.areaName)}
-                        >
-                          <span>{zone.areaName}</span>
-                          {isSelected && <Check size={16} className="loc-check" />}
-                        </button>
-                      );
-                    })
+                    <div className="loc-dropdown-scroll">
+                      {filteredZones.map((zone) => {
+                        const isSelected =
+                          zone.areaName.trim().toLowerCase() ===
+                          selectedArea.trim().toLowerCase();
+                        return (
+                          <button
+                            key={zone._id || zone.areaName}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            className={`loc-dropdown-item ${
+                              isSelected ? 'selected' : ''
+                            }`}
+                            onClick={() => handleSelectOption(zone.areaName)}
+                          >
+                            <span>{zone.areaName}</span>
+                            {isSelected && <Check size={16} className="loc-check" />}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
               )}

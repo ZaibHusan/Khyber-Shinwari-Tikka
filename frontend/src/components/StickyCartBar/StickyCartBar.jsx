@@ -1,30 +1,54 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import './StickyCartBar.css';
 import { ChevronRight, ChevronLeft, Menu, X } from 'lucide-react';
+import { useMenu } from '../../hooks/useMenu';
 
-const CATEGORIES = [
-  { id: 'deals', name: 'Deals', icon: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=300&q=80' },
-  { id: 'whats-new', name: "What's New", icon: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=300&q=80' },
-  { id: 'appeteasers', name: 'Appeteasers', icon: 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?auto=format&fit=crop&w=300&q=80' },
-  { id: 'peri-chicken', name: 'PERi PERi Chicken', icon: 'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=300&q=80' },
-  { id: 'sharing-platters', name: 'Sharing Platters', icon: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=300&q=80' },
-  { id: 'burgers-pitas-wraps', name: 'Burgers, Pitas, Wraps', icon: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=300&q=80' },
-  { id: 'salads', name: 'Salads', icon: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=300&q=80' },
-  { id: 'sides', name: 'Sides', icon: 'https://images.unsplash.com/photo-1576107232684-1279f3908594?auto=format&fit=crop&w=300&q=80' },
-  { id: 'nandinos', name: "Nandino's", icon: 'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=300&q=80' },
-  { id: 'drinks', name: 'Drinks', icon: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=300&q=80' },
-  { id: 'desserts', name: 'Desserts', icon: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=300&q=80' },
-  { id: 'add-ons', name: 'Add-ons', icon: 'https://images.unsplash.com/photo-1472476443507-c7a5948772fc?auto=format&fit=crop&w=300&q=80' }
-];
+export default function StickyCartBar({ onSelectCategory, activeCategoryId }) {
+  const { categories, products, deals, drinks, loading } = useMenu();
 
-export default function StickyCartBar({ onSelectCategory }) {
-  const [activeCategory, setActiveCategory] = useState('deals');
+  // Build dynamic category bar: Deals first -> Drinks second -> Active Categories
+  const categoriesList = useMemo(() => {
+    const list = [];
+
+    if (deals.length > 0) {
+      list.push({
+        id: 'deals',
+        name: 'Deals',
+        icon: deals[0]?.image?.url || '/images/shinwari-karahi-feast.jpg',
+      });
+    }
+
+    if (drinks.length > 0) {
+      list.push({
+        id: 'drinks',
+        name: 'Drinks',
+        icon: drinks[0]?.image?.url || '/images/dish-pulao.jpg',
+      });
+    }
+
+    categories.forEach((cat) => {
+      const hasProducts = products.some(
+        (p) => (p.category?._id || p.category) === cat._id
+      );
+      if (hasProducts) {
+        list.push({
+          id: cat.slug,
+          name: cat.name,
+          icon: cat.image?.url || '/images/dish-karahi.jpg',
+        });
+      }
+    });
+
+    return list;
+  }, [categories, products, deals, drinks]);
+
+  const [internalActive, setInternalActive] = useState('deals');
+  const activeCategory = activeCategoryId || internalActive;
   const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const scrollTrackRef = useRef(null);
-  const itemRefs = useRef({});
 
   /* ---------- Chevron visibility ---------- */
   const updateScrollArrows = useCallback(() => {
@@ -41,7 +65,6 @@ export default function StickyCartBar({ onSelectCategory }) {
 
     updateScrollArrows();
 
-    // rAF-throttled scroll listener (prevents setState storms)
     let frame = null;
     const onScroll = () => {
       if (frame) return;
@@ -59,7 +82,7 @@ export default function StickyCartBar({ onSelectCategory }) {
       window.removeEventListener('resize', updateScrollArrows);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [updateScrollArrows]);
+  }, [updateScrollArrows, categoriesList.length]);
 
   /* ---------- Body scroll lock while drawer open ---------- */
   useEffect(() => {
@@ -88,46 +111,41 @@ export default function StickyCartBar({ onSelectCategory }) {
     const amount = Math.max(el.clientWidth * 0.65, 200);
     el.scrollBy({
       left: direction === 'left' ? -amount : amount,
-      behavior: 'smooth'
+      behavior: 'smooth',
     });
   }, []);
 
   /* ---------- Category select ---------- */
-  const handleCategorySelect = useCallback(
-    (cat) => {
-      setActiveCategory(cat.id);
-      setIsMobileMenuOpen(false);
+  const handleCategorySelect = (cat) => {
+    setInternalActive(cat.id);
+    setIsMobileMenuOpen(false);
 
-      // Center the clicked item (deferred so drawer close doesn't fight the scroll)
-      requestAnimationFrame(() => {
-        const btnNode = itemRefs.current[cat.id];
-        const trackNode = scrollTrackRef.current;
-        if (!btnNode || !trackNode) return;
-        const trackRect = trackNode.getBoundingClientRect();
-        const btnRect = btnNode.getBoundingClientRect();
-        const offset =
-          btnRect.left -
-          trackRect.left -
-          trackRect.width / 2 +
-          btnRect.width / 2;
-        trackNode.scrollBy({ left: offset, behavior: 'smooth' });
-      });
+    requestAnimationFrame(() => {
+      const btnNode = document.getElementById(`scb-tab-${cat.id}`);
+      const trackNode = document.getElementById('scb-scroll-track');
+      if (!btnNode || !trackNode) return;
+      const trackRect = trackNode.getBoundingClientRect();
+      const btnRect = btnNode.getBoundingClientRect();
+      const offset =
+        btnRect.left -
+        trackRect.left -
+        trackRect.width / 2 +
+        btnRect.width / 2;
+      trackNode.scrollBy({ left: offset, behavior: 'smooth' });
+    });
 
-      if (typeof onSelectCategory === 'function') onSelectCategory(cat);
+    if (typeof onSelectCategory === 'function') onSelectCategory(cat);
 
-      // Optional auto-scroll to matching section
-      const sectionEl = document.getElementById(cat.id);
-      if (sectionEl) {
-        const yOffset = -130;
-        const y =
-          sectionEl.getBoundingClientRect().top +
-          window.pageYOffset +
-          yOffset;
-        window.scrollTo({ top: y, behavior: 'smooth' });
-      }
-    },
-    [onSelectCategory]
-  );
+    const sectionEl = document.getElementById(cat.id);
+    if (sectionEl) {
+      const yOffset = -130;
+      const y =
+        sectionEl.getBoundingClientRect().top +
+        window.pageYOffset +
+        yOffset;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  };
 
   return (
     <>
@@ -158,57 +176,64 @@ export default function StickyCartBar({ onSelectCategory }) {
           </button>
 
           {/* Track */}
-          <div className="scb_sticky_scroll_track" ref={scrollTrackRef}>
-            {CATEGORIES.map((cat) => {
-              const isActive = activeCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  ref={(node) => {
-                    itemRefs.current[cat.id] = node;
-                  }}
-                  type="button"
-                  onClick={() => handleCategorySelect(cat)}
-                  className={`scb_sticky_item ${isActive ? 'active' : ''}`}
-                  aria-pressed={isActive}
-                >
-                  <div className="scb_sticky_badge">
-                    <div className="scb_badge_red_card">
-                      <svg
-                        className="scb_badge_pattern"
-                        viewBox="0 0 60 12"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <rect width="60" height="12" fill="#ffffff" />
-                        <polygon points="0,0 12,0 6,12" fill="#f9424a" />
-                        <polygon points="12,12 22,0 30,12" fill="#f9424a" />
-                        <line x1="32" y1="12" x2="38" y2="0" stroke="#f9424a" strokeWidth="2.2" />
-                        <line x1="36" y1="12" x2="42" y2="0" stroke="#f9424a" strokeWidth="2.2" />
-                        <line x1="40" y1="12" x2="46" y2="0" stroke="#f9424a" strokeWidth="2.2" />
-                        <line x1="44" y1="12" x2="50" y2="0" stroke="#f9424a" strokeWidth="2.2" />
-                        <polygon points="48,12 55,2 60,12" fill="#f9424a" />
-                      </svg>
+          <div id="scb-scroll-track" className="scb_sticky_scroll_track" ref={scrollTrackRef}>
+            {loading && categoriesList.length === 0 ? (
+              Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="scb_skeleton_item" aria-hidden="true">
+                  <div className="scb_skeleton_thumb" />
+                  <div className="scb_skeleton_text" />
+                </div>
+              ))
+            ) : (
+              categoriesList.map((cat) => {
+                const isActive = activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    id={`scb-tab-${cat.id}`}
+                    type="button"
+                    onClick={() => handleCategorySelect(cat)}
+                    className={`scb_sticky_item ${isActive ? 'active' : ''}`}
+                    aria-pressed={isActive}
+                  >
+                    <div className="scb_sticky_badge">
+                      <div className="scb_badge_red_card">
+                        <svg
+                          className="scb_badge_pattern"
+                          viewBox="0 0 60 12"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <rect width="60" height="12" fill="#ffffff" />
+                          <polygon points="0,0 12,0 6,12" fill="#f9424a" />
+                          <polygon points="12,12 22,0 30,12" fill="#f9424a" />
+                          <line x1="32" y1="12" x2="38" y2="0" stroke="#f9424a" strokeWidth="2.2" />
+                          <line x1="36" y1="12" x2="42" y2="0" stroke="#f9424a" strokeWidth="2.2" />
+                          <line x1="40" y1="12" x2="46" y2="0" stroke="#f9424a" strokeWidth="2.2" />
+                          <line x1="44" y1="12" x2="50" y2="0" stroke="#f9424a" strokeWidth="2.2" />
+                          <polygon points="48,12 55,2 60,12" fill="#f9424a" />
+                        </svg>
+                      </div>
+
+                      <span className="scb_badge_pointer" aria-hidden="true" />
+
+                      <img
+                        src={cat.icon}
+                        alt={cat.name}
+                        className="scb_sticky_img"
+                        loading="lazy"
+                        draggable={false}
+                      />
                     </div>
 
-                    <span className="scb_badge_pointer" aria-hidden="true" />
-
-                    <img
-                      src={cat.icon}
-                      alt={cat.name}
-                      className="scb_sticky_img"
-                      loading="lazy"
-                      draggable={false}
-                    />
-                  </div>
-
-                  <span className="scb_sticky_label">{cat.name}</span>
-                </button>
-              );
-            })}
+                    <span className="scb_sticky_label">{cat.name}</span>
+                  </button>
+                );
+              })
+            )}
           </div>
 
           {/* Right chevron */}
@@ -254,7 +279,7 @@ export default function StickyCartBar({ onSelectCategory }) {
             </div>
 
             <div className="scb_drawer_list">
-              {CATEGORIES.map((cat) => {
+              {categoriesList.map((cat) => {
                 const isActive = activeCategory === cat.id;
                 return (
                   <button

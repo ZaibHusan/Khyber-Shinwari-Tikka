@@ -1,0 +1,259 @@
+.kst_footer {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  background: #0d0c0b;
+  color: #f4eee6;
+  margin-top: 44px;
+  overflow: hidden;
+}
+
+/* Subtle dark-crimson diagonal header band matching Nandos-style look */
+.kst_footer_accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 155px;
+  background:
+    repeating-linear-gradient(
+      -55deg,
+      rgba(200, 61, 45, 0.24) 0px,
+      rgba(200, 61, 45, 0.24) 26px,
+      rgba(15, 13, 12, 0.96) 26px,
+      rgba(15, 13, 12, 0.96) 52px
+    ),
+    linear-gradient(180deg, rgba(200, 61, 45, 0.32) 0%, #0d0c0b 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.kst_footer_inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 20px calc(26px + env(safe-area-inset-bottom, 0px));
+}
+
+.kst_footer_top {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+/* Brand Block */
+.kst_footer_brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.kst_footer_logo_circle {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: #ffffff;
+  padding: 5px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.kst_footer_logo_circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.kst_footer_brand_text h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.kst_footer_brand_text span {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffea28;
+}
+
+/* Columns */
+.kst_footer_heading {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.kst_footer_links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kst_footer_links a {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e4ddd4;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.kst_footer_links a:hover {
+  color: #ffea28;
+}
+
+.kst_footer_phone {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+  text-decoration: none;
+  margin-bottom: 14px;
+}
+
+.kst_footer_phone:hover {
+  color: #ffea28;
+}
+
+.kst_footer_social {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.kst_social_circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #c83d2d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.kst_social_circle:hover {
+  transform: translateY(-2px);
+  background: #ffea28;
+  color: #181614;
+}
+
+.kst_footer_hours {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #b7afa6;
+  font-weight: 600;
+}
+
+/* Centered Track Your Order Bar */
+.kst_footer_track_wrap {
+  margin: 34px auto 0;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.kst_footer_track_label {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ffffff;
+}
+
+.kst_footer_track_form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 5px 5px 5px 14px;
+}
+
+.kst_footer_track_icon {
+  color: #b7afa6;
+  flex-shrink: 0;
+}
+
+.kst_footer_track_form input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  outline: none;
+}
+
+.kst_footer_track_form input::placeholder {
+  color: #9c948b;
+}
+
+.kst_footer_track_form button {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  background: #c83d2d;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.kst_footer_bottom {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 12px;
+  color: #8f877f;
+}
+
+@media (max-width: 768px) {
+  .kst_footer_inner {
+    padding: 32px 16px calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .kst_footer_top {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .kst_footer_brand {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .kst_footer_logo_circle {
+    width: 60px;
+    height: 60px;
+  }
+
+  .kst_footer_track_form input {
+    font-size: 16px;
+  }
+}

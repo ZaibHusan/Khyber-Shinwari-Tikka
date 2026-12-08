@@ -1,0 +1,140 @@
+.kst_active_bar_wrap {
+  width: 100%;
+  background: #1b1917;
+  border-bottom: 1px solid rgba(255, 234, 40, 0.25);
+  position: relative;
+  z-index: 15;
+}
+
+.kst_active_bar {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 4px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kst_active_bar_main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffffff;
+  padding: 2px 0;
+}
+
+.kst_active_pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #39b54a;
+  box-shadow: 0 0 0 3px rgba(57, 181, 74, 0.25);
+  flex-shrink: 0;
+  animation: kstLiveDot 1.8s ease-in-out infinite;
+}
+
+.kst_active_bike {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(255, 234, 40, 0.16);
+  color: #ffea28;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kst_active_text {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+.kst_active_text strong {
+  color: #ffea28;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kst_active_text span {
+  color: #e6dfd7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kst_active_cta {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #c83d2d;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kst_active_bar_main:hover .kst_active_cta {
+  background: #e31837;
+}
+
+.kst_active_close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c5bcb2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.kst_active_close:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+@keyframes kstLiveDot {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.72;
+  }
+}
+
+@media (max-width: 640px) {
+  .kst_active_bar {
+    padding: 6px 12px;
+  }
+
+  .kst_active_text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    font-size: 12px;
+  }
+
+  .kst_active_cta {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+}

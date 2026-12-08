@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Plus,
   Search,
@@ -11,6 +11,8 @@ import {
   RefreshCw,
   Layers,
   Loader2,
+  AlertTriangle,
+  ArrowRightLeft,
 } from "lucide-react";
 import { useCategories } from "../../hooks/useCategories";
 import Loader from "../../components/Loader/Loader";
@@ -50,8 +52,12 @@ export default function Categories() {
   const [imagePreview, setImagePreview] = useState("");
   const [formError, setFormError] = useState("");
 
-  // Delete Confirmation Modal State
+  // Delete Confirmation / Safeguard Modal State
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [forcedChoiceCount, setForcedChoiceCount] = useState(0);
+  const [deleteAction, setDeleteAction] = useState("transfer"); // 'transfer' | 'delete_products'
+  const [transferTargetId, setTransferTargetId] = useState("");
+  const [deleteModalError, setDeleteModalError] = useState("");
 
   // Fetch categories from backend on mount
   useEffect(() => {
@@ -67,6 +73,13 @@ export default function Categories() {
     };
   }, [imagePreview]);
 
+  const handleCloseModal = useCallback(() => {
+    if (submitting) return;
+    setModalMode(null);
+    setEditingCategory(null);
+    setFormError("");
+  }, [submitting]);
+
   // Close modal on ESC
   useEffect(() => {
     if (!modalMode || submitting) return;
@@ -75,7 +88,7 @@ export default function Categories() {
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [modalMode, submitting]);
+  }, [modalMode, submitting, handleCloseModal]);
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -128,13 +141,6 @@ export default function Categories() {
     setFormIsActive(Boolean(cat.isActive));
     setImageFile(null);
     setImagePreview(cat.image?.url || "");
-    setFormError("");
-  };
-
-  const handleCloseModal = () => {
-    if (submitting) return;
-    setModalMode(null);
-    setEditingCategory(null);
     setFormError("");
   };
 
@@ -219,13 +225,65 @@ export default function Categories() {
     }
   };
 
-  // Confirm Delete
+  const otherCategories = useMemo(
+    () =>
+      deleteTarget
+        ? categories.filter((c) => c._id !== deleteTarget._id)
+        : [],
+    [categories, deleteTarget]
+  );
+
+  const handleOpenDelete = (cat) => {
+    const others = categories.filter((c) => c._id !== cat._id);
+    setDeleteTarget(cat);
+    setForcedChoiceCount(0);
+    setDeleteModalError("");
+    setDeleteAction(others.length > 0 ? "transfer" : "delete_products");
+    setTransferTargetId(others[0]?._id || "");
+  };
+
+  const handleCloseDelete = () => {
+    if (submitting) return;
+    setDeleteTarget(null);
+    setForcedChoiceCount(0);
+    setDeleteModalError("");
+  };
+
+  // Confirm Delete (Empty category OR Safeguard choice)
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
-    const res = await deleteCategory(deleteTarget._id);
+    setDeleteModalError("");
+
+    const linkedCount = Math.max(
+      Number(deleteTarget.productCount || 0),
+      forcedChoiceCount
+    );
+
+    const options = {};
+    if (linkedCount > 0) {
+      options.action = deleteAction;
+      if (deleteAction === "transfer") {
+        if (!transferTargetId) {
+          setDeleteModalError("Please select a category to transfer items into.");
+          return;
+        }
+        options.targetCategoryId = transferTargetId;
+      }
+    }
+
+    const res = await deleteCategory(deleteTarget._id, options);
     if (res.success) {
       setDeleteTarget(null);
+      setForcedChoiceCount(0);
       showToast(res.message, "success");
+    } else if (res.requiresChoice) {
+      setForcedChoiceCount(res.productCount || 1);
+      setDeleteAction(
+        otherCategories.length > 0 ? "transfer" : "delete_products"
+      );
+      setTransferTargetId(otherCategories[0]?._id || "");
+    } else if (linkedCount > 0) {
+      setDeleteModalError(res.message);
     } else {
       showToast(res.message, "error");
     }
@@ -383,6 +441,10 @@ export default function Categories() {
                 <div className="cat-card-body">
                   <div className="cat-card-header">
                     <h3 className="cat-card-name">{category.name}</h3>
+                    <span className="cat-item-count-pill">
+                      {category.productCount || 0}{" "}
+                      {(category.productCount || 0) === 1 ? "item" : "items"}
+                    </span>
                   </div>
 
                   <p className="cat-card-desc">
@@ -429,7 +491,7 @@ export default function Categories() {
                       <button
                         type="button"
                         className="cat-action-btn delete"
-                        onClick={() => setDeleteTarget(category)}
+                        onClick={() => handleOpenDelete(category)}
                         disabled={submitting}
                         aria-label={`Delete ${category.name}`}
                       >
@@ -571,9 +633,13 @@ export default function Categories() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete Empty Category Modal */}
       <ConfirmModal
-        isOpen={Boolean(deleteTarget)}
+        isOpen={
+          Boolean(deleteTarget) &&
+          Math.max(Number(deleteTarget?.productCount || 0), forcedChoiceCount) ===
+            0
+        }
         title="Delete Category"
         message={
           deleteTarget
@@ -583,8 +649,186 @@ export default function Categories() {
         confirmLabel="Yes, Delete"
         loading={submitting}
         onConfirm={handleConfirmDelete}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={handleCloseDelete}
       />
+
+      {/* Safeguard Modal when Category Contains Menu Items */}
+      {deleteTarget &&
+        Math.max(Number(deleteTarget.productCount || 0), forcedChoiceCount) >
+          0 && (
+          <div className="cat-modal-backdrop" onClick={handleCloseDelete}>
+            <div
+              className="cat-modal-dialog cat-safeguard-dialog"
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+            >
+              <div className="cat-modal-head">
+                <div className="cat-safeguard-title">
+                  <span className="cat-safeguard-icon">
+                    <AlertTriangle size={18} />
+                  </span>
+                  <h3>Category Contains Menu Items</h3>
+                </div>
+                <button
+                  type="button"
+                  className="cat-modal-close"
+                  onClick={handleCloseDelete}
+                  disabled={submitting}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="cat-safeguard-body">
+                {(() => {
+                  const itemCount = Math.max(
+                    Number(deleteTarget.productCount || 0),
+                    forcedChoiceCount
+                  );
+                  return (
+                    <>
+                      <p className="cat-safeguard-lead">
+                        <strong>&ldquo;{deleteTarget.name}&rdquo;</strong> has{" "}
+                        <strong>
+                          {itemCount} menu {itemCount === 1 ? "item" : "items"}
+                        </strong>
+                        . To prevent uncategorized products, choose what to do
+                        before deleting this category:
+                      </p>
+
+                      {deleteModalError && (
+                        <div className="cat-form-error">{deleteModalError}</div>
+                      )}
+
+                      <div className="cat-safeguard-options">
+                        <label
+                          className={`cat-choice-card ${
+                            deleteAction === "transfer" ? "is-selected" : ""
+                          } ${otherCategories.length === 0 ? "is-disabled" : ""}`}
+                        >
+                          <input
+                            type="radio"
+                            name="catDeleteAction"
+                            value="transfer"
+                            checked={deleteAction === "transfer"}
+                            disabled={
+                              otherCategories.length === 0 || submitting
+                            }
+                            onChange={() => setDeleteAction("transfer")}
+                          />
+                          <div className="cat-choice-content">
+                            <div className="cat-choice-top">
+                              <ArrowRightLeft size={15} />
+                              <strong>
+                                Transfer {itemCount}{" "}
+                                {itemCount === 1 ? "item" : "items"} to another
+                                category
+                              </strong>
+                            </div>
+                            <span>
+                              Moves all products safely, then deletes &ldquo;
+                              {deleteTarget.name}&rdquo;.
+                            </span>
+
+                            {otherCategories.length > 0 ? (
+                              <select
+                                className="cat-transfer-select"
+                                value={transferTargetId}
+                                disabled={
+                                  deleteAction !== "transfer" || submitting
+                                }
+                                onChange={(e) =>
+                                  setTransferTargetId(e.target.value)
+                                }
+                              >
+                                {otherCategories.map((c) => (
+                                  <option key={c._id} value={c._id}>
+                                    {c.name} ({c.productCount || 0} items)
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span className="cat-no-target-note">
+                                Create another category first if you want to
+                                transfer these items.
+                              </span>
+                            )}
+                          </div>
+                        </label>
+
+                        <label
+                          className={`cat-choice-card is-danger ${
+                            deleteAction === "delete_products"
+                              ? "is-selected"
+                              : ""
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="catDeleteAction"
+                            value="delete_products"
+                            checked={deleteAction === "delete_products"}
+                            disabled={submitting}
+                            onChange={() => setDeleteAction("delete_products")}
+                          />
+                          <div className="cat-choice-content">
+                            <div className="cat-choice-top">
+                              <Trash2 size={15} />
+                              <strong>
+                                Delete all {itemCount}{" "}
+                                {itemCount === 1 ? "item" : "items"} &amp; this
+                                category
+                              </strong>
+                            </div>
+                            <span>
+                              Permanently deletes every product in &ldquo;
+                              {deleteTarget.name}&rdquo; along with its photos.
+                            </span>
+                          </div>
+                        </label>
+                      </div>
+
+                      <div className="cat-modal-actions">
+                        <button
+                          type="button"
+                          className="cat-modal-btn cancel"
+                          onClick={handleCloseDelete}
+                          disabled={submitting}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          className="cat-modal-btn submit"
+                          disabled={
+                            submitting ||
+                            (deleteAction === "transfer" &&
+                              otherCategories.length === 0)
+                          }
+                          onClick={handleConfirmDelete}
+                        >
+                          {submitting ? (
+                            <>
+                              <Loader2 size={15} className="cat-spin" />
+                              <span>Processing...</span>
+                            </>
+                          ) : deleteAction === "transfer" ? (
+                            "Transfer & Delete Category"
+                          ) : (
+                            `Delete Category & ${itemCount} ${
+                              itemCount === 1 ? "Item" : "Items"
+                            }`
+                          )}
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          </div>
+        )}
     </div>
   );
 }

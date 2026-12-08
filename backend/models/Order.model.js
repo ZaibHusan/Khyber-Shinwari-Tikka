@@ -39,6 +39,13 @@ const orderSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Supports Online Website and Local Hotel Counter / POS channels
+    orderChannel: {
+      type: String,
+      enum: ['web', 'local'],
+      default: 'web',
+    },
+
     // Supports Online Delivery, Takeaway, and Dine-In / Table QR
     orderType: {
       type: String,
@@ -51,10 +58,10 @@ const orderSchema = new mongoose.Schema(
       default: '',
     },
 
-    // Customer Info (No login required)
+    // Customer Info (Phone optional for Local walk-in/table counter orders)
     customer: {
       name: { type: String, required: true, trim: true, maxlength: 80 },
-      phone: { type: String, required: true, trim: true, maxlength: 20 },
+      phone: { type: String, trim: true, maxlength: 20, default: '' },
       area: { type: String, trim: true, default: '' },
       address: { type: String, trim: true, default: '' },
       notes: { type: String, trim: true, maxlength: 300, default: '' },
@@ -126,6 +133,7 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ orderChannel: 1, createdAt: -1 });
 orderSchema.index({ 'customer.phone': 1, createdAt: -1 });
 
 const Order = mongoose.model('Order', orderSchema);

@@ -8,6 +8,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
+  animation: locFadeIn 0.18s ease-out;
 }
 
 .loc-dialog {
@@ -19,6 +20,7 @@
   overflow: visible;
   box-shadow: 0 24px 54px rgba(0, 0, 0, 0.28);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  animation: locPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .loc-close-btn {
@@ -173,8 +175,6 @@
 /* Custom Styled Dropdown Menu */
 .loc-dropdown-menu {
   width: 100%;
-  max-height: 210px;
-  overflow-y: auto;
   background: #FFFFFF;
   border: 1px solid #E4E4E7;
   border-radius: 12px;
@@ -184,6 +184,67 @@
   flex-direction: column;
   gap: 4px;
   margin-top: 2px;
+  animation: locDropdownReveal 0.16s ease-out;
+}
+
+.loc-dropdown-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #FAF8F5;
+  border: 1px solid #E4E4E7;
+  margin-bottom: 2px;
+}
+
+.loc-dropdown-search svg {
+  color: #71717A;
+  flex-shrink: 0;
+}
+
+.loc-dropdown-search input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: #1A1A1A;
+  outline: none;
+}
+
+.loc-dropdown-scroll {
+  max-height: 196px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.loc-dropdown-error {
+  padding: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #C83D2D;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.loc-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #C83D2D;
+  background: #FFF4F2;
+  color: #C83D2D;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .loc-dropdown-item {
@@ -295,5 +356,36 @@
   .loc-dropdown-item,
   .loc-submit-btn {
     min-height: 44px;
+  }
+
+  .loc-dropdown-search input {
+    font-size: 16px;
+  }
+}
+
+@keyframes locFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes locPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes locDropdownReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

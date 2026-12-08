@@ -17,6 +17,7 @@ import {
   removeCategoryFromStore,
   setReorderedCategories,
 } from "../redux/categorySlice";
+import { invalidateProducts } from "../redux/productSlice";
 
 const extractErrorMessage = (err, fallback) => {
   const data = err?.response?.data;
@@ -139,16 +140,38 @@ export const useCategories = () => {
     }
   };
 
-  const deleteCategory = async (id) => {
+  const deleteCategory = async (id, options = {}) => {
     dispatch(setSubmitting(true));
     try {
-      const res = await deleteCategoryApi(id);
+      const res = await deleteCategoryApi(id, options);
       if (res.data?.success) {
         dispatch(removeCategoryFromStore(id));
-        return { success: true, message: res.data.message || "Category deleted!" };
+        if (options.action === "transfer" || options.action === "delete_products") {
+          dispatch(invalidateProducts());
+        }
+        if (options.action === "transfer") {
+          fetchCategories(true);
+        }
+        return {
+          success: true,
+          message: res.data.message || "Category deleted!",
+        };
       }
       return { success: false, message: res.data?.message || "Delete failed." };
     } catch (err) {
+      const errData = err?.response?.data;
+      if (
+        err?.response?.status === 409 &&
+        errData?.code === "CATEGORY_HAS_PRODUCTS"
+      ) {
+        return {
+          success: false,
+          requiresChoice: true,
+          productCount: errData.productCount || 1,
+          sampleNames: errData.sampleNames || [],
+          message: errData.message,
+        };
+      }
       return {
         success: false,
         message: extractErrorMessage(err, "Failed to delete category."),

@@ -1,12 +1,14 @@
 import { configureStore } from '@reduxjs/toolkit';
-import storeReducer from './storeSlice';
 import fulfillmentReducer from './fulfillmentSlice';
+import settingsReducer from './settingsSlice';
+import menuReducer from './menuSlice';
 import cartReducer from './cartSlice';
 
 export const store = configureStore({
   reducer: {
-    storeData: storeReducer,
     fulfillment: fulfillmentReducer,
+    settings: settingsReducer,
+    menu: menuReducer,
     cart: cartReducer,
   },
 });

@@ -107,22 +107,51 @@ export const reorderCategories = async (req, res) => {
 };
 
 // DELETE /api/categories/:id (Protected)
+// Supports query or body: { action: 'transfer' | 'delete_products', targetCategoryId?: string }
 export const deleteCategory = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ success: false, message: 'Invalid category ID format' });
     }
 
-    const category = await deleteCategoryService(req.params.id);
-    if (!category) {
+    const action = req.query.action || req.body?.action;
+    const targetCategoryId =
+      req.query.targetCategoryId || req.body?.targetCategoryId;
+
+    const result = await deleteCategoryService(req.params.id, {
+      action,
+      targetCategoryId,
+    });
+
+    if (!result) {
       return res.status(404).json({ success: false, message: 'Category not found' });
+    }
+
+    let message = 'Category deleted successfully.';
+    if (result.action === 'transfer') {
+      message = `Transferred ${result.handledProductCount} item(s) and deleted category.`;
+    } else if (result.action === 'delete_products') {
+      message = `Deleted category along with ${result.handledProductCount} item(s).`;
     }
 
     return res.status(200).json({
       success: true,
-      message: 'Category and associated image deleted successfully',
+      message,
+      data: {
+        handledProductCount: result.handledProductCount,
+        action: result.action,
+      },
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        code: error.code,
+        productCount: error.productCount,
+        sampleNames: error.sampleNames,
+        message: error.message,
+      });
+    }
     console.error('Delete Category Error:', error);
     return res.status(500).json({ success: false, message: 'Server error deleting category' });
   }

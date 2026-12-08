@@ -341,7 +341,7 @@
 }
 
 .ord-status-pill.pending { background: #FEF3C7; color: #B45309; }
-.ord-status-pill.confirmed { background: #E0F2FE; color: #0369A1; }
+.ord-status-pill.confirmed,
 .ord-status-pill.preparing { background: #FBE9E6; color: #C83D2D; }
 .ord-status-pill.out_for_delivery { background: #EDE9FE; color: #6D28D9; }
 .ord-status-pill.delivered { background: #DCFCE7; color: #16A34A; }
@@ -535,9 +535,13 @@
 }
 
 .ord-secondary-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.2fr;
-  gap: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ord-secondary-actions > * {
+  flex: 1 1 auto;
 }
 
 .ord-icon-btn {
@@ -562,6 +566,17 @@
 
 .ord-icon-btn.details {
   background: #FAF8F5;
+}
+
+.ord-icon-btn.wa {
+  color: #15803D;
+  border-color: #BBF7D0;
+  background: #F0FDF4;
+  text-decoration: none;
+}
+
+.ord-icon-btn.wa:hover {
+  background: #DCFCE7;
 }
 
 /* Modal / Mobile Bottom Sheet */
@@ -837,6 +852,173 @@
 
 .ord-verify-btn.approve { background: #16A34A; color: #FFFFFF; }
 .ord-verify-btn.reject { background: #FEE2E2; color: #DC2626; }
+.ord-verify-btn.cash { background: #1D1A17; color: #FFFFFF; }
+
+.ord-qr-collect-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #DFD8CF;
+}
+
+.ord-cash-meal-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #ECFDF5;
+  border: 1px solid #BBF7D0;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ord-cash-meal-banner svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.ord-qr-preview-box {
+  background: #FFFFFF;
+  border: 1px solid #EAEAEA;
+  border-radius: 10px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ord-qr-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ord-qr-head-row strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: #252321;
+}
+
+.ord-qr-acc-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ord-qr-acc-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid #DFD8CF;
+  background: #FAF8F5;
+  color: #4A443F;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ord-qr-acc-pill.active {
+  background: #1D1A17;
+  border-color: #1D1A17;
+  color: #FFFFFF;
+}
+
+.ord-qr-img-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ord-qr-img {
+  width: 132px;
+  height: 132px;
+  border-radius: 9px;
+  border: 1px solid #EAEAEA;
+  background: #FFFFFF;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.ord-qr-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ord-qr-meta b {
+  font-size: 12px;
+  color: #C83D2D;
+  text-transform: uppercase;
+}
+
+.ord-qr-meta span {
+  font-size: 13px;
+  font-weight: 800;
+  color: #252321;
+}
+
+.ord-qr-meta code {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4A443F;
+  word-break: break-all;
+}
+
+.ord-qr-meta small {
+  font-size: 11px;
+  color: #77716A;
+}
+
+.ord-qr-note {
+  margin: 2px 0;
+  font-size: 11px;
+  color: #4A443F;
+  background: #FAF8F5;
+  border: 1px solid #EAEAEA;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.ord-qr-dl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid #DFD8CF;
+  background: #FAF8F5;
+  color: #252321;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ord-settle-quick-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .ord-qr-img-row {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .ord-qr-meta {
+    align-items: center;
+  }
+}
 
 /* Items & Bill */
 .ord-detail-items {

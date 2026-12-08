@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   ShoppingBag,
+  Users,
   Layers,
   UtensilsCrossed,
   Coffee,
@@ -21,6 +22,7 @@ const FRONTEND_URL = import.meta.env.VITE_FRONTEND_URL || "http://localhost:5173
 export const navItems = [
   { label: "Dashboard", path: "/home", icon: LayoutDashboard },
   { label: "Orders", path: "/orders", icon: ShoppingBag },
+  { label: "Customers", path: "/customers", icon: Users },
   { label: "Categories", path: "/categories", icon: Layers },
   { label: "Menu Items", path: "/products", icon: UtensilsCrossed },
   { label: "Drinks & Add-ons", path: "/drinks-addons", icon: Coffee },

@@ -14,6 +14,7 @@ import {
   setSettings,
   setBannersInStore,
 } from '../redux/settingsSlice';
+import { inspectPaymentQr } from '../utils/paymentQr';
 
 const ALLOWED_TYPES = [
   'image/jpeg',
@@ -150,6 +151,8 @@ export default function useSettings() {
         bankName: ACCOUNT_LABELS[type] ?? '',
         accountTitle: '',
         accountNumber: '',
+        qrPayload: '',
+        qrNote: '',
         isActive: true,
       },
     ]);
@@ -187,8 +190,20 @@ export default function useSettings() {
         bankName: a.bankName?.trim() || ACCOUNT_LABELS[a.type] || 'Bank',
         accountTitle: a.accountTitle.trim(),
         accountNumber: a.accountNumber.trim(),
+        qrPayload: a.qrPayload?.trim() || '',
+        qrNote: a.qrNote?.trim() || '',
         isActive: a.isActive !== false,
       }));
+
+    for (const acc of cleanAccounts) {
+      if (acc.qrPayload) {
+        const check = inspectPaymentQr(acc.qrPayload);
+        if (!check.valid) {
+          setFormError(`${acc.bankName} (${acc.accountTitle}): ${check.error}`);
+          return;
+        }
+      }
+    }
 
     try {
       dispatch(setSaving(true));

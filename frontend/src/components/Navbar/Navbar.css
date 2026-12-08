@@ -1,10 +1,12 @@
 .main_navbar {
   position: relative;
   width: 100%;
+  max-width: 100%;
   height: 100px;
   background: transparent;
   z-index: 100;
-  overflow: visible;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .navbar_container {
@@ -184,111 +186,218 @@
   box-shadow: 0 2px 6px rgba(237, 16, 39, 0.35);
 }
 
-/* Nando's Soft Pink/Red Menu Button */
-.menu_button {
-  background: #e67d85;
-  color: #c9182b;
-  width: 30px;
-  height: 30px;
-  border-radius: 5px;
+/* Circular User Profile Avatar (First Letter) */
+.navbar_profile_avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #c83d2d;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffea28;
+  box-shadow: 0 3px 10px rgba(200, 61, 45, 0.25);
+  transition: transform 0.16s ease, background-color 0.16s ease;
+  flex-shrink: 0;
 }
 
+.navbar_profile_avatar:hover {
+  transform: scale(1.06);
+  background: #a82e20;
+}
 
+/* Slim Sub-Navbar (PC right-aligned small bar, Mobile full-width strip) */
+.sub_navbar {
+  width: 100%;
+  background: #faf8f5;
+  border-bottom: 1px solid #ebe4da;
+  position: relative;
+  z-index: 40;
+}
 
-.menu_svg {
-  width: 22px;
-  height: 22px;
-  color: #b80d1e;
+.sub_navbar_inner {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 6px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sub_nav_item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #e4dcd2;
+  background: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #252321;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sub_nav_item:hover {
+  color: #c83d2d;
+  border-color: rgba(200, 61, 45, 0.35);
+  background: #fff9f8;
+}
+
+.sub_nav_item.is-active {
+  color: #ffffff;
+  background: #c83d2d;
+  border-color: #c83d2d;
+  box-shadow: 0 3px 10px rgba(200, 61, 45, 0.24);
 }
 
 /* =========================================================
-   PHONE VIEW ONLY (Matches Nando's Mobile Screenshot)
+   PHONE VIEW ONLY (Clean, Aligned & User-Friendly)
    ========================================================= */
 @media (max-width: 768px) {
   .main_navbar {
-    height: 70px;
+    height: 76px;
   }
 
   .navbar_container {
-    padding: 0 14px;
+    padding: 0 12px;
     justify-content: flex-start;
-    
+    gap: 8px;
   }
 
-  /* 1. Move Logo to Far Left */
+  /* 1. Bold Logo on Far Left (no overlap with sub-navbar) */
   .navbar_center {
     position: relative;
     left: auto;
     top: auto;
-    transform: translateY(6px);
+    transform: none;
     order: 1;
-    width: 96px;
-    height: 78px;
+    width: 72px;
+    height: 72px;
     margin-right: auto;
   }
 
-  /* 2. Move Location Pin Strip to the Right & Hide Text */
+  /* 2. Compact Location Pill with Small Area + Fee Text */
   .navbar_left {
     order: 2;
     width: auto;
-    margin-right: 12px;
+    margin-right: 4px;
   }
 
   .location_button {
-    min-height: 20px;
-    height: 20px;
-    width: 52px;
-    padding: 0;
-    justify-content: center;
+    min-height: 32px;
+    height: 32px;
+    width: auto;
+    max-width: 146px;
+    padding: 0 9px;
+    border-radius: 999px;
+    clip-path: none;
+    background: #e31837;
+    justify-content: flex-start;
     align-items: center;
-    gap: 0;
-    clip-path: polygon(0 8%, 100% 0, 96% 100%, 0 92%);
+    gap: 5px;
+    box-shadow: 0 3px 10px rgba(227, 24, 55, 0.24);
   }
 
   .location_text {
-    display: none;
+    display: flex;
+    max-width: 106px;
+    overflow: hidden;
+  }
+
+  .location_text strong {
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #ffffff;
+  }
+
+  .location_text small {
+    margin-top: 1px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.05;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #ffea28;
+  }
+
+  .location_text small.free_delivery_surprise {
+    margin-top: 1px;
+    background: transparent;
+    color: #ffea28;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 9px;
+    font-weight: 800;
   }
 
   .pin_svg {
-    width: 16px;
-    height: 16px;
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
   }
 
-  /* 3. Keep Cart & Hamburger on Far Right */
+  /* 3. Cart & Profile Avatar on Far Right */
   .navbar_right {
     order: 3;
     width: auto;
-    gap: 10px;
+    gap: 8px;
   }
 
   .cart_button {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
   }
 
   .cart_img {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
   }
 
   .cart_count {
-    top: -4px;
+    top: -3px;
     right: -4px;
-    min-width: 14px;
-    height: 14px;
-    font-size: 8px;
-    padding: 0 3px;
+    min-width: 17px;
+    height: 17px;
+    font-size: 10px;
+    padding: 0 4px;
   }
 
-  .menu_button {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+  .navbar_profile_avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 13.5px;
   }
 
-  .menu_svg {
-    width: 18px;
-    height: 18px;
+  /* 4. Clean 2-column Sub-Navbar below header (Menu | My Orders) */
+  .sub_navbar_inner {
+    padding: 8px 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sub_nav_item {
+    justify-content: center;
+    min-height: 38px;
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 10px;
+    gap: 6px;
   }
 }
 
@@ -296,30 +405,48 @@
 @media (max-width: 380px) {
   .navbar_container {
     padding: 0 10px;
+    gap: 6px;
   }
 
   .navbar_center {
-    width: 82px;
-    height: 68px;
-  }
-
-  .navbar_left {
-    margin-right: 8px;
+    width: 64px;
+    height: 64px;
   }
 
   .location_button {
-    width: 44px;
-    height: 18px;
-    min-height: 18px;
+    max-width: 118px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 8px;
+  }
+
+  .location_text {
+    max-width: 82px;
   }
 
   .pin_svg {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
   }
 
   .navbar_right {
-    gap: 7px;
+    gap: 6px;
+  }
+
+  .navbar_profile_avatar {
+    width: 31px;
+    height: 31px;
+    font-size: 12.5px;
+  }
+
+  .sub_navbar_inner {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+
+  .sub_nav_item {
+    font-size: 12.5px;
+    padding: 6px 8px;
   }
 }
 

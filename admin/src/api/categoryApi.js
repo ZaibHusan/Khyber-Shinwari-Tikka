@@ -16,6 +16,6 @@ export const reorderCategoriesApi = (orderedIds) => {
   return api.patch("/categories/reorder", { orderedIds });
 };
 
-export const deleteCategoryApi = (id) => {
-  return api.delete(`/categories/${id}`);
+export const deleteCategoryApi = (id, params = {}) => {
+  return api.delete(`/categories/${id}`, { params });
 };

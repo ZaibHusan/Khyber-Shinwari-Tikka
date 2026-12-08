@@ -17,7 +17,6 @@ import {
 } from '../redux/orderSlice';
 import { setSettings } from '../redux/settingsSlice';
 import {
-  buildWhatsAppUrl,
   getNextStepConfig,
   STATUS_LABELS,
 } from '../utils/orderHelpers';
@@ -43,9 +42,6 @@ export default function useOrders() {
   const [blockTarget, setBlockTarget] = useState(null);
   const [codConfirmTarget, setCodConfirmTarget] = useState(null);
   const [proofLightboxUrl, setProofLightboxUrl] = useState('');
-
-  // Optional WhatsApp update ask-prompt after changing an order status
-  const [whatsappPrompt, setWhatsappPrompt] = useState(null);
 
   // Toast
   const [toast, setToast] = useState(null);
@@ -124,12 +120,20 @@ export default function useOrders() {
     [orders, selectedOrderId]
   );
 
-  // Client-side filtered list for instant response (smart search includes TID, method, table)
+  // Client-side filtered list (supports unified 'processing' tab: confirmed + preparing)
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return orders.filter((order) => {
-      if (statusFilter !== 'all' && order.status !== statusFilter) return false;
-      if (orderTypeFilter !== 'all' && order.orderType !== orderTypeFilter) return false;
+      if (statusFilter === 'processing') {
+        if (order.status !== 'confirmed' && order.status !== 'preparing') {
+          return false;
+        }
+      } else if (statusFilter !== 'all' && order.status !== statusFilter) {
+        return false;
+      }
+      if (orderTypeFilter !== 'all' && order.orderType !== orderTypeFilter) {
+        return false;
+      }
       if (q) {
         const matchCode = order.orderCode?.toLowerCase().includes(q);
         const matchName = order.customer?.name?.toLowerCase().includes(q);
@@ -152,7 +156,7 @@ export default function useOrders() {
     });
   }, [orders, statusFilter, orderTypeFilter, searchQuery]);
 
-  // Advance or update order status, then optionally offer WhatsApp notify if valid
+  // Advance or update order status
   const handleStatusChange = async (order, nextStatus, reason = '') => {
     if (updatingId === order._id) return;
     try {
@@ -166,17 +170,6 @@ export default function useOrders() {
       showToast(
         `Order #${updated.orderCode} → ${STATUS_LABELS[updated.status] || updated.status}`
       );
-
-      // Check if WhatsApp number is available for optional update
-      const waUrl = buildWhatsAppUrl(updated, updated.status);
-      if (waUrl && ['confirmed', 'out_for_delivery', 'cancelled'].includes(updated.status)) {
-        setWhatsappPrompt({
-          orderCode: updated.orderCode,
-          customerName: updated.customer?.name,
-          statusLabel: STATUS_LABELS[updated.status],
-          waUrl,
-        });
-      }
     } catch (err) {
       showToast(
         err.response?.data?.message || 'Failed to update order status.',
@@ -213,7 +206,7 @@ export default function useOrders() {
     if (!codConfirmTarget) return;
     const target = codConfirmTarget;
     setCodConfirmTarget(null);
-    await handleStatusChange(target, 'confirmed');
+    await handleStatusChange(target, 'preparing');
   };
 
   // Cancel order flow
@@ -226,18 +219,22 @@ export default function useOrders() {
     await handleStatusChange(target, 'cancelled', reason);
   };
 
-  // Verify or Reject online payment screenshot / TID
-  const handleVerifyPayment = async (order, paymentStatus) => {
+  // Verify, settle Cash/Online, or Reject payment
+  const handleVerifyPayment = async (order, statusOrPayload) => {
     if (updatingId === order._id) return;
+    const payload =
+      typeof statusOrPayload === 'string'
+        ? { paymentStatus: statusOrPayload }
+        : statusOrPayload;
     try {
       dispatch(setUpdatingId(order._id));
-      const res = await verifyOrderPaymentApi(order._id, paymentStatus);
+      const res = await verifyOrderPaymentApi(order._id, payload);
       dispatch(updateOrderInStore(res.data.data));
       showToast(
-        paymentStatus === 'paid'
-          ? `Payment verified for #${order.orderCode}`
-          : `Payment rejected for #${order.orderCode}`,
-        paymentStatus === 'paid' ? 'success' : 'error'
+        payload.paymentStatus === 'paid'
+          ? `Payment settled for #${order.orderCode}`
+          : `Payment status updated for #${order.orderCode}`,
+        payload.paymentStatus === 'paid' ? 'success' : 'error'
       );
     } catch (err) {
       showToast(
@@ -278,12 +275,14 @@ export default function useOrders() {
     printCustomerBill(order, {
       phone: settingsData?.phone || '',
       whatsapp: settingsData?.whatsapp || '',
+      paymentAccounts: settingsData?.paymentAccounts || [],
     });
 
   return {
     orders,
     filteredOrders,
     statusCounts,
+    paymentAccounts: settingsData?.paymentAccounts || [],
     loading,
     updatingId,
     error,
@@ -309,8 +308,6 @@ export default function useOrders() {
     handleSmartNextStep,
     proofLightboxUrl,
     setProofLightboxUrl,
-    whatsappPrompt,
-    setWhatsappPrompt,
     toast,
     clearToast,
     fetchOrders,

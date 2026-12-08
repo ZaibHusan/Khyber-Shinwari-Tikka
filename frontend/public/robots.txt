@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Allow: /menu/
+Allow: /category/
+Allow: /deals/
+Allow: /drinks/
+Allow: /about
+
+Disallow: /checkout
+Disallow: /profile
+Disallow: /track
+Disallow: /admin
+
+Sitemap: /sitemap.xml

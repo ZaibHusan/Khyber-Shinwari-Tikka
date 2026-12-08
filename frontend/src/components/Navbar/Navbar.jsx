@@ -1,25 +1,50 @@
 
-import React from 'react';
+import { useState, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   MapPin,
-  ShoppingBag,
-  Menu,
-  Flame,
+  UtensilsCrossed,
+  PackageCheck,
+  User,
 } from 'lucide-react';
 import { openLocationModal } from '../../redux/fulfillmentSlice';
 import { openCartDrawer } from '../../redux/cartSlice';
+import {
+  getSavedCustomer,
+  getCustomerInitial,
+  CUSTOMER_UPDATED_EVENT,
+} from '../../utils/customerStorage';
 import './Navbar.css';
+
+const SUB_NAV_LINKS = [
+  { to: '/', label: 'Menu', icon: UtensilsCrossed },
+  { to: '/profile', label: 'My Orders', icon: PackageCheck },
+];
 
 export default function Navbar() {
   const dispatch = useDispatch();
+  const { pathname } = useLocation();
   const reduceMotion = useReducedMotion();
   const { orderType, area, deliveryFee, tableNumber, hasSelectedLocation } =
     useSelector((state) => state.fulfillment);
-  const cartItems = useSelector((state) => state.cart.items);
+  const cartItems = useSelector((state) => state.cart?.items || []);
   const totalCartCount = cartItems.reduce((sum, item) => sum + (item.qty || 1), 0);
+
+  const [savedCustomer, setSavedCustomer] = useState(() => getSavedCustomer());
+
+  useEffect(() => {
+    const sync = () => setSavedCustomer(getSavedCustomer());
+    window.addEventListener(CUSTOMER_UPDATED_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(CUSTOMER_UPDATED_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  const profileInitial = getCustomerInitial(savedCustomer);
 
   let locationTitle = 'Change Location';
   let locationSub = 'Delivery or Pick-Up';
@@ -48,12 +73,13 @@ export default function Navbar() {
     : { type: 'spring', stiffness: 320, damping: 24 };
 
   return (
-    <motion.header
-      className="main_navbar"
-      initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.35, ease: 'easeOut' }}
-    >
+    <>
+      <motion.header
+        className="main_navbar"
+        initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.35, ease: 'easeOut' }}
+      >
       <div className="navbar_container">
 
         {/* LEFT: Location */}
@@ -147,19 +173,42 @@ export default function Navbar() {
             </motion.span>
           </motion.button>
 
-          <motion.button
-            type="button"
-            className="navbar_icon menu_button"
-            aria-label="Open menu"
-            whileHover={reduceMotion ? undefined : { scale: 1.05 }}
-            whileTap={reduceMotion ? undefined : { scale: 0.92 }}
-            transition={transition}
+          <Link
+            to="/profile"
+            className="navbar_profile_avatar"
+            aria-label={
+              savedCustomer?.name
+                ? `${savedCustomer.name}'s profile and orders`
+                : 'Customer profile and orders'
+            }
+            title={savedCustomer?.name || 'Profile & Orders'}
           >
-            <Menu className="menu_svg" strokeWidth={2.6} />
-          </motion.button>
+            {profileInitial || <User size={16} strokeWidth={2.3} />}
+          </Link>
         </div>
 
       </div>
     </motion.header>
+
+    {/* Clean 2-Tab Sub-Navbar (Menu | My Orders) */}
+    <nav className="sub_navbar" aria-label="Quick navigation">
+      <div className="sub_navbar_inner">
+        {SUB_NAV_LINKS.map(({ to, label, icon: Icon }) => {
+          const isActive =
+            to === '/' ? pathname === '/' : pathname.startsWith('/profile');
+          return (
+            <Link
+              key={to}
+              to={to}
+              className={`sub_nav_item ${isActive ? 'is-active' : ''}`}
+            >
+              <Icon size={15} strokeWidth={2.3} />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+    </>
   );
 }

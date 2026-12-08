@@ -6,6 +6,7 @@ import productReducer from './productSlice';
 import dealReducer from './dealSlice';
 import settingsReducer from './settingsSlice';
 import orderReducer from './orderSlice';
+import customerReducer from './customerSlice';
 
 export const store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ export const store = configureStore({
     deal: dealReducer,
     settings: settingsReducer,
     order: orderReducer,
+    customer: customerReducer,
   },
 });
 

@@ -66,12 +66,60 @@ export const updateOrderStatusSchema = z.object({
     'cancelled',
   ]),
   cancelReason: z.string().trim().max(200).optional().default(''),
+  markPaid: z.boolean().optional().default(false),
+  paymentMethod: z.enum(['cod', 'easypaisa', 'jazzcash', 'bank']).optional(),
+  transactionId: z.string().trim().max(80).optional(),
+});
+
+export const createLocalOrderSchema = z.object({
+  orderType: z.enum(['dine_in', 'takeaway']).default('dine_in'),
+  tableNumber: z.string().trim().max(40).optional().default(''),
+  customer: z
+    .object({
+      name: z.string().trim().max(80).optional().default(''),
+      phone: z
+        .string()
+        .trim()
+        .max(20)
+        .refine((val) => !val || PK_PHONE_REGEX.test(val), {
+          message: 'Enter a valid Pakistani phone number or leave blank',
+        })
+        .optional()
+        .default(''),
+      notes: z.string().trim().max(300).optional().default(''),
+    })
+    .optional()
+    .default({}),
+  items: z.array(cartItemSchema).min(1, 'Select at least one item'),
+  paymentMethod: z.enum(['cod', 'easypaisa', 'jazzcash', 'bank']).default('cod'),
+  paymentStatus: z.enum(['unpaid', 'paid']).default('unpaid'),
+  transactionId: z.string().trim().max(80).optional().default(''),
+  status: z.enum(['confirmed', 'preparing', 'delivered']).default('preparing'),
+  discount: z.coerce.number().min(0).optional().default(0),
+});
+
+export const appendOrderItemsSchema = z.object({
+  items: z.array(cartItemSchema).min(1, 'Select at least one item to add'),
+  notes: z.string().trim().max(300).optional(),
 });
 
 export const verifyPaymentSchema = z.object({
   paymentStatus: z.enum(['unpaid', 'pending_verification', 'paid', 'rejected']),
+  paymentMethod: z.enum(['cod', 'easypaisa', 'jazzcash', 'bank']).optional(),
+  transactionId: z.string().trim().max(80).optional(),
 });
 
 export const blockCustomerSchema = z.object({
   isBlocked: z.boolean(),
+});
+
+export const updateCustomerProfileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Name must be at least 2 characters')
+    .max(80)
+    .optional(),
+  lastArea: z.string().trim().max(80).optional().default(''),
+  lastAddress: z.string().trim().max(250).optional().default(''),
 });

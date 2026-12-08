@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   Search,
   RefreshCw,
@@ -25,12 +24,14 @@ import {
 import PageHeader from '../../components/PageHeader/PageHeader';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
 import Toast from '../../components/Toast/Toast';
+import OrderPaymentQrCard from '../../components/OrderPaymentQrCard/OrderPaymentQrCard';
 import useOrders from '../../hooks/useOrders';
 import {
   STATUS_LABELS,
   ORDER_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
+  formatPaymentMethodLabel,
   formatPhoneDisplay,
   formatTelLink,
   buildWhatsAppUrl,
@@ -41,11 +42,11 @@ import {
 } from '../../utils/orderHelpers';
 import './Orders.css';
 
+// Unified 6-Tab Workflow: All -> Pending -> Processing (Confirmed + Preparing) -> On the Way -> Delivered -> Cancelled
 const STATUS_TABS = [
   { key: 'all', label: 'All Orders' },
   { key: 'pending', label: 'Pending' },
-  { key: 'confirmed', label: 'Confirmed' },
-  { key: 'preparing', label: 'Preparing' },
+  { key: 'processing', label: 'Processing' },
   { key: 'out_for_delivery', label: 'On the Way' },
   { key: 'delivered', label: 'Delivered' },
   { key: 'cancelled', label: 'Cancelled' },
@@ -63,6 +64,7 @@ export default function Orders() {
     orders,
     filteredOrders,
     statusCounts,
+    paymentAccounts,
     loading,
     updatingId,
     error,
@@ -88,28 +90,33 @@ export default function Orders() {
     handleSmartNextStep,
     proofLightboxUrl,
     setProofLightboxUrl,
-    whatsappPrompt,
-    setWhatsappPrompt,
     toast,
     clearToast,
     fetchOrders,
-    handleStatusChange,
     handleVerifyPayment,
     handlePrintKitchen,
     handlePrintBill,
   } = useOrders();
 
   const pendingCount = statusCounts.pending || 0;
+  const processingCount =
+    (statusCounts.confirmed || 0) + (statusCounts.preparing || 0);
   const verifyPendingCount = orders.filter((o) =>
     needsPaymentVerification(o)
   ).length;
+
+  const getTabCount = (tabKey) => {
+    if (tabKey === 'all') return orders.length;
+    if (tabKey === 'processing') return processingCount;
+    return statusCounts[tabKey] || 0;
+  };
 
   return (
     <div className="ord-container">
       <PageHeader
         tag="Live Orders Queue"
-        title="Orders & Kitchen Dispatch"
-        subtitle="Verify customer phone & address, print KOT & bills, and guide each order step by step."
+        title="Orders"
+        subtitle="Pending → Processing → On the Way → Delivered. Tap an action to move each order quickly."
         actions={
           <div className="ord-header-actions">
             {verifyPendingCount > 0 && (
@@ -144,61 +151,20 @@ export default function Orders() {
         }
       />
 
-      {/* Optional WhatsApp Update Prompt (Admin Decides: Send or Skip) */}
-      {whatsappPrompt && (
-        <div className="ord-wa-prompt-bar">
-          <div className="ord-wa-prompt-info">
-            <MessageCircle size={18} />
-            <div>
-              <strong>
-                Send WhatsApp update for #{whatsappPrompt.orderCode}?
-              </strong>
-              <span>
-                Notify {whatsappPrompt.customerName} that order is{' '}
-                <b>{whatsappPrompt.statusLabel}</b>.
-              </span>
-            </div>
-          </div>
-          <div className="ord-wa-prompt-btns">
-            <a
-              href={whatsappPrompt.waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ord-wa-send-btn"
-              onClick={() => setWhatsappPrompt(null)}
-            >
-              <MessageCircle size={15} />
-              <span>Send WhatsApp</span>
-            </a>
-            <button
-              type="button"
-              className="ord-wa-skip-btn"
-              onClick={() => setWhatsappPrompt(null)}
-            >
-              Skip
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Horizontal Swipeable Status Tabs */}
       <div className="ord-tabs-scroll">
         <div className="ord-tabs-row">
-          {STATUS_TABS.map((tab) => {
-            const count =
-              tab.key === 'all' ? orders.length : statusCounts[tab.key] || 0;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                className={`ord-tab-btn ${statusFilter === tab.key ? 'active' : ''}`}
-                onClick={() => setStatusFilter(tab.key)}
-              >
-                <span>{tab.label}</span>
-                <span className="ord-tab-count">{count}</span>
-              </button>
-            );
-          })}
+          {STATUS_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              className={`ord-tab-btn ${statusFilter === tab.key ? 'active' : ''}`}
+              onClick={() => setStatusFilter(tab.key)}
+            >
+              <span>{tab.label}</span>
+              <span className="ord-tab-count">{getTabCount(tab.key)}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -236,7 +202,7 @@ export default function Orders() {
         </select>
       </section>
 
-      {/* Orders List (Loading / Error / Empty / Cards) */}
+      {/* Orders List */}
       {loading && orders.length === 0 ? (
         <div className="ord-state-box">
           <Loader2 size={28} className="ord-spin" />
@@ -259,6 +225,7 @@ export default function Orders() {
           {filteredOrders.map((order) => {
             const nextStep = getNextStepConfig(order);
             const telLink = formatTelLink(order.customer?.phone);
+            const waLink = buildWhatsAppUrl(order);
             const isBusy = updatingId === order._id;
 
             return (
@@ -288,7 +255,7 @@ export default function Orders() {
                   </span>
                 </div>
 
-                {/* Prominent Customer Phone & Address Block */}
+                {/* Customer Phone & Address */}
                 <div className="ord-customer-box">
                   <div className="ord-cust-top">
                     <strong className="ord-cust-name">
@@ -324,15 +291,14 @@ export default function Orders() {
                     </div>
                   )}
 
-                  {/* Customer Trust & Payment Badges */}
                   <div className="ord-badges-row">
                     {order.isCustomerBlocked ? (
                       <span className="ord-mini-badge blocked">
-                        <Ban size={11} /> Blocked Number
+                        <Ban size={11} /> Blocked
                       </span>
                     ) : order.isNewCustomer ? (
                       <span className="ord-mini-badge new-cust">
-                        <AlertTriangle size={11} /> New Customer
+                        <AlertTriangle size={11} /> New COD
                       </span>
                     ) : (
                       <span className="ord-mini-badge trusted">
@@ -343,8 +309,11 @@ export default function Orders() {
                     <span
                       className={`ord-mini-badge pay-${order.paymentStatus}`}
                     >
-                      {PAYMENT_METHOD_LABELS[order.paymentMethod] ||
-                        order.paymentMethod}{' '}
+                      {formatPaymentMethodLabel(
+                        order.paymentMethod,
+                        order.orderType,
+                        order.orderChannel
+                      )}{' '}
                       · {PAYMENT_STATUS_LABELS[order.paymentStatus]}
                     </span>
 
@@ -368,7 +337,7 @@ export default function Orders() {
                   )}
                 </div>
 
-                {/* Brief Items & Total */}
+                {/* Items & Total */}
                 <div className="ord-items-preview">
                   <div className="ord-items-text">
                     {order.items?.slice(0, 2).map((it, idx) => (
@@ -391,13 +360,7 @@ export default function Orders() {
                   </div>
                 </div>
 
-                {/* Guided Next Step Hint + Actions */}
-                {nextStep && (
-                  <p className="ord-step-hint">
-                    <b>{nextStep.stepTag}:</b> {nextStep.hint}
-                  </p>
-                )}
-
+                {/* Clean 1-Tap Action Footer */}
                 <div className="ord-card-actions">
                   {nextStep && (
                     <button
@@ -435,6 +398,18 @@ export default function Orders() {
                       <Receipt size={15} />
                       <span>Bill</span>
                     </button>
+                    {waLink && (
+                      <a
+                        href={waLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ord-icon-btn wa"
+                        title="Message customer on WhatsApp"
+                      >
+                        <MessageCircle size={15} />
+                        <span>WA</span>
+                      </a>
+                    )}
                     <button
                       type="button"
                       className="ord-icon-btn details"
@@ -451,7 +426,7 @@ export default function Orders() {
         </section>
       )}
 
-      {/* Order Detail Bottom Sheet (Mobile) / Modal (Desktop) */}
+      {/* Order Detail Bottom Sheet / Modal */}
       {selectedOrder && (
         <div
           className="ord-modal-backdrop"
@@ -461,7 +436,6 @@ export default function Orders() {
             className="ord-modal-dialog"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Sticky Modal Header */}
             <div className="ord-modal-head">
               <div>
                 <span className="ord-modal-tag">
@@ -482,53 +456,18 @@ export default function Orders() {
               </button>
             </div>
 
-            {/* Scrollable Body */}
             <div className="ord-modal-scroll">
-              {/* Optional WhatsApp Prompt Inside Modal Too */}
-              {whatsappPrompt &&
-                whatsappPrompt.orderCode === selectedOrder.orderCode && (
-                  <div className="ord-wa-prompt-inline">
-                    <div>
-                      <strong>
-                        Notify {whatsappPrompt.customerName} on WhatsApp?
-                      </strong>
-                      <span>
-                        Order is now {whatsappPrompt.statusLabel}.
-                      </span>
-                    </div>
-                    <div className="ord-wa-prompt-btns">
-                      <a
-                        href={whatsappPrompt.waUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="ord-wa-send-btn"
-                        onClick={() => setWhatsappPrompt(null)}
-                      >
-                        <MessageCircle size={15} />
-                        <span>Send</span>
-                      </a>
-                      <button
-                        type="button"
-                        className="ord-wa-skip-btn"
-                        onClick={() => setWhatsappPrompt(null)}
-                      >
-                        Skip
-                      </button>
-                    </div>
-                  </div>
-                )}
-
               {/* Customer Contact & Address Section */}
               <div className="ord-detail-section">
                 <div className="ord-detail-sec-head">
-                  <strong>Customer Contact & Address</strong>
+                  <strong>Customer Contact &amp; Address</strong>
                   {selectedOrder.isNewCustomer ? (
                     <span className="ord-mini-badge new-cust">
-                      ⚠️ New Customer (Verify COD)
+                      New Customer
                     </span>
                   ) : (
                     <span className="ord-mini-badge trusted">
-                      ✅ Trusted Repeat Customer
+                      Trusted Repeat Customer
                     </span>
                   )}
                 </div>
@@ -556,14 +495,15 @@ export default function Orders() {
                       <b>Customer Note:</b> {selectedOrder.customer.notes}
                     </div>
                   )}
-                  {selectedOrder.status === 'cancelled' && selectedOrder.cancelReason && (
-                    <div className="ord-cancel-callout">
-                      <b>Cancel Reason:</b> {selectedOrder.cancelReason}
-                    </div>
-                  )}
+                  {selectedOrder.status === 'cancelled' &&
+                    selectedOrder.cancelReason && (
+                      <div className="ord-cancel-callout">
+                        <b>Cancel Reason:</b> {selectedOrder.cancelReason}
+                      </div>
+                    )}
                 </div>
 
-                {/* 1-Tap Contact Strip (Call / Optional WhatsApp / SMS / Block) */}
+                {/* 1-Tap Contact Strip (Call / WhatsApp / SMS / Block) */}
                 <div className="ord-contact-strip">
                   {formatTelLink(selectedOrder.customer?.phone) && (
                     <a
@@ -613,7 +553,12 @@ export default function Orders() {
               <div className="ord-detail-section">
                 <div className="ord-detail-sec-head">
                   <strong>
-                    Payment: {PAYMENT_METHOD_LABELS[selectedOrder.paymentMethod]}
+                    Payment:{' '}
+                    {formatPaymentMethodLabel(
+                      selectedOrder.paymentMethod,
+                      selectedOrder.orderType,
+                      selectedOrder.orderChannel
+                    ) || PAYMENT_METHOD_LABELS[selectedOrder.paymentMethod]}
                   </strong>
                   <span
                     className={`ord-mini-badge pay-${selectedOrder.paymentStatus}`}
@@ -649,7 +594,7 @@ export default function Orders() {
                     <span>
                       {selectedOrder.paymentStatus === 'rejected'
                         ? 'Payment proof was rejected. Re-verify if valid, or cancel order.'
-                        : 'Verify screenshot / TID and mark Paid below before confirming this order.'}
+                        : 'Verify screenshot / TID and mark Paid below before processing this order.'}
                     </span>
                   </div>
                 )}
@@ -664,7 +609,7 @@ export default function Orders() {
                         onClick={() => handleVerifyPayment(selectedOrder, 'paid')}
                       >
                         <CheckCircle2 size={15} />
-                        <span>Verify & Mark Paid</span>
+                        <span>Verify &amp; Mark Paid</span>
                       </button>
                       <button
                         type="button"
@@ -679,6 +624,14 @@ export default function Orders() {
                       </button>
                     </div>
                   )}
+
+                <OrderPaymentQrCard
+                  key={selectedOrder._id}
+                  order={selectedOrder}
+                  paymentAccounts={paymentAccounts}
+                  busy={updatingId === selectedOrder._id}
+                  onSettlePayment={handleVerifyPayment}
+                />
               </div>
 
               {/* Ordered Items & Bill Summary */}
@@ -841,7 +794,7 @@ export default function Orders() {
         </div>
       )}
 
-      {/* Cancel Order Reason Modal (Bottom Sheet on Phone) */}
+      {/* Cancel Order Reason Modal */}
       {cancelTarget && (
         <div
           className="ord-modal-backdrop"
@@ -929,10 +882,10 @@ export default function Orders() {
                 codConfirmTarget.customer?.phone
               )}) is a new COD customer for Rs. ${Number(
                 codConfirmTarget.totalAmount || 0
-              ).toLocaleString()}. Have you called or confirmed this order is real?`
+              ).toLocaleString()}. Confirm and start processing?`
             : ''
         }
-        confirmLabel="Yes, Confirm Order"
+        confirmLabel="Yes, Process Order"
         cancelLabel="Not Yet"
         loading={updatingId === codConfirmTarget?._id}
         onCancel={() => setCodConfirmTarget(null)}

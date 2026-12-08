@@ -47,6 +47,18 @@ const paymentAccountSchema = new mongoose.Schema(
       trim: true,
       maxlength: 60, // Mobile number or IBAN / Account No.
     },
+    qrPayload: {
+      type: String,
+      trim: true,
+      maxlength: 600,
+      default: '', // Validated EMVCo/Raast (000201...) or Easypaisa P2P (000202...) string
+    },
+    qrNote: {
+      type: String,
+      trim: true,
+      maxlength: 140,
+      default: '', // Personal / counter note shown to customers with payment QR
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -70,6 +82,28 @@ const bannerSchema = new mongoose.Schema(
       trim: true,
       maxlength: 100,
       default: '',
+    },
+  },
+  { _id: true }
+);
+
+const diningTableSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 40,
+    },
+    seats: {
+      type: Number,
+      min: 1,
+      max: 30,
+      default: 4,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
   },
   { _id: true }
@@ -144,6 +178,12 @@ const storeSettingsSchema = new mongoose.Schema(
     // 5. Website Hero Banners
     banners: {
       type: [bannerSchema],
+      default: [],
+    },
+
+    // 6. Local Hotel Dining Tables (QR + Counter POS)
+    tables: {
+      type: [diningTableSchema],
       default: [],
     },
   },

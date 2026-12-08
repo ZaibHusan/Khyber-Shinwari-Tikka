@@ -1,9 +1,11 @@
+import QRCode from 'qrcode';
 import {
   formatOrderTime,
   formatPhoneDisplay,
   ORDER_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
 } from './orderHelpers';
+import { buildDynamicPaymentQr } from './paymentQr';
 
 // Escape user input before injecting into receipt HTML
 const escapeHtml = (value = '') =>
@@ -69,16 +71,22 @@ const BASE_THERMAL_CSS = `
   }
 `;
 
-// 1. Kitchen Order Ticket (KOT) — No prices, pure bold cooking instructions
-export const printKitchenSlip = (order) => {
+// 1. Kitchen Order Ticket (KOT) — Supports full order or newly added items slice
+export const printKitchenSlip = (order, options = {}) => {
   if (!order) return;
+
+  const { itemsOverride = null, subtitle = '' } = options;
+  const slipItems =
+    Array.isArray(itemsOverride) && itemsOverride.length > 0
+      ? itemsOverride
+      : order.items || [];
 
   const typeLabel =
     order.orderType === 'dine_in' && order.tableNumber
       ? `DINE-IN · ${order.tableNumber}`
       : ORDER_TYPE_LABELS[order.orderType] || 'ORDER';
 
-  const itemsHtml = (order.items || [])
+  const itemsHtml = slipItems
     .map((item) => {
       const variantText = item.variantName ? ` (${escapeHtml(item.variantName)})` : '';
       const spiceText = item.spiceLevel ? `<div>   Spice: <b>${escapeHtml(item.spiceLevel)}</b></div>` : '';
@@ -114,7 +122,7 @@ export const printKitchenSlip = (order) => {
       </head>
       <body>
         <div class="center">
-          <div class="bold" style="font-size: 14px; letter-spacing: 1px;">KITCHEN SLIP (KOT)</div>
+          <div class="bold" style="font-size: 14px; letter-spacing: 1px;">${escapeHtml(subtitle || 'KITCHEN SLIP (KOT)')}</div>
           <div class="bold" style="font-size: 24px; margin: 3px 0;">#${escapeHtml(order.orderCode)}</div>
           <div class="bold" style="font-size: 13px; border: 1.5px solid #000; display: inline-block; padding: 2px 8px;">
             ${escapeHtml(typeLabel.toUpperCase())}
@@ -133,8 +141,8 @@ export const printKitchenSlip = (order) => {
   printViaHiddenIframe(html);
 };
 
-// 2. Customer / Delivery Bill Receipt — Complete bill + delivery info + COD/Paid stamp
-export const printCustomerBill = (order, storeInfo = {}) => {
+// 2. Customer / Delivery Bill Receipt — Complete bill + delivery info + Dynamic Payment QR
+export const printCustomerBill = async (order, storeInfo = {}) => {
   if (!order) return;
 
   const typeLabel =
@@ -170,13 +178,25 @@ export const printCustomerBill = (order, storeInfo = {}) => {
     })
     .join('');
 
+  const isLocalOrPickup =
+    order.orderChannel === 'local' ||
+    order.orderType === 'dine_in' ||
+    order.orderType === 'takeaway';
+  const totalRsLabel = `Rs. ${Number(order.totalAmount || 0).toLocaleString()}`;
+  const tidLabel = order.paymentProof?.transactionId
+    ? ` (TID: ${order.paymentProof.transactionId})`
+    : '';
   const paymentStamp =
     order.paymentMethod === 'cod'
       ? order.paymentStatus === 'paid'
-        ? `CASH ON DELIVERY · PAID Rs. ${Number(order.totalAmount || 0).toLocaleString()}`
-        : `COD — COLLECT Rs. ${Number(order.totalAmount || 0).toLocaleString()}`
+        ? `${isLocalOrPickup ? 'CASH' : 'CASH ON DELIVERY'} · PAID ${totalRsLabel}`
+        : order.orderType === 'dine_in' || order.orderChannel === 'local'
+          ? `UNPAID · PAY AFTER MEAL: CASH ${totalRsLabel}`
+          : order.orderType === 'takeaway'
+            ? `UNPAID · PAY CASH AT PICKUP ${totalRsLabel}`
+            : `CASH ON DELIVERY — COLLECT ${totalRsLabel}`
       : `${(PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod).toUpperCase()} · ${
-          order.paymentStatus === 'paid' ? 'PAID' : 'VERIFY PAYMENT'
+          order.paymentStatus === 'paid' ? `PAID${tidLabel}` : `PAY ${totalRsLabel}`
         }`;
 
   const contactLine = [
@@ -185,6 +205,70 @@ export const printCustomerBill = (order, storeInfo = {}) => {
   ]
     .filter(Boolean)
     .join(' | ');
+
+  // Print payment QR on ALL unpaid bills (including Cash/Dine-In bills so guest can pay Cash OR scan QR)
+  let paymentQrHtml = '';
+  if (order.paymentStatus !== 'paid' && Number(order.totalAmount || 0) > 0) {
+    const accounts = Array.isArray(storeInfo.paymentAccounts)
+      ? storeInfo.paymentAccounts.filter((a) => a.isActive !== false)
+      : [];
+    const matched =
+      order.paymentMethod !== 'cod'
+        ? accounts.find((a) => a.type === order.paymentMethod && a.qrPayload) ||
+          accounts.find((a) => a.type === order.paymentMethod)
+        : accounts.find((a) => a.qrPayload);
+
+    if (matched) {
+      const dynamicInfo = matched.qrPayload
+        ? buildDynamicPaymentQr(matched.qrPayload, {
+            amount: order.totalAmount,
+            billNumber: order.orderCode,
+          })
+        : null;
+
+      let qrSvg = '';
+      if (dynamicInfo?.payload) {
+        try {
+          qrSvg = await QRCode.toString(dynamicInfo.payload, {
+            type: 'svg',
+            margin: 1,
+            width: 148,
+            color: { dark: '#000000', light: '#FFFFFF' },
+          });
+        } catch {
+          qrSvg = '';
+        }
+      }
+
+      if (qrSvg || order.paymentMethod !== 'cod') {
+        const boxHeading =
+          order.paymentMethod === 'cod'
+            ? `PAY CASH OR SCAN QR · RS. ${Number(order.totalAmount || 0).toLocaleString()}`
+            : `SCAN & PAY ${escapeHtml((matched.bankName || matched.type).toUpperCase())} · RS. ${Number(
+                order.totalAmount || 0
+              ).toLocaleString()}`;
+
+        paymentQrHtml = `
+          <div class="box center" style="margin-top: 8px; padding: 7px 6px;">
+            <div class="bold" style="font-size: 11px; margin-bottom: 3px;">
+              ${boxHeading}
+            </div>
+            ${
+              order.paymentMethod === 'cod'
+                ? `<div style="font-size: 10px; margin-bottom: 4px;">Pay ${totalRsLabel} Cash at counter/table, or scan ${escapeHtml(
+                    matched.bankName || matched.type
+                  )} QR below:</div>`
+                : ''
+            }
+            ${qrSvg ? `<div style="display: flex; justify-content: center; margin: 5px 0;">${qrSvg}</div>` : ''}
+            <div style="font-size: 10.5px;"><b>${escapeHtml(matched.accountTitle)}</b> · ${escapeHtml(matched.accountNumber)}</div>
+            ${dynamicInfo?.compatHint ? `<div style="font-size: 9.5px; margin-top: 2px;">${escapeHtml(dynamicInfo.compatHint)}</div>` : ''}
+            ${matched.qrNote ? `<div style="font-size: 10px; margin-top: 4px; border-top: 1px dashed #000; padding-top: 3px;">${escapeHtml(matched.qrNote)}</div>` : ''}
+          </div>
+        `;
+      }
+    }
+  }
 
   const html = `
     <!DOCTYPE html>
@@ -259,8 +343,48 @@ export const printCustomerBill = (order, storeInfo = {}) => {
           ${escapeHtml(paymentStamp)}
         </div>
 
+        ${paymentQrHtml}
+
         <div class="center" style="font-size: 11px; margin-top: 10px;">
           Thank you for ordering from Khyber Shinwari Tikka!
+        </div>
+      </body>
+    </html>
+  `;
+
+  printViaHiddenIframe(html);
+};
+
+// 3. Printable Table QR Stand / Tent Card
+export const printTableQrCard = async (tableName, targetUrl) => {
+  if (!tableName || !targetUrl) return;
+  const svgMarkup = await QRCode.toString(targetUrl, {
+    type: 'svg',
+    margin: 1,
+    width: 210,
+    color: { dark: '#000000', light: '#FFFFFF' },
+  });
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Table QR - ${escapeHtml(tableName)}</title>
+        <style>${BASE_THERMAL_CSS}</style>
+      </head>
+      <body>
+        <div class="center" style="padding: 8px 4px;">
+          <div class="bold" style="font-size: 15px;">KHYBER SHINWARI TIKKA</div>
+          <div style="font-size: 11px; margin-bottom: 10px;">Scan to View Menu &amp; Order</div>
+          <div class="bold" style="font-size: 20px; border: 2px solid #000; display: inline-block; padding: 4px 14px; margin-bottom: 10px;">
+            ${escapeHtml(tableName.toUpperCase())}
+          </div>
+          <div style="display: flex; justify-content: center; margin: 6px 0;">
+            ${svgMarkup}
+          </div>
+          <div class="dashed"></div>
+          <div style="font-size: 10.5px;">Open Phone Camera &amp; Scan QR Code</div>
         </div>
       </body>
     </html>

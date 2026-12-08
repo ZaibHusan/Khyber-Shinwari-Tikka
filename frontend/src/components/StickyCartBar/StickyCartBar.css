@@ -16,6 +16,8 @@
 
 .scb_sticky_inner {
   position: relative;
+  width: 100%;
+  min-width: 0;
   max-width: 1260px;
   margin: 0 auto;
   padding: 0 42px;
@@ -36,6 +38,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;                 /* ⬇ prevents accidental vertical scroll */
   scroll-behavior: smooth;
@@ -392,4 +396,36 @@
 @keyframes scbSlideUp {
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
+}
+
+.scb_skeleton_item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  flex-shrink: 0;
+}
+
+.scb_skeleton_thumb {
+  width: 66px;
+  height: 54px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #ede7de 25%, #f8f5f0 50%, #ede7de 75%);
+  background-size: 200% 100%;
+  animation: kstShimmer 1.35s ease-in-out infinite;
+}
+
+.scb_skeleton_text {
+  width: 56px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ede7de 25%, #f8f5f0 50%, #ede7de 75%);
+  background-size: 200% 100%;
+  animation: kstShimmer 1.35s ease-in-out infinite;
+}
+
+@keyframes scbPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }

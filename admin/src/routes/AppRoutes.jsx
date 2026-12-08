@@ -5,6 +5,7 @@ import DashboardLayout from "../layouts/dashboardLayout/DashboardLayout";
 
 import Dashboard from "../pages/dashboard/Dashboard";
 import Orders from "../pages/orders/Orders";
+import Customers from "../pages/customers/Customers";
 import Categories from "../pages/categories/Categories";
 import Products from "../pages/products/Products";
 import DrinksAddons from "../pages/drinksAddons/DrinksAddons";
@@ -29,6 +30,7 @@ export default function AppRoutes() {
         <Route path="/home" element={<Dashboard />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/orders" element={<Orders />} />
+        <Route path="/customers" element={<Customers />} />
         <Route path="/categories" element={<Categories />} />
         <Route path="/products" element={<Products />} />
         <Route path="/drinks-addons" element={<DrinksAddons />} />

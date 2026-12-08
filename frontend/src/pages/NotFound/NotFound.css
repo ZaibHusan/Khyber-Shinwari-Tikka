@@ -1,0 +1,78 @@
+.kst_404_page {
+  min-height: 100vh;
+  background: #faf8f5;
+  display: flex;
+  flex-direction: column;
+}
+
+.kst_404_main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 18px;
+}
+
+.kst_404_card {
+  max-width: 520px;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e6dfd6;
+  border-radius: 20px;
+  padding: 36px 24px;
+  text-align: center;
+  box-shadow: 0 12px 30px rgba(37, 35, 33, 0.06);
+}
+
+.kst_404_code {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #c83d2d;
+  background: #fbe9e6;
+  padding: 5px 14px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.kst_404_card h1 {
+  margin: 0 0 10px;
+  font-size: 1.55rem;
+  color: #252321;
+}
+
+.kst_404_card p {
+  margin: 0 0 22px;
+  font-size: 0.92rem;
+  color: #5b534d;
+  line-height: 1.55;
+}
+
+.kst_404_actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.kst_404_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 11px;
+  border: 1px solid #d9d0c5;
+  background: #ffffff;
+  color: #252321;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.kst_404_btn.is-primary {
+  background: #c83d2d;
+  border-color: #c83d2d;
+  color: #ffffff;
+}

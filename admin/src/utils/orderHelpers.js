@@ -1,8 +1,8 @@
 export const STATUS_LABELS = {
   pending: 'Pending',
-  confirmed: 'Confirmed',
-  preparing: 'Preparing',
-  out_for_delivery: 'Out for Delivery',
+  confirmed: 'Processing',
+  preparing: 'Processing',
+  out_for_delivery: 'On the Way',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
 };
@@ -18,6 +18,17 @@ export const PAYMENT_METHOD_LABELS = {
   easypaisa: 'Easypaisa',
   jazzcash: 'JazzCash',
   bank: 'Bank Transfer',
+};
+
+// Context-aware payment label (avoids calling Dine-In Cash "Cash on Delivery")
+export const formatPaymentMethodLabel = (paymentMethod, orderType, orderChannel) => {
+  if (paymentMethod === 'cod') {
+    if (orderType === 'dine_in') return 'Cash (After Meal)';
+    if (orderChannel === 'local') return 'Cash';
+    if (orderType === 'takeaway') return 'Cash at Pickup';
+    return 'Cash on Delivery';
+  }
+  return PAYMENT_METHOD_LABELS[paymentMethod] || paymentMethod;
 };
 
 export const PAYMENT_STATUS_LABELS = {
@@ -127,7 +138,8 @@ export const needsNewCodConfirmation = (order) => {
   );
 };
 
-// Guided 1-by-1 workflow config for non-technical Admin/Cashier
+// Simplified 3-step workflow for fast kitchen/counter handling:
+// Pending -> Processing (preparing) -> On the Way (delivery) -> Delivered
 export const getNextStepConfig = (order) => {
   if (!order) return null;
 
@@ -135,63 +147,39 @@ export const getNextStepConfig = (order) => {
     case 'pending': {
       if (needsPaymentVerification(order)) {
         return {
-          nextStatus: 'confirmed',
+          nextStatus: 'preparing',
           buttonLabel: 'Verify Payment First',
           requiresPaymentFirst: true,
-          stepTag: 'Payment Lock',
-          hint:
-            order.paymentStatus === 'rejected'
-              ? 'Payment proof was rejected. Re-verify if valid, or cancel order.'
-              : 'Verify Easypaisa / JazzCash / Bank screenshot & TID before confirming.',
         };
       }
       if (needsNewCodConfirmation(order)) {
         return {
-          nextStatus: 'confirmed',
-          buttonLabel: 'Verify Call & Confirm',
+          nextStatus: 'preparing',
+          buttonLabel: 'Verify Call & Process',
           requiresNewCodConfirm: true,
-          stepTag: 'Step 1 of 4 · New Customer',
-          hint: 'First-time COD customer — call to confirm order is real.',
         };
       }
       return {
-        nextStatus: 'confirmed',
-        buttonLabel: 'Confirm Order',
-        stepTag: 'Step 1 of 4',
-        hint: 'Ready to confirm and send to kitchen.',
+        nextStatus: 'preparing',
+        buttonLabel: 'Accept & Process',
       };
     }
     case 'confirmed':
-      return {
-        nextStatus: 'preparing',
-        buttonLabel: 'Start Preparing',
-        stepTag: 'Step 2 of 4',
-        hint: 'Print the Kitchen Slip (KOT) for the chef, then tap Start Preparing.',
-      };
     case 'preparing':
       if (order.orderType === 'delivery') {
         return {
           nextStatus: 'out_for_delivery',
-          buttonLabel: 'Out for Delivery',
-          stepTag: 'Step 3 of 4',
-          hint: 'Print Customer Bill for the rider and dispatch the order.',
+          buttonLabel: 'Send Rider (On the Way)',
         };
       }
       return {
         nextStatus: 'delivered',
-        buttonLabel: 'Mark Delivered / Served',
-        stepTag: 'Final Step',
-        hint: 'Print Customer Bill and hand order to the customer.',
+        buttonLabel: 'Mark Delivered',
       };
     case 'out_for_delivery':
       return {
         nextStatus: 'delivered',
         buttonLabel: 'Mark Delivered',
-        stepTag: 'Final Step',
-        hint:
-          order.paymentMethod === 'cod'
-            ? `Collect Rs. ${Number(order.totalAmount || 0).toLocaleString()} cash & mark delivered.`
-            : 'Confirm rider delivered the order.',
       };
     default:
       return null;

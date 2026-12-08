@@ -40,6 +40,9 @@ const productSlice = createSlice({
     removeProductFromStore: (state, action) => {
       state.items = state.items.filter((p) => p._id !== action.payload);
     },
+    invalidateProducts: (state) => {
+      state.hasFetched = false;
+    },
   },
 });
 
@@ -51,6 +54,7 @@ export const {
   addProductToStore,
   updateProductInStore,
   removeProductFromStore,
+  invalidateProducts,
 } = productSlice.actions;
 
 export default productSlice.reducer;
