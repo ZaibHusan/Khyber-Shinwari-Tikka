@@ -172,6 +172,12 @@ export const getNextStepConfig = (order) => {
           buttonLabel: 'Send Rider (On the Way)',
         };
       }
+      if (order.orderType === 'takeaway') {
+        return {
+          nextStatus: 'out_for_delivery',
+          buttonLabel: 'Ready (On the Way)',
+        };
+      }
       return {
         nextStatus: 'delivered',
         buttonLabel: 'Mark Delivered',

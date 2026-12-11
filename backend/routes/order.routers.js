@@ -16,6 +16,7 @@ import {
 import { authenticateAdmin } from '../middlewears/auth.middlewears.js';
 import { validateBody } from '../middlewears/middlewear.validator.js';
 import { uploadSingleImage } from '../middlewears/upload.middlewear.js';
+import { orderRateLimiter } from '../middlewears/rateLimit.middlewear.js';
 import {
   placeOrderSchema,
   updateOrderStatusSchema,
@@ -34,6 +35,7 @@ const orderRouter = express.Router();
 // Public Routes
 orderRouter.post(
   '/',
+  orderRateLimiter,
   uploadSingleImage('paymentScreenshot'),
   validateBody(placeOrderSchema),
   placeOrder

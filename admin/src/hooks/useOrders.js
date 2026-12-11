@@ -31,7 +31,7 @@ export default function useOrders() {
   );
 
   // Filters
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('pending');
   const [orderTypeFilter, setOrderTypeFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -55,7 +55,7 @@ export default function useOrders() {
     async (silent = false) => {
       try {
         if (!silent) dispatch(setLoading(true));
-        const res = await getAdminOrdersApi();
+        const res = await getAdminOrdersApi({ excludeOpenLocal: true });
         dispatch(setOrdersData(res.data?.data));
       } catch (err) {
         if (!silent) {
@@ -124,12 +124,23 @@ export default function useOrders() {
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return orders.filter((order) => {
-      if (statusFilter === 'processing') {
-        if (order.status !== 'confirmed' && order.status !== 'preparing') {
+      // Open/active local counter orders stay in Local Orders until Delivered or Cancelled
+      if (
+        order.orderChannel === 'local' &&
+        order.status !== 'delivered' &&
+        order.status !== 'cancelled'
+      ) {
+        return false;
+      }
+      // Universal search: when a search query is entered, search across ALL statuses (Pending, Processing, Delivered, Cancelled, etc.)
+      if (!q) {
+        if (statusFilter === 'processing') {
+          if (order.status !== 'confirmed' && order.status !== 'preparing') {
+            return false;
+          }
+        } else if (order.status !== statusFilter) {
           return false;
         }
-      } else if (statusFilter !== 'all' && order.status !== statusFilter) {
-        return false;
       }
       if (orderTypeFilter !== 'all' && order.orderType !== orderTypeFilter) {
         return false;

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import AppRoutes from "./routes/AppRoutes";
 import { useAuth } from "./hooks/useAuth";
 import Loader from "./components/Loader/Loader";

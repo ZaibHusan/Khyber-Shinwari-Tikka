@@ -26,6 +26,40 @@ const cartItemSchema = z.object({
   qty: z.coerce.number().int().min(1, 'Quantity must be at least 1').max(50),
 });
 
+const localCartItemSchema = z
+  .object({
+    itemType: z.enum(['product', 'deal', 'drink', 'custom']),
+    itemId: z.string().regex(OBJECT_ID_REGEX, 'Invalid item ID').nullable().optional(),
+    name: z.string().trim().max(120).optional().default(''),
+    unitPrice: z.coerce.number().min(0).optional(),
+    variantId: z.string().regex(OBJECT_ID_REGEX).optional(),
+    variantName: z.string().trim().max(80).optional().default(''),
+    spiceLevel: z.string().trim().max(40).optional().default(''),
+    extras: z.array(z.string().trim().max(60)).optional().default([]),
+    qty: z.coerce.number().int().min(1, 'Quantity must be at least 1').max(50),
+  })
+  .superRefine((item, ctx) => {
+    if (item.itemType === 'custom') {
+      if (!item.name || item.name.trim().length < 1) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Custom item name is required',
+        });
+      }
+      if (item.unitPrice === undefined || Number.isNaN(item.unitPrice) || item.unitPrice < 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Custom item price must be 0 or more',
+        });
+      }
+    } else if (!item.itemId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Invalid item ID',
+      });
+    }
+  });
+
 export const placeOrderSchema = z.object({
   orderType: z.enum(['delivery', 'takeaway', 'dine_in']).default('delivery'),
   tableNumber: z.string().trim().max(30).optional().default(''),
@@ -90,16 +124,18 @@ export const createLocalOrderSchema = z.object({
     })
     .optional()
     .default({}),
-  items: z.array(cartItemSchema).min(1, 'Select at least one item'),
+  items: z.array(localCartItemSchema).min(1, 'Select at least one item'),
   paymentMethod: z.enum(['cod', 'easypaisa', 'jazzcash', 'bank']).default('cod'),
   paymentStatus: z.enum(['unpaid', 'paid']).default('unpaid'),
+  billQrType: z.enum(['easypaisa', 'jazzcash', 'bank', '']).optional().default('easypaisa'),
+  billQrAccountId: z.string().trim().max(40).optional().default(''),
   transactionId: z.string().trim().max(80).optional().default(''),
   status: z.enum(['confirmed', 'preparing', 'delivered']).default('preparing'),
   discount: z.coerce.number().min(0).optional().default(0),
 });
 
 export const appendOrderItemsSchema = z.object({
-  items: z.array(cartItemSchema).min(1, 'Select at least one item to add'),
+  items: z.array(localCartItemSchema).min(1, 'Select at least one item to add'),
   notes: z.string().trim().max(300).optional(),
 });
 

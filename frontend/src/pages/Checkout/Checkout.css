@@ -745,14 +745,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: #ecfdf5;
-  color: #15803d;
+  gap: 6px;
+  padding: 2px 0;
+  color: #5c554e;
   font-size: 12.5px;
-  font-weight: 700;
-  margin-bottom: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
 }
 
 .kst_co_form_error {

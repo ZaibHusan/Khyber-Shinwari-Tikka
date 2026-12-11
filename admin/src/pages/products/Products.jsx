@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Plus,
   Search,
@@ -15,7 +15,7 @@ import { useProducts } from "../../hooks/useProducts";
 import { useCategories } from "../../hooks/useCategories";
 import { useDrinks } from "../../hooks/useDrinks";
 import PageHeader from "../../components/PageHeader/PageHeader";
-import Loader from "../../components/Loader/Loader";
+import PageSkeleton from "../../components/PageSkeleton/PageSkeleton";
 import Toast from "../../components/Toast/Toast";
 import ConfirmModal from "../../components/ConfirmModal/ConfirmModal";
 import "./Products.css";
@@ -116,6 +116,13 @@ export default function Products() {
     };
   }, [imagePreview]);
 
+  const handleCloseModal = useCallback(() => {
+    if (submitting) return;
+    setModalMode(null);
+    setEditingProduct(null);
+    setFormError("");
+  }, [submitting]);
+
   // Close modal on ESC
   useEffect(() => {
     if (!modalMode || submitting) return;
@@ -124,7 +131,7 @@ export default function Products() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [modalMode, submitting]);
+  }, [modalMode, submitting, handleCloseModal]);
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -211,13 +218,6 @@ export default function Products() {
 
     setImageFile(null);
     setImagePreview(product.image?.url || "");
-    setFormError("");
-  };
-
-  const handleCloseModal = () => {
-    if (submitting) return;
-    setModalMode(null);
-    setEditingProduct(null);
     setFormError("");
   };
 
@@ -510,9 +510,7 @@ export default function Products() {
 
       {/* Loading / Error / Empty / Content */}
       {loading && products.length === 0 ? (
-        <div className="prod-state-box">
-          <Loader fullScreen={false} label="Loading menu items..." />
-        </div>
+        <PageSkeleton variant="table" count={6} />
       ) : error && products.length === 0 ? (
         <div className="prod-state-box">
           <p className="prod-error-text">{error}</p>

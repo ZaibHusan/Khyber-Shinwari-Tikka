@@ -1,48 +1,79 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   TrendingUp,
-  ShoppingBag,
+  Globe,
+  Store,
   Clock,
-  CheckCircle2,
   ArrowRight,
-  Plus,
-  Layers,
-  Tag,
-  Users,
-  Settings,
-  Printer,
   AlertTriangle,
   Wallet,
+  Smartphone,
+  Landmark,
+  Banknote,
 } from 'lucide-react';
 import {
   ORDER_TYPE_LABELS,
-  PAYMENT_METHOD_LABELS,
   STATUS_LABELS,
   formatOrderTime,
-  formatPhoneDisplay,
 } from '../../utils/orderHelpers';
 
-const WEB_PERIOD_TABS = [
+const PERIOD_TABS = [
   { key: 'today', label: 'Today' },
   { key: 'yesterday', label: 'Yesterday' },
-  { key: 'last7Days', label: 'Last Week (7d)' },
+  { key: 'last7Days', label: 'Last Week' },
   { key: 'month', label: 'This Month' },
   { key: 'lastMonth', label: 'Last Month' },
+  { key: 'year', label: 'This Year' },
   { key: 'allTime', label: 'All-Time' },
 ];
 
-export default function WebDashboard({ dash }) {
-  const { stats, printCustomerBill } = dash;
-  const [periodKey, setPeriodKey] = useState('today');
+function DashboardSkeleton() {
+  return (
+    <div className="dash-skel-wrap" aria-label="Loading dashboard data">
+      <div className="dash-kpi-grid">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="dash-kpi-card dash-skel-card">
+            <div className="dash-skel-line w-40" />
+            <div className="dash-skel-line w-65 h-lg" />
+            <div className="dash-skel-line w-55" />
+          </div>
+        ))}
+      </div>
 
-  const periods = stats?.periods || {};
-  const activeBucket = periods[periodKey] || {};
-  const todayStats = periods.today || {};
-  const lastMonthStats = periods.lastMonth || {};
-  const allTimeStats = periods.allTime || {};
+      <div className="dash-pay-grid">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="dash-pay-box dash-skel-card">
+            <div className="dash-skel-line w-45" />
+            <div className="dash-skel-line w-60 h-md" />
+          </div>
+        ))}
+      </div>
+
+      <div className="dash-data-cols">
+        <div className="dash-panel dash-skel-card">
+          <div className="dash-skel-line w-40" />
+          <div className="dash-skel-line w-full h-row" />
+          <div className="dash-skel-line w-full h-row" />
+          <div className="dash-skel-line w-full h-row" />
+        </div>
+        <div className="dash-panel dash-skel-card">
+          <div className="dash-skel-line w-40" />
+          <div className="dash-skel-line w-full h-row" />
+          <div className="dash-skel-line w-full h-row" />
+          <div className="dash-skel-line w-full h-row" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function WebDashboard({ dash }) {
+  const { stats, periodKey, loadingStats, loadingPeriod, changePeriod } = dash;
+
+  const isLoading = (loadingStats && !stats) || loadingPeriod;
+  const activeStats = stats?.activeStats || stats?.periods?.[periodKey] || {};
   const live = stats?.live || {};
-  const recentWebOrders = stats?.recentWebOrders || [];
+  const recentOrders = stats?.recentOrders || [];
   const topDishes = stats?.topDishes || [];
 
   const activeWebCount =
@@ -50,64 +81,29 @@ export default function WebDashboard({ dash }) {
     (live.webProcessingCount || 0) +
     (live.webOutForDeliveryCount || 0);
 
-  const webAvgOrder =
-    activeBucket.webOrders > 0
-      ? Math.round((activeBucket.webSales || 0) / activeBucket.webOrders)
-      : 0;
-
   return (
-    <div className="dash-web-wrap">
-      {/* Quick Navigation Action Strip */}
-      <section className="dash-quick-nav">
-        <span className="dash-quick-label">Quick Actions:</span>
-        <div className="dash-quick-buttons">
-          <Link to="/orders" className="dash-quick-btn primary">
-            <ShoppingBag size={16} />
-            <span>Manage Orders</span>
-          </Link>
-          <Link to="/products" className="dash-quick-btn">
-            <Plus size={16} />
-            <span>Menu Items</span>
-          </Link>
-          <Link to="/categories" className="dash-quick-btn">
-            <Layers size={16} />
-            <span>Categories</span>
-          </Link>
-          <Link to="/deals" className="dash-quick-btn">
-            <Tag size={16} />
-            <span>Deals</span>
-          </Link>
-          <Link to="/customers" className="dash-quick-btn">
-            <Users size={16} />
-            <span>Customers</span>
-          </Link>
-          <Link to="/settings" className="dash-quick-btn">
-            <Settings size={16} />
-            <span>Settings</span>
-          </Link>
-        </div>
-      </section>
-
+    <div className="dash-overview-wrap">
       {live.pendingVerifyCount > 0 && (
         <Link to="/orders" className="dash-verify-banner">
-          <AlertTriangle size={16} />
+          <AlertTriangle size={15} />
           <span>
-            <strong>{live.pendingVerifyCount} online payment(s)</strong> need screenshot / TID
-            verification before kitchen processing.
+            <strong>{live.pendingVerifyCount} online payment(s)</strong> awaiting verification
           </span>
-          <ArrowRight size={15} />
+          <ArrowRight size={14} />
         </Link>
       )}
 
-      {/* Business Period Filter Pills */}
+      {/* Period Filter Pills — fetches only the clicked period from backend */}
       <div className="dash-period-bar">
-        <div className="dash-cat-pills">
-          {WEB_PERIOD_TABS.map((t) => (
+        <div className="dash-cat-pills" role="tablist" aria-label="Sales period">
+          {PERIOD_TABS.map((t) => (
             <button
               key={t.key}
               type="button"
+              role="tab"
+              aria-selected={periodKey === t.key}
               className={`dash-cat-pill ${periodKey === t.key ? 'active' : ''}`}
-              onClick={() => setPeriodKey(t.key)}
+              onClick={() => changePeriod(t.key)}
             >
               {t.label}
             </button>
@@ -115,236 +111,160 @@ export default function WebDashboard({ dash }) {
         </div>
       </div>
 
-      {/* Selected Period KPIs + Connected Overall Snapshot */}
-      <section className="dash-stats-grid" aria-label="Web and overall metrics">
-        <div className="dash-stat-card is-primary-hisab">
-          <div className="dash-stat-top">
-            <span className="dash-stat-label">
-              {WEB_PERIOD_TABS.find((t) => t.key === periodKey)?.label} Web Sales
-            </span>
-            <span className="dash-stat-icon-wrap">
-              <TrendingUp size={18} />
-            </span>
-          </div>
-          <div className="dash-stat-value">
-            Rs. {Number(activeBucket.webSales || 0).toLocaleString()}
-          </div>
-          <div className="dash-stat-footer">
-            <span className="dash-stat-subtext">
-              {activeBucket.webOrders || 0} web orders · Avg Rs. {webAvgOrder.toLocaleString()}
-            </span>
-          </div>
-        </div>
-
-        <div className="dash-stat-card">
-          <div className="dash-stat-top">
-            <span className="dash-stat-label">Overall Total (Web + Local)</span>
-            <span className="dash-stat-icon-wrap">
-              <Wallet size={18} />
-            </span>
-          </div>
-          <div className="dash-stat-value">
-            Rs. {Number(activeBucket.totalSales || 0).toLocaleString()}
-          </div>
-          <div className="dash-hisab-split">
-            <span>Web: Rs. {Number(activeBucket.webSales || 0).toLocaleString()}</span>
-            <span>Local: Rs. {Number(activeBucket.localSales || 0).toLocaleString()}</span>
-          </div>
-          <div className="dash-stat-footer">
-            <span className="dash-stat-subtext">
-              {activeBucket.orderCount || 0} total orders in period
-            </span>
-          </div>
-        </div>
-
-        <div className={`dash-stat-card ${activeWebCount > 0 ? 'alert-card' : ''}`}>
-          <div className="dash-stat-top">
-            <span className="dash-stat-label">Live Active Web Orders</span>
-            <span className={`dash-stat-icon-wrap ${activeWebCount > 0 ? 'alert' : ''}`}>
-              <Clock size={18} />
-            </span>
-          </div>
-          <div className="dash-stat-value">{activeWebCount}</div>
-          <div className="dash-stat-footer">
-            <span className="dash-stat-subtext">
-              {live.webPendingCount || 0} pending · {live.webProcessingCount || 0} preparing ·{' '}
-              {live.webOutForDeliveryCount || 0} rider
-            </span>
-          </div>
-        </div>
-
-        <div className="dash-stat-card">
-          <div className="dash-stat-top">
-            <span className="dash-stat-label">All-Time Overall Sales</span>
-            <span className="dash-stat-icon-wrap">
-              <CheckCircle2 size={18} />
-            </span>
-          </div>
-          <div className="dash-stat-value">
-            Rs. {Number(allTimeStats.totalSales || 0).toLocaleString()}
-          </div>
-          <div className="dash-hisab-split">
-            <span>Last Month: Rs. {Number(lastMonthStats.totalSales || 0).toLocaleString()}</span>
-            <span>Today: Rs. {Number(todayStats.totalSales || 0).toLocaleString()}</span>
-          </div>
-          <div className="dash-stat-footer">
-            <span className="dash-stat-subtext">
-              {allTimeStats.orderCount || 0} lifetime orders
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Breakdown Strip */}
-      <div className="dash-cash-strip">
-        <div className="dash-cash-pill">
-          <span>Period Cash / COD:</span>
-          <strong>Rs. {Number(activeBucket.cashSales || 0).toLocaleString()}</strong>
-        </div>
-        <div className="dash-cash-pill">
-          <span>Period Easypaisa:</span>
-          <strong>Rs. {Number(activeBucket.easypaisaSales || 0).toLocaleString()}</strong>
-        </div>
-        <div className="dash-cash-pill">
-          <span>Period JazzCash:</span>
-          <strong>Rs. {Number(activeBucket.jazzcashSales || 0).toLocaleString()}</strong>
-        </div>
-        <div className="dash-cash-pill">
-          <span>Period Bank:</span>
-          <strong>Rs. {Number(activeBucket.bankSales || 0).toLocaleString()}</strong>
-        </div>
-      </div>
-
-      {/* Main Grid: Recent Online Orders & Top Selling Dishes */}
-      <div className="dash-content-grid">
-        <section className="dash-card dash-orders-card">
-          <div className="dash-card-header">
-            <div>
-              <h2 className="dash-card-title">Recent Website Orders</h2>
-              <p className="dash-card-sub">Latest online delivery &amp; pick-up orders</p>
+      {isLoading ? (
+        <DashboardSkeleton />
+      ) : (
+        <>
+          {/* 4 Core KPI Cards */}
+          <section className="dash-kpi-grid" aria-label="Sales summary">
+            <div className="dash-kpi-card is-primary">
+              <div className="dash-kpi-top">
+                <span>Total Revenue</span>
+                <Wallet size={16} />
+              </div>
+              <strong>Rs. {Number(activeStats.totalSales || 0).toLocaleString()}</strong>
+              <small>
+                {activeStats.orderCount || 0} orders · Avg Rs.{' '}
+                {Number(activeStats.avgOrderValue || 0).toLocaleString()}
+              </small>
             </div>
-            <Link to="/orders" className="dash-view-all">
-              <span>Manage all orders</span>
-              <ArrowRight size={15} />
-            </Link>
-          </div>
 
-          {recentWebOrders.length === 0 ? (
-            <div className="dash-empty-box">No website orders recorded yet.</div>
-          ) : (
-            <div className="dash-table-wrap">
-              <table className="dash-table">
-                <thead>
-                  <tr>
-                    <th>Order ID</th>
-                    <th>Customer</th>
-                    <th>Type</th>
-                    <th>Items</th>
-                    <th>Total</th>
-                    <th>Status</th>
-                    <th>Bill</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentWebOrders.map((order) => {
-                    const preview = (order.items || [])
-                      .map((i) => `${i.qty}x ${i.name}`)
-                      .join(', ');
+            <div className="dash-kpi-card">
+              <div className="dash-kpi-top">
+                <span>Website Sales</span>
+                <Globe size={16} />
+              </div>
+              <strong>Rs. {Number(activeStats.webSales || 0).toLocaleString()}</strong>
+              <small>
+                {activeStats.webOrders || 0} web orders ({activeStats.deliveryOrders || 0} delivery)
+              </small>
+            </div>
+
+            <div className="dash-kpi-card">
+              <div className="dash-kpi-top">
+                <span>Local Counter Sales</span>
+                <Store size={16} />
+              </div>
+              <strong>Rs. {Number(activeStats.localSales || 0).toLocaleString()}</strong>
+              <small>
+                {activeStats.localOrders || 0} local orders ({activeStats.dineInOrders || 0} dine-in)
+              </small>
+            </div>
+
+            <div className={`dash-kpi-card ${activeWebCount > 0 ? 'is-alert' : ''}`}>
+              <div className="dash-kpi-top">
+                <span>Live Active</span>
+                <Clock size={16} />
+              </div>
+              <strong>{activeWebCount + (live.localOpenCount || 0)}</strong>
+              <small>
+                {live.webPendingCount || 0} pending · {live.webProcessingCount || 0} prep ·{' '}
+                {live.localOpenCount || 0} open tables
+              </small>
+            </div>
+          </section>
+
+          {/* 4 Payment Channel Boxes */}
+          <section className="dash-pay-grid" aria-label="Payment breakdown">
+            <div className="dash-pay-box">
+              <span>
+                <Banknote size={14} /> Cash / COD
+              </span>
+              <strong>Rs. {Number(activeStats.cashSales || 0).toLocaleString()}</strong>
+            </div>
+            <div className="dash-pay-box">
+              <span>
+                <Smartphone size={14} /> Easypaisa
+              </span>
+              <strong>Rs. {Number(activeStats.easypaisaSales || 0).toLocaleString()}</strong>
+            </div>
+            <div className="dash-pay-box">
+              <span>
+                <Smartphone size={14} /> JazzCash
+              </span>
+              <strong>Rs. {Number(activeStats.jazzcashSales || 0).toLocaleString()}</strong>
+            </div>
+            <div className="dash-pay-box">
+              <span>
+                <Landmark size={14} /> Bank Transfer
+              </span>
+              <strong>Rs. {Number(activeStats.bankSales || 0).toLocaleString()}</strong>
+            </div>
+          </section>
+
+          {/* Bottom 2-Column Data Grid: Latest Orders + Top Dishes */}
+          <section className="dash-data-cols">
+            <div className="dash-panel">
+              <div className="dash-panel-head">
+                <h3>Latest Orders</h3>
+                <Link to="/orders" className="dash-panel-link">
+                  View All <ArrowRight size={13} />
+                </Link>
+              </div>
+              {recentOrders.length === 0 ? (
+                <p className="dash-panel-empty">No orders in this period.</p>
+              ) : (
+                <ul className="dash-compact-list">
+                  {recentOrders.slice(0, 4).map((o) => {
+                    const isLocal = o.orderChannel === 'local' || o.orderType === 'dine_in';
                     return (
-                      <tr key={order._id}>
-                        <td>
-                          <span className="dash-order-id">#{order.orderCode}</span>
-                          <small className="dash-order-time">
-                            {formatOrderTime(order.createdAt)}
+                      <li key={o._id}>
+                        <div className="dash-compact-left">
+                          <div className="dash-compact-title">
+                            <strong>#{o.orderCode}</strong>
+                            <span className={`dash-ch-tag ${isLocal ? 'local' : 'web'}`}>
+                              {isLocal ? o.tableNumber || 'Local' : 'Web'}
+                            </span>
+                            <span className={`dash-st-tag status-${o.status}`}>
+                              {STATUS_LABELS[o.status] || o.status}
+                            </span>
+                          </div>
+                          <small>
+                            {o.customer?.name || ORDER_TYPE_LABELS[o.orderType] || 'Guest'} ·{' '}
+                            {formatOrderTime(o.createdAt)}
                           </small>
-                        </td>
-                        <td>
-                          <strong className="dash-customer-name">
-                            {order.customer?.name || 'Guest'}
-                          </strong>
-                          <small className="dash-customer-phone">
-                            {formatPhoneDisplay(order.customer?.phone)}
-                          </small>
-                        </td>
-                        <td>
-                          <span className="dash-type-badge">
-                            {ORDER_TYPE_LABELS[order.orderType] || order.orderType}
-                          </span>
-                        </td>
-                        <td>
-                          <p className="dash-items-preview" title={preview}>
-                            {preview}
-                          </p>
-                        </td>
-                        <td>
-                          <strong className="dash-price">
-                            Rs. {Number(order.totalAmount || 0).toLocaleString()}
-                          </strong>
-                          <small className="dash-payment-badge">
-                            {PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod}
-                          </small>
-                        </td>
-                        <td>
-                          <span className={`dash-status-pill status-${order.status}`}>
-                            {STATUS_LABELS[order.status] || order.status}
-                          </span>
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="dash-icon-btn"
-                            title="Print Customer Bill"
-                            onClick={() => printCustomerBill(order)}
-                          >
-                            <Printer size={14} />
-                          </button>
-                        </td>
-                      </tr>
+                        </div>
+                        <strong className="dash-compact-amt">
+                          Rs. {Number(o.totalAmount || 0).toLocaleString()}
+                        </strong>
+                      </li>
                     );
                   })}
-                </tbody>
-              </table>
+                </ul>
+              )}
             </div>
-          )}
-        </section>
 
-        <section className="dash-card dash-popular-card">
-          <div className="dash-card-header">
-            <div>
-              <h2 className="dash-card-title">Top Selling Dishes</h2>
-              <p className="dash-card-sub">Highest ordered dishes this month (Web + Local)</p>
+            <div className="dash-panel">
+              <div className="dash-panel-head">
+                <h3>Top Selling Dishes</h3>
+                <span className="dash-panel-icon">
+                  <TrendingUp size={15} />
+                </span>
+              </div>
+              {topDishes.length === 0 ? (
+                <p className="dash-panel-empty">No sales data in this period.</p>
+              ) : (
+                <ul className="dash-compact-list">
+                  {topDishes.slice(0, 4).map((d, idx) => (
+                    <li key={d.name || idx}>
+                      <div className="dash-compact-left">
+                        <div className="dash-compact-title">
+                          <span className="dash-rank-num">#{idx + 1}</span>
+                          <strong>{d.name}</strong>
+                        </div>
+                        <small>{d.qtySold} sold</small>
+                      </div>
+                      <strong className="dash-compact-amt">
+                        Rs. {Number(d.revenue || 0).toLocaleString()}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <Link to="/products" className="dash-view-all">
-              <span>Menu</span>
-              <ArrowRight size={15} />
-            </Link>
-          </div>
-
-          {topDishes.length === 0 ? (
-            <div className="dash-empty-box">No dish sales recorded this month yet.</div>
-          ) : (
-            <div className="dash-popular-list">
-              {topDishes.map((dish, idx) => (
-                <div key={dish.name} className="dash-popular-row">
-                  <span className="dash-rank-badge">0{idx + 1}</span>
-                  <div className="dash-popular-info">
-                    <h3 className="dash-popular-name">{dish.name}</h3>
-                    <p className="dash-popular-meta">
-                      <span>{dish.variant || dish.itemType}</span>
-                    </p>
-                  </div>
-                  <div className="dash-popular-stats">
-                    <strong className="dash-popular-count">{dish.qtySold} sold</strong>
-                    <span className="dash-popular-rev">
-                      Rs. {Number(dish.revenue || 0).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

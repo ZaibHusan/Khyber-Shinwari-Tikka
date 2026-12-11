@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   getDashboardStatsApi,
@@ -18,8 +18,19 @@ import { setDeals } from '../redux/dealSlice';
 import { setCategories } from '../redux/categorySlice';
 import { setSettings } from '../redux/settingsSlice';
 import { printKitchenSlip, printCustomerBill, printTableQrCard } from '../utils/printOrder';
+import { playSoundEvent } from '../utils/soundSystem';
 
 const QR_BASE_URL_KEY = 'kst_admin_qr_base_url';
+const POS_DRAFT_KEY = 'kst_local_pos_draft_v1';
+
+function loadPosDraft() {
+  try {
+    const raw = localStorage.getItem(POS_DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 function resolveDefaultFrontendUrl() {
   const envUrl = (import.meta.env.VITE_FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
@@ -41,13 +52,15 @@ const normalizeExtrasKey = (extras = []) =>
   [...extras].sort((a, b) => a.localeCompare(b)).join('|');
 
 const buildTicketKey = (item) =>
-  [
-    item.itemType,
-    item.itemId,
-    item.variantId || item.variantName || 'base',
-    item.spiceLevel || '',
-    normalizeExtrasKey(item.extras),
-  ].join('::');
+  item.itemType === 'custom'
+    ? `custom::${String(item.title || '').trim().toLowerCase()}::${Number(item.unitPrice || 0)}`
+    : [
+        item.itemType,
+        item.itemId,
+        item.variantId || item.variantName || 'base',
+        item.spiceLevel || '',
+        normalizeExtrasKey(item.extras),
+      ].join('::');
 
 export default function useDashboard() {
   const dispatch = useDispatch();
@@ -63,21 +76,35 @@ export default function useDashboard() {
   const settingsFetched = useSelector((state) => state.settings.hasFetched);
 
   const [stats, setStats] = useState(null);
+  const [periodKey, setPeriodKey] = useState('today');
+  const periodRef = useRef('today');
   const [loadingStats, setLoadingStats] = useState(true);
+  const [loadingPeriod, setLoadingPeriod] = useState(false);
   const [statsError, setStatsError] = useState(null);
 
-  // Local Sub-Navigation ('tables' | 'pos' | 'orders' | 'sales')
-  const [localTab, setLocalTab] = useState('tables');
+  useEffect(() => {
+    periodRef.current = periodKey;
+  }, [periodKey]);
 
-  // POS Ticket State
-  const [orderType, setOrderType] = useState('dine_in');
-  const [tableInput, setTableInput] = useState(null);
+  const initialDraft = useMemo(() => loadPosDraft(), []);
+
+  // Local Sub-Navigation ('pos' | 'orders' | 'tables') — defaults directly to New Order
+  const [localTab, setLocalTab] = useState('pos');
+
+  // POS Ticket State (restored from draft if page refreshed)
+  const [orderType, setOrderType] = useState(initialDraft?.orderType || 'dine_in');
+  const [tableInput, setTableInput] = useState(
+    initialDraft?.tableInput !== undefined ? initialDraft.tableInput : null
+  );
   const [editingOrder, setEditingOrder] = useState(null);
-  const [ticketItems, setTicketItems] = useState([]);
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [kitchenNote, setKitchenNote] = useState('');
-  const [discountInput, setDiscountInput] = useState('');
+  const [ticketItems, setTicketItems] = useState(
+    Array.isArray(initialDraft?.ticketItems) ? initialDraft.ticketItems : []
+  );
+  const [customerName, setCustomerName] = useState(initialDraft?.customerName || '');
+  const [customerPhone, setCustomerPhone] = useState(initialDraft?.customerPhone || '');
+  const [kitchenNote, setKitchenNote] = useState(initialDraft?.kitchenNote || '');
+  const [discountInput, setDiscountInput] = useState(initialDraft?.discountInput || '');
+  const [billQrType, setBillQrType] = useState(initialDraft?.billQrType || 'easypaisa');
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [transactionId, setTransactionId] = useState('');
   const [submittingOrder, setSubmittingOrder] = useState(false);
@@ -111,24 +138,41 @@ export default function useDashboard() {
   }, []);
   const clearToast = useCallback(() => setToast(null), []);
 
-  const fetchStats = useCallback(async (silent = false) => {
+  const fetchStats = useCallback(
+    async (silent = false, targetPeriod = periodRef.current) => {
+      try {
+        if (!silent) setLoadingStats(true);
+        const res = await getDashboardStatsApi(targetPeriod);
+        setStats(res.data?.data || null);
+        setStatsError(null);
+      } catch (err) {
+        if (!silent) {
+          setStatsError(err.response?.data?.message || 'Unable to load live dashboard data.');
+        }
+      } finally {
+        if (!silent) setLoadingStats(false);
+      }
+    },
+    []
+  );
+
+  const changePeriod = useCallback(async (nextPeriod) => {
+    setPeriodKey(nextPeriod);
+    setLoadingPeriod(true);
     try {
-      if (!silent) setLoadingStats(true);
-      const res = await getDashboardStatsApi();
+      const res = await getDashboardStatsApi(nextPeriod);
       setStats(res.data?.data || null);
       setStatsError(null);
     } catch (err) {
-      if (!silent) {
-        setStatsError(err.response?.data?.message || 'Unable to load live dashboard data.');
-      }
+      setStatsError(err.response?.data?.message || 'Unable to load period data.');
     } finally {
-      if (!silent) setLoadingStats(false);
+      setLoadingPeriod(false);
     }
   }, []);
 
   useEffect(() => {
     let active = true;
-    getDashboardStatsApi()
+    getDashboardStatsApi(periodRef.current)
       .then((res) => {
         if (!active) return;
         setStats(res.data?.data || null);
@@ -171,7 +215,7 @@ export default function useDashboard() {
     }
 
     const timer = setInterval(() => {
-      fetchStats(true);
+      fetchStats(true, periodRef.current);
     }, 30000);
 
     return () => {
@@ -198,17 +242,6 @@ export default function useDashboard() {
     return list.filter((a) => a.isActive !== false);
   }, [settings]);
 
-  const tableNumber =
-    tableInput !== null
-      ? tableInput
-      : orderType === 'dine_in' && !editingOrder
-        ? tables[0]?.name || ''
-        : '';
-
-  const setTableNumber = useCallback((val) => {
-    setTableInput(val);
-  }, []);
-
   // Map open local orders by lowercase table name
   const openOrdersByTable = useMemo(() => {
     const map = new Map();
@@ -221,6 +254,60 @@ export default function useDashboard() {
     }
     return map;
   }, [stats?.openLocalOrders]);
+
+  const firstFreeTableName = useMemo(() => {
+    const free = tables.find(
+      (t) => !openOrdersByTable.has(t.name.trim().toLowerCase())
+    );
+    return free?.name || '';
+  }, [tables, openOrdersByTable]);
+
+  const tableNumber =
+    tableInput !== null
+      ? tableInput
+      : orderType === 'dine_in' && !editingOrder
+        ? firstFreeTableName
+        : '';
+
+  const setTableNumber = useCallback((val) => {
+    setTableInput(val);
+  }, []);
+
+  // Persist unfinished new-order draft across page refreshes
+  useEffect(() => {
+    if (editingOrder) return;
+    try {
+      if (ticketItems.length === 0 && !customerName && !customerPhone && !kitchenNote) {
+        localStorage.removeItem(POS_DRAFT_KEY);
+      } else {
+        localStorage.setItem(
+          POS_DRAFT_KEY,
+          JSON.stringify({
+            orderType,
+            tableInput,
+            ticketItems,
+            customerName,
+            customerPhone,
+            kitchenNote,
+            discountInput,
+            billQrType,
+          })
+        );
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [
+    editingOrder,
+    orderType,
+    tableInput,
+    ticketItems,
+    customerName,
+    customerPhone,
+    kitchenNote,
+    discountInput,
+    billQrType,
+  ]);
 
   // Build unified quick-add menu catalog for Counter POS
   const posMenuItems = useMemo(() => {
@@ -294,6 +381,7 @@ export default function useDashboard() {
 
   const appendTicketEntry = useCallback((entry) => {
     const key = buildTicketKey(entry);
+    playSoundEvent('localAddItem');
     setTicketItems((prev) => {
       const idx = prev.findIndex((item) => item.key === key);
       if (idx !== -1) {
@@ -306,12 +394,9 @@ export default function useDashboard() {
   }, []);
 
   const handleCatalogClick = (menuItem) => {
-    const hasChoices =
-      menuItem.variants.length > 1 ||
-      menuItem.spiceOptions.length > 0 ||
-      menuItem.extras.length > 0;
-
-    if (hasChoices) {
+    // Only open portion/size picker if the item has multiple sizes (no spice/extras popup in Local POS)
+    if (menuItem.variants.length > 1) {
+      playSoundEvent('localQtyChange');
       setOptionTarget(menuItem);
       return;
     }
@@ -331,6 +416,7 @@ export default function useDashboard() {
   };
 
   const changeTicketQty = (key, delta) => {
+    playSoundEvent('localQtyChange', { isRemove: delta < 0 });
     setTicketItems((prev) =>
       prev
         .map((item) => (item.key === key ? { ...item, qty: item.qty + delta } : item))
@@ -346,6 +432,37 @@ export default function useDashboard() {
     setDiscountInput('');
     setTransactionId('');
     setEditingOrder(null);
+    setTableInput(null);
+    try {
+      localStorage.removeItem(POS_DRAFT_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const addCustomTicketItem = ({ name, price, qty = 1 }) => {
+    const cleanName = String(name || '').trim();
+    const numPrice = Number(price);
+    const numQty = Math.max(1, parseInt(qty, 10) || 1);
+    if (!cleanName) {
+      showToast('Please enter a name for the custom item or charge.', 'error');
+      return false;
+    }
+    if (Number.isNaN(numPrice) || numPrice < 0) {
+      showToast('Please enter a valid price (0 or more).', 'error');
+      return false;
+    }
+    appendTicketEntry({
+      itemType: 'custom',
+      itemId: null,
+      variantName: 'Counter Item',
+      spiceLevel: '',
+      extras: [],
+      title: cleanName,
+      unitPrice: numPrice,
+      qty: numQty,
+    });
+    return true;
   };
 
   const startNewTableOrder = (tName) => {
@@ -374,26 +491,47 @@ export default function useDashboard() {
   const numericDiscount = Math.min(Math.max(0, Number(discountInput || 0)), ticketSubtotal);
   const ticketTotal = Math.max(0, ticketSubtotal - numericDiscount);
 
-  const submitCounterOrder = async ({ settleImmediately = false, printAction = 'kot' } = {}) => {
+  const submitCounterOrder = async ({ printAction = 'none' } = {}) => {
+    if (submittingOrder) return;
+
     if (ticketItems.length === 0) {
-      showToast('Please tap at least one dish to add to the bill.', 'error');
+      showToast('Please add at least one item to the order.', 'error');
       return;
     }
 
-    if (!editingOrder && orderType === 'dine_in' && !tableNumber.trim()) {
-      showToast('Please select or enter a Table name/number.', 'error');
-      return;
+    if (!editingOrder && orderType === 'dine_in') {
+      if (!tableNumber.trim()) {
+        showToast('Please select a free table first.', 'error');
+        return;
+      }
+      if (openOrdersByTable.has(tableNumber.trim().toLowerCase())) {
+        showToast(
+          `${tableNumber} is already busy. Open that table to add items or collect payment first.`,
+          'error'
+        );
+        return;
+      }
     }
 
-    const apiItems = ticketItems.map((item) => ({
-      itemType: item.itemType,
-      itemId: item.itemId,
-      ...(item.variantId ? { variantId: item.variantId } : {}),
-      variantName: item.variantName || '',
-      spiceLevel: item.spiceLevel || '',
-      extras: item.extras || [],
-      qty: item.qty,
-    }));
+    const apiItems = ticketItems.map((item) =>
+      item.itemType === 'custom'
+        ? {
+            itemType: 'custom',
+            name: item.title,
+            unitPrice: Number(item.unitPrice || 0),
+            variantName: item.variantName || 'Counter Item',
+            qty: item.qty,
+          }
+        : {
+            itemType: item.itemType,
+            itemId: item.itemId,
+            ...(item.variantId ? { variantId: item.variantId } : {}),
+            variantName: item.variantName || '',
+            spiceLevel: item.spiceLevel || '',
+            extras: item.extras || [],
+            qty: item.qty,
+          }
+    );
 
     setSubmittingOrder(true);
     try {
@@ -408,15 +546,14 @@ export default function useDashboard() {
           if (printAction === 'kot') {
             printKitchenSlip(updatedOrder, {
               itemsOverride: addedItems,
-              subtitle: 'ADD-ON KITCHEN SLIP',
+              subtitle: 'NEW ITEMS KITCHEN SLIP',
             });
-          } else if (printAction === 'bill') {
-            printCustomerBill(updatedOrder, settings || {});
           }
-          showToast(`Added items to #${updatedOrder.orderCode}`);
+          showToast(`Added new items to #${updatedOrder.orderCode}`);
+          playSoundEvent('localOrderPlaced', { voiceOverride: 'Order updated' });
         }
         clearTicket();
-        setLocalTab('tables');
+        setLocalTab('orders');
         await fetchStats(true);
         return;
       }
@@ -430,10 +567,10 @@ export default function useDashboard() {
           notes: kitchenNote.trim(),
         },
         items: apiItems,
-        paymentMethod,
-        paymentStatus: settleImmediately ? 'paid' : 'unpaid',
-        transactionId: paymentMethod !== 'cod' ? transactionId.trim() : '',
-        status: settleImmediately ? 'delivered' : 'preparing',
+        paymentMethod: 'cod',
+        paymentStatus: 'unpaid',
+        billQrType: billQrType || 'easypaisa',
+        status: 'preparing',
         discount: numericDiscount,
       };
 
@@ -443,21 +580,15 @@ export default function useDashboard() {
         dispatch(addOrderToStore(created));
         if (printAction === 'kot') {
           printKitchenSlip(created);
-        } else if (printAction === 'bill') {
-          printCustomerBill(created, settings || {});
-        } else if (printAction === 'both') {
-          printKitchenSlip(created);
-          setTimeout(() => printCustomerBill(created, settings || {}), 550);
         }
-        showToast(res.data?.message || `Order #${created.orderCode} saved!`);
+        showToast(`Order #${created.orderCode} placed in Local Orders!`);
+        playSoundEvent('localOrderPlaced');
       }
       clearTicket();
-      if (!settleImmediately && orderType === 'dine_in') {
-        setLocalTab('tables');
-      }
+      setLocalTab('orders');
       await fetchStats(true);
     } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to save counter order.', 'error');
+      showToast(err.response?.data?.message || 'Failed to save order.', 'error');
     } finally {
       setSubmittingOrder(false);
     }
@@ -483,6 +614,7 @@ export default function useDashboard() {
           printCustomerBill(updated, settings || {});
         }
         showToast(`Order #${updated.orderCode} settled & marked Paid!`);
+        playSoundEvent('localPaymentConfirmed');
       }
       setSettleTarget(null);
       if (editingOrder?._id === order._id) clearTicket();
@@ -560,7 +692,10 @@ export default function useDashboard() {
 
   return {
     stats,
+    periodKey,
     loadingStats,
+    loadingPeriod,
+    changePeriod,
     statsError,
     fetchStats,
     settings,
@@ -582,6 +717,7 @@ export default function useDashboard() {
     optionTarget,
     setOptionTarget,
     appendTicketEntry,
+    addCustomTicketItem,
     handleCatalogClick,
 
     // Ticket
@@ -604,6 +740,8 @@ export default function useDashboard() {
     setKitchenNote,
     discountInput,
     setDiscountInput,
+    billQrType,
+    setBillQrType,
     paymentMethod,
     setPaymentMethod,
     transactionId,

@@ -30,9 +30,13 @@ export const authLogin = async (req, res) => {
       { expiresIn: "1d" }
     );
 
+    const isHttps = Boolean(
+      req.secure || req.headers["x-forwarded-proto"] === "https"
+    );
+
     res.cookie("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       maxAge: 24 * 60 * 60 * 1000,
     });
@@ -69,9 +73,13 @@ export const authVerify = async (req, res) => {
 // LOGOUT
 export const authLogout = (req, res) => {
   try {
+    const isHttps = Boolean(
+      req.secure || req.headers["x-forwarded-proto"] === "https"
+    );
+
     res.clearCookie("token", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
     });
 

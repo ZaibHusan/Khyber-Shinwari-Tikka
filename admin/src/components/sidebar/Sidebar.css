@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border-radius: 10px;
   color: #a1a1aa;
   font-size: 13.5px;
@@ -48,15 +48,15 @@
   position: sticky;
   top: 0;
   align-self: flex-start;
-  width: 250px;
+  width: 236px;
   flex-shrink: 0;
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: 20px 14px;
+  padding: 16px 14px;
   background: #0a0a0a;
   border-right: 1px solid #1a1a1a;
-  overflow-y: auto;
+  overflow: hidden;
   z-index: 40;
 }
 
@@ -67,8 +67,8 @@
 .sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 6px 22px;
+  gap: 11px;
+  padding: 4px 6px 16px;
   color: #ffffff;
   text-decoration: none;
 }
@@ -91,8 +91,8 @@
 }
 
 .brand-logo-img {
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   object-fit: contain;
   display: block;
   filter: drop-shadow(0 4px 10px rgba(230, 57, 70, 0.35));
@@ -134,8 +134,8 @@
    ============================================================ */
 
 .sidebar-section-label {
-  padding: 4px 12px 8px;
-  font-size: 10.5px;
+  padding: 2px 10px 6px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: #52525b;
@@ -149,7 +149,7 @@
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 /* Active indicator bar (desktop only) */
@@ -171,7 +171,7 @@
 
 .sidebar-bottom {
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -182,8 +182,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 8px 12px;
   border-radius: 10px;
   color: #a1a1aa;
   font-size: 13px;
@@ -207,7 +207,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: 10px;
   color: #a1a1aa;
   font-size: 13px;
@@ -236,66 +236,120 @@
 }
 
 /* ============================================================
-   PROFILE
+   RESTAURANT DETAILS CARD (Sidebar Footer)
    ============================================================ */
 
-.sidebar-profile {
+.sidebar-restaurant-card {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #161616 0%, #111111 100%);
+  border: 1px solid #232323;
+  text-decoration: none;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.sidebar-restaurant-card:hover {
+  border-color: rgba(230, 57, 70, 0.45);
+  background: #181818;
+}
+
+.restaurant-card-top {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 6px;
-  padding: 9px 10px;
-  border-radius: 12px;
-  background: #131313;
-  border: 1px solid #1f1f1f;
 }
 
-.profile-avatar {
+.restaurant-card-icon {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #e63946, #8f222c);
-  color: #ffffff;
-  font-family: 'Space Grotesk', sans-serif;
-  font-weight: 700;
-  font-size: 13px;
+  background: rgba(230, 57, 70, 0.14);
+  color: #e63946;
   flex-shrink: 0;
 }
 
-.profile-info {
+.restaurant-card-title {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  line-height: 1.25;
   min-width: 0;
   flex: 1;
 }
 
-.profile-info strong {
+.restaurant-card-title strong {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.profile-info small {
+.restaurant-card-title small {
   font-size: 10.5px;
-  color: #71717a;
+  color: #8b8b95;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.profile-status {
+.restaurant-status-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
   flex-shrink: 0;
+}
+
+.restaurant-status-dot.open {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+}
+
+.restaurant-status-dot.closed {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+}
+
+.restaurant-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px solid #1f1f1f;
+}
+
+.restaurant-open-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.restaurant-open-pill.open {
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+}
+
+.restaurant-open-pill.closed {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+}
+
+.restaurant-phone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #a1a1aa;
 }
 
 /* ============================================================
@@ -448,4 +502,39 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+
+/* Live Pending Orders Notification Badge */
+.sidebar-order-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e63946;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.22);
+}
+
+.mobile-order-badge {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e63946;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }

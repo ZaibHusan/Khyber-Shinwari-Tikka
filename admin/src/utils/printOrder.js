@@ -206,17 +206,23 @@ export const printCustomerBill = async (order, storeInfo = {}) => {
     .filter(Boolean)
     .join(' | ');
 
-  // Print payment QR on ALL unpaid bills (including Cash/Dine-In bills so guest can pay Cash OR scan QR)
+  // Print selected QR + manual account details + all active bank/online boxes ONLY for Local Counter bills (never on Website/Delivery orders)
   let paymentQrHtml = '';
-  if (order.paymentStatus !== 'paid' && Number(order.totalAmount || 0) > 0) {
+  if (order.orderChannel === 'local' && Number(order.totalAmount || 0) > 0) {
     const accounts = Array.isArray(storeInfo.paymentAccounts)
       ? storeInfo.paymentAccounts.filter((a) => a.isActive !== false)
       : [];
+
+    const preferredType =
+      order.billQrType || (order.paymentMethod !== 'cod' ? order.paymentMethod : 'easypaisa');
+
     const matched =
-      order.paymentMethod !== 'cod'
-        ? accounts.find((a) => a.type === order.paymentMethod && a.qrPayload) ||
-          accounts.find((a) => a.type === order.paymentMethod)
-        : accounts.find((a) => a.qrPayload);
+      (order.billQrAccountId &&
+        accounts.find((a) => String(a._id) === String(order.billQrAccountId))) ||
+      accounts.find((a) => a.type === preferredType && a.qrPayload) ||
+      accounts.find((a) => a.type === preferredType) ||
+      accounts.find((a) => a.qrPayload) ||
+      accounts[0];
 
     if (matched) {
       const dynamicInfo = matched.qrPayload
@@ -240,33 +246,47 @@ export const printCustomerBill = async (order, storeInfo = {}) => {
         }
       }
 
-      if (qrSvg || order.paymentMethod !== 'cod') {
-        const boxHeading =
-          order.paymentMethod === 'cod'
-            ? `PAY CASH OR SCAN QR · RS. ${Number(order.totalAmount || 0).toLocaleString()}`
-            : `SCAN & PAY ${escapeHtml((matched.bankName || matched.type).toUpperCase())} · RS. ${Number(
-                order.totalAmount || 0
-              ).toLocaleString()}`;
-
-        paymentQrHtml = `
-          <div class="box center" style="margin-top: 8px; padding: 7px 6px;">
-            <div class="bold" style="font-size: 11px; margin-bottom: 3px;">
-              ${boxHeading}
+      const methodTitle = (matched.bankName || PAYMENT_METHOD_LABELS[matched.type] || matched.type).toUpperCase();
+      const allAccountBoxes = accounts
+        .map((acc) => {
+          const accLabel = acc.bankName || PAYMENT_METHOD_LABELS[acc.type] || acc.type;
+          const isSelected = String(acc._id || acc.accountNumber) === String(matched._id || matched.accountNumber);
+          return `
+            <div style="border: 1px solid #000; padding: 4px 5px; margin-top: 4px; text-align: left; font-size: 10px;">
+              <div class="bold">${escapeHtml(accLabel)}${isSelected ? ' ★' : ''}</div>
+              <div>No: <b>${escapeHtml(acc.accountNumber)}</b></div>
+              <div>Name: ${escapeHtml(acc.accountTitle)}</div>
             </div>
-            ${
-              order.paymentMethod === 'cod'
-                ? `<div style="font-size: 10px; margin-bottom: 4px;">Pay ${totalRsLabel} Cash at counter/table, or scan ${escapeHtml(
-                    matched.bankName || matched.type
-                  )} QR below:</div>`
-                : ''
-            }
-            ${qrSvg ? `<div style="display: flex; justify-content: center; margin: 5px 0;">${qrSvg}</div>` : ''}
-            <div style="font-size: 10.5px;"><b>${escapeHtml(matched.accountTitle)}</b> · ${escapeHtml(matched.accountNumber)}</div>
-            ${dynamicInfo?.compatHint ? `<div style="font-size: 9.5px; margin-top: 2px;">${escapeHtml(dynamicInfo.compatHint)}</div>` : ''}
-            ${matched.qrNote ? `<div style="font-size: 10px; margin-top: 4px; border-top: 1px dashed #000; padding-top: 3px;">${escapeHtml(matched.qrNote)}</div>` : ''}
+          `;
+        })
+        .join('');
+
+      paymentQrHtml = `
+        <div class="box center" style="margin-top: 8px; padding: 7px 6px;">
+          <div class="bold" style="font-size: 11px; margin-bottom: 3px;">
+            PAY CASH OR ONLINE · RS. ${Number(order.totalAmount || 0).toLocaleString()}
           </div>
-        `;
-      }
+          <div style="font-size: 10px; margin-bottom: 4px;">
+            Scan ${escapeHtml(methodTitle)} QR or pay via any account below:
+          </div>
+          ${qrSvg ? `<div style="display: flex; justify-content: center; margin: 5px 0;">${qrSvg}</div>` : ''}
+          <div style="border: 1px dashed #000; padding: 4px; margin: 4px 0; font-size: 10.5px;">
+            <div class="bold">${escapeHtml(methodTitle)}</div>
+            <div><b>${escapeHtml(matched.accountNumber)}</b></div>
+            <div>Name: ${escapeHtml(matched.accountTitle)}</div>
+          </div>
+          ${dynamicInfo?.compatHint ? `<div style="font-size: 9.5px; margin-top: 2px;">${escapeHtml(dynamicInfo.compatHint)}</div>` : ''}
+          ${matched.qrNote ? `<div style="font-size: 10px; margin-top: 4px;">${escapeHtml(matched.qrNote)}</div>` : ''}
+          ${
+            accounts.length > 1
+              ? `<div style="margin-top: 6px; border-top: 1px dashed #000; padding-top: 4px;">
+                   <div class="bold" style="font-size: 9.5px; text-align: left;">ALL PAYMENT ACCOUNTS:</div>
+                   ${allAccountBoxes}
+                 </div>`
+              : ''
+          }
+        </div>
+      `;
     }
   }
 

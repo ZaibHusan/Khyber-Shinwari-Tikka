@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Plus,
   Search,
@@ -11,7 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useDrinks } from "../../hooks/useDrinks";
-import Loader from "../../components/Loader/Loader";
+import PageSkeleton from "../../components/PageSkeleton/PageSkeleton";
 import Toast from "../../components/Toast/Toast";
 import ConfirmModal from "../../components/ConfirmModal/ConfirmModal";
 import PageHeader from "../../components/PageHeader/PageHeader";
@@ -82,6 +82,13 @@ export default function DrinksAddons() {
     };
   }, [imagePreview]);
 
+  const handleCloseModal = useCallback(() => {
+    if (submitting) return;
+    setModalMode(null);
+    setEditingDrink(null);
+    setFormError("");
+  }, [submitting]);
+
   // Close modal on ESC
   useEffect(() => {
     if (!modalMode || submitting) return;
@@ -90,7 +97,7 @@ export default function DrinksAddons() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [modalMode, submitting]);
+  }, [modalMode, submitting, handleCloseModal]);
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -138,13 +145,6 @@ export default function DrinksAddons() {
     );
     setImageFile(null);
     setImagePreview(drink.image?.url || "");
-    setFormError("");
-  };
-
-  const handleCloseModal = () => {
-    if (submitting) return;
-    setModalMode(null);
-    setEditingDrink(null);
     setFormError("");
   };
 
@@ -357,9 +357,7 @@ export default function DrinksAddons() {
 
       {/* Loading / Error / Empty / Cards Grid */}
       {loading && drinks.length === 0 ? (
-        <div className="drinks-state-box">
-          <Loader fullScreen={false} label="Loading drinks..." />
-        </div>
+        <PageSkeleton variant="table" count={5} />
       ) : error && drinks.length === 0 ? (
         <div className="drinks-state-box">
           <p className="drinks-error-text">{error}</p>

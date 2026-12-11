@@ -166,10 +166,10 @@ export const toggleBlockCustomer = async (req, res) => {
   }
 };
 
-// GET /api/orders/admin/dashboard-stats (Protected)
+// GET /api/orders/admin/dashboard-stats?period=today (Protected)
 export const getAdminDashboardStats = async (req, res) => {
   try {
-    const data = await getAdminDashboardStatsService();
+    const data = await getAdminDashboardStatsService(req.query?.period);
     return res.status(200).json({ success: true, data });
   } catch (error) {
     console.error('Get Dashboard Stats Error:', error);

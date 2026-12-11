@@ -15,7 +15,7 @@ import {
   ArrowRightLeft,
 } from "lucide-react";
 import { useCategories } from "../../hooks/useCategories";
-import Loader from "../../components/Loader/Loader";
+import PageSkeleton from "../../components/PageSkeleton/PageSkeleton";
 import Toast from "../../components/Toast/Toast";
 import ConfirmModal from "../../components/ConfirmModal/ConfirmModal";
 import PageHeader from "../../components/PageHeader/PageHeader";
@@ -361,9 +361,7 @@ export default function Categories() {
 
       {/* Loading / Error / Empty / Grid States */}
       {loading && categories.length === 0 ? (
-        <div className="cat-state-box">
-          <Loader fullScreen={false} label="Loading categories..." />
-        </div>
+        <PageSkeleton variant="cards" count={6} />
       ) : error && categories.length === 0 ? (
         <div className="cat-state-box">
           <p className="cat-error-text">{error}</p>

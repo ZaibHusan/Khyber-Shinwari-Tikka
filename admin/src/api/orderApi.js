@@ -4,8 +4,8 @@ export const getAdminOrdersApi = (params = {}) => {
   return api.get('/orders/admin', { params });
 };
 
-export const getDashboardStatsApi = () => {
-  return api.get('/orders/admin/dashboard-stats');
+export const getDashboardStatsApi = (period = 'today') => {
+  return api.get('/orders/admin/dashboard-stats', { params: { period } });
 };
 
 export const createLocalOrderApi = (payload) => {

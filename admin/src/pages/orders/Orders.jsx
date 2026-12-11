@@ -17,11 +17,11 @@ import {
   ArrowRight,
   Clock,
   ShoppingBag,
-  Loader2,
   AlertCircle,
   Lock,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
+import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
 import Toast from '../../components/Toast/Toast';
 import OrderPaymentQrCard from '../../components/OrderPaymentQrCard/OrderPaymentQrCard';
@@ -42,9 +42,8 @@ import {
 } from '../../utils/orderHelpers';
 import './Orders.css';
 
-// Unified 6-Tab Workflow: All -> Pending -> Processing (Confirmed + Preparing) -> On the Way -> Delivered -> Cancelled
+// Unified 5-Tab Workflow: Pending -> Processing (Confirmed + Preparing) -> On the Way -> Delivered -> Cancelled
 const STATUS_TABS = [
-  { key: 'all', label: 'All Orders' },
   { key: 'pending', label: 'Pending' },
   { key: 'processing', label: 'Processing' },
   { key: 'out_for_delivery', label: 'On the Way' },
@@ -204,10 +203,7 @@ export default function Orders() {
 
       {/* Orders List */}
       {loading && orders.length === 0 ? (
-        <div className="ord-state-box">
-          <Loader2 size={28} className="ord-spin" />
-          <h3>Loading orders...</h3>
-        </div>
+        <PageSkeleton variant="orders" count={6} />
       ) : error ? (
         <div className="ord-state-box">
           <AlertCircle size={28} color="#C83D2D" />

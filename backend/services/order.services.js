@@ -5,6 +5,7 @@ import Deal from '../models/Deal.model.js';
 import Drink from '../models/Drink.model.js';
 import { getOrCreateSettings, isStoreCurrentlyOpen } from './settings.services.js';
 import { uploadToCloudinary } from '../utils/cloudinary.util.js';
+import { emitNewWebOrder, emitOrderUpdated } from '../config/socket.js';
 
 const PAYMENT_PROOF_FOLDER = 'khyber-shinwari/payment-proofs';
 
@@ -55,11 +56,33 @@ const getPktBoundaries = () => {
 };
 
 // Shared Helper: Server-side DB verification & price computation for items
-const resolveVerifiedItems = async (cartItems) => {
+const resolveVerifiedItems = async (cartItems, { allowCustom = false } = {}) => {
   const verifiedItems = [];
   let subtotal = 0;
 
   for (const cartItem of cartItems) {
+    if (cartItem.itemType === 'custom') {
+      if (!allowCustom) {
+        throw createError('Custom items are only allowed for counter orders.', 400);
+      }
+      const unitPrice = Math.max(0, Number(cartItem.unitPrice || 0));
+      const lineTotal = unitPrice * cartItem.qty;
+      subtotal += lineTotal;
+
+      verifiedItems.push({
+        itemType: 'custom',
+        itemId: null,
+        name: String(cartItem.name || 'Custom Item').trim(),
+        variantName: cartItem.variantName?.trim() || 'Counter Item',
+        spiceLevel: '',
+        extras: [],
+        qty: cartItem.qty,
+        unitPrice,
+        lineTotal,
+      });
+      continue;
+    }
+
     if (cartItem.itemType === 'product') {
       const product = await Product.findById(cartItem.itemId).lean();
       if (!product || !product.isAvailable) {
@@ -317,6 +340,7 @@ export const placeOrderService = async (data, file) => {
     statusHistory: [{ status: 'pending', at: new Date() }],
   });
 
+  emitNewWebOrder(order.toObject ? order.toObject() : order);
   return order;
 };
 
@@ -463,12 +487,19 @@ export const updateCustomerProfileService = async (phone, data) => {
 // ============================================================================
 export const getAdminOrdersService = async (filters = {}) => {
   const query = {};
+  const excludeOpenLocal =
+    filters.excludeOpenLocal === 'true' || filters.excludeOpenLocal === '1';
 
   if (filters.status && filters.status !== 'all') {
     query.status = filters.status;
   }
   if (filters.orderType && filters.orderType !== 'all') {
     query.orderType = filters.orderType;
+  }
+  if (excludeOpenLocal) {
+    query.$nor = [
+      { orderChannel: 'local', status: { $nin: ['delivered', 'cancelled'] } },
+    ];
   }
   if (filters.search) {
     const regex = { $regex: filters.search.trim(), $options: 'i' };
@@ -479,11 +510,21 @@ export const getAdminOrdersService = async (filters = {}) => {
     ];
   }
 
+  const countPipeline = [];
+  if (excludeOpenLocal) {
+    countPipeline.push({
+      $match: {
+        $nor: [
+          { orderChannel: 'local', status: { $nin: ['delivered', 'cancelled'] } },
+        ],
+      },
+    });
+  }
+  countPipeline.push({ $group: { _id: '$status', count: { $sum: 1 } } });
+
   const [orders, counts] = await Promise.all([
     Order.find(query).sort({ createdAt: -1 }).limit(200).lean(),
-    Order.aggregate([
-      { $group: { _id: '$status', count: { $sum: 1 } } },
-    ]),
+    Order.aggregate(countPipeline),
   ]);
 
   const statusCounts = counts.reduce((acc, row) => {
@@ -570,6 +611,7 @@ export const updateOrderStatusService = async (
   }
 
   await order.save();
+  emitOrderUpdated(order.toObject ? order.toObject() : order);
   return order;
 };
 
@@ -594,6 +636,7 @@ export const verifyOrderPaymentService = async (orderId, data) => {
     };
   }
   await order.save();
+  emitOrderUpdated(order.toObject ? order.toObject() : order);
   return order;
 };
 
@@ -712,7 +755,26 @@ export const createLocalOrderService = async (data) => {
     throw createError('Please select or enter a table name for Dine-In.', 400);
   }
 
-  const { verifiedItems, subtotal } = await resolveVerifiedItems(data.items);
+  // Prevent duplicate open orders on a busy table
+  if (data.orderType === 'dine_in') {
+    const escapedTable = tableNumber.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const busyOrder = await Order.findOne({
+      orderChannel: 'local',
+      orderType: 'dine_in',
+      status: { $nin: ['delivered', 'cancelled'] },
+      tableNumber: { $regex: new RegExp(`^${escapedTable}$`, 'i') },
+    })
+      .select('orderCode')
+      .lean();
+    if (busyOrder) {
+      throw createError(
+        `${tableNumber} is already busy (#${busyOrder.orderCode}). Add items to it or collect payment first.`,
+        409
+      );
+    }
+  }
+
+  const { verifiedItems, subtotal } = await resolveVerifiedItems(data.items, { allowCustom: true });
   const discount = Math.min(Number(data.discount || 0), subtotal);
   const totalAmount = Math.max(0, subtotal - discount);
 
@@ -762,6 +824,8 @@ export const createLocalOrderService = async (data) => {
     totalAmount,
     paymentMethod: data.paymentMethod || 'cod',
     paymentStatus: finalPaymentStatus,
+    billQrType: data.billQrType !== undefined ? data.billQrType : 'easypaisa',
+    billQrAccountId: data.billQrAccountId || '',
     paymentProof: {
       url: '',
       publicId: '',
@@ -771,6 +835,7 @@ export const createLocalOrderService = async (data) => {
     statusHistory: [{ status: initialStatus, at: new Date() }],
   });
 
+  emitNewWebOrder(order.toObject ? order.toObject() : order);
   return order;
 };
 
@@ -784,14 +849,14 @@ export const appendOrderItemsService = async (orderId, { items, notes }) => {
     throw createError(`Cannot add items to a ${order.status} order.`, 400);
   }
 
-  const { verifiedItems } = await resolveVerifiedItems(items);
+  const { verifiedItems } = await resolveVerifiedItems(items, { allowCustom: true });
 
   const itemSignature = (item) => {
     const ext = (item.extras || [])
       .map((ex) => ex.name)
       .sort()
       .join('|');
-    return `${item.itemType}::${item.itemId}::${item.variantName || ''}::${item.spiceLevel || ''}::${ext}`;
+    return `${item.itemType}::${item.itemId || item.name}::${item.unitPrice}::${item.variantName || ''}::${item.spiceLevel || ''}::${ext}`;
   };
 
   for (const newItem of verifiedItems) {
@@ -901,7 +966,18 @@ const formatBucket = (arr) => {
   return row;
 };
 
-export const getAdminDashboardStatsService = async () => {
+const VALID_PERIODS = [
+  'today',
+  'yesterday',
+  'last7Days',
+  'month',
+  'lastMonth',
+  'year',
+  'allTime',
+];
+
+export const getAdminDashboardStatsService = async (requestedPeriod = 'today') => {
+  const period = VALID_PERIODS.includes(requestedPeriod) ? requestedPeriod : 'today';
   const {
     startOfToday,
     startOfYesterday,
@@ -914,30 +990,32 @@ export const getAdminDashboardStatsService = async () => {
     $or: [{ $eq: ['$orderChannel', 'local'] }, { $eq: ['$orderType', 'dine_in'] }],
   };
 
+  const periodMatchMap = {
+    today: { createdAt: { $gte: startOfToday } },
+    yesterday: { createdAt: { $gte: startOfYesterday, $lt: startOfToday } },
+    last7Days: { createdAt: { $gte: startOfLast7Days } },
+    month: { createdAt: { $gte: startOfMonth } },
+    lastMonth: { createdAt: { $gte: startOfLastMonth, $lt: startOfMonth } },
+    year: { createdAt: { $gte: startOfYear } },
+    allTime: null,
+  };
+  const selectedMatch = periodMatchMap[period];
+
   const [
     salesFacet,
     liveAgg,
     openLocalOrders,
     recentLocalOrders,
-    recentWebOrders,
+    recentOrders,
   ] = await Promise.all([
     Order.aggregate([
-      { $match: { status: { $ne: 'cancelled' } } },
+      // Only count actually PAID, non-cancelled orders in revenue & payment totals
+      { $match: { status: { $ne: 'cancelled' }, paymentStatus: 'paid' } },
       {
         $facet: {
-          today: buildPeriodGroupPipeline({ createdAt: { $gte: startOfToday } }),
-          yesterday: buildPeriodGroupPipeline({
-            createdAt: { $gte: startOfYesterday, $lt: startOfToday },
-          }),
-          last7Days: buildPeriodGroupPipeline({ createdAt: { $gte: startOfLast7Days } }),
-          month: buildPeriodGroupPipeline({ createdAt: { $gte: startOfMonth } }),
-          lastMonth: buildPeriodGroupPipeline({
-            createdAt: { $gte: startOfLastMonth, $lt: startOfMonth },
-          }),
-          year: buildPeriodGroupPipeline({ createdAt: { $gte: startOfYear } }),
-          allTime: buildPeriodGroupPipeline(null),
+          selected: buildPeriodGroupPipeline(selectedMatch),
           topDishes: [
-            { $match: { createdAt: { $gte: startOfMonth } } },
+            ...(selectedMatch ? [{ $match: selectedMatch }] : []),
             { $unwind: '$items' },
             {
               $group: {
@@ -949,7 +1027,7 @@ export const getAdminDashboardStatsService = async () => {
               },
             },
             { $sort: { qtySold: -1, revenue: -1 } },
-            { $limit: 6 },
+            { $limit: 5 },
           ],
         },
       },
@@ -1004,21 +1082,6 @@ export const getAdminDashboardStatsService = async () => {
               ],
             },
           },
-          webCompletedTodayCount: {
-            $sum: {
-              $cond: [
-                {
-                  $and: [
-                    { $not: ['$isLocal'] },
-                    { $eq: ['$status', 'delivered'] },
-                    { $gte: ['$createdAt', startOfToday] },
-                  ],
-                },
-                1,
-                0,
-              ],
-            },
-          },
           pendingVerifyCount: {
             $sum: {
               $cond: [
@@ -1049,21 +1112,6 @@ export const getAdminDashboardStatsService = async () => {
               ],
             },
           },
-          localCompletedTodayCount: {
-            $sum: {
-              $cond: [
-                {
-                  $and: [
-                    '$isLocal',
-                    { $eq: ['$status', 'delivered'] },
-                    { $gte: ['$createdAt', startOfToday] },
-                  ],
-                },
-                1,
-                0,
-              ],
-            },
-          },
         },
       },
     ]),
@@ -1080,35 +1128,28 @@ export const getAdminDashboardStatsService = async () => {
       .sort({ createdAt: -1 })
       .limit(100)
       .lean(),
-    Order.find({
-      orderChannel: { $ne: 'local' },
-      orderType: { $ne: 'dine_in' },
-    })
+    Order.find(selectedMatch || {})
       .sort({ createdAt: -1 })
-      .limit(15)
+      .limit(5)
+      .select('orderCode orderChannel orderType tableNumber customer.name totalAmount status paymentMethod paymentStatus createdAt')
       .lean(),
   ]);
 
   const facet = salesFacet[0] || {};
+  const selectedStats = formatBucket(facet.selected);
 
   return {
+    period,
+    activeStats: selectedStats,
     periods: {
-      today: formatBucket(facet.today),
-      yesterday: formatBucket(facet.yesterday),
-      last7Days: formatBucket(facet.last7Days),
-      month: formatBucket(facet.month),
-      lastMonth: formatBucket(facet.lastMonth),
-      year: formatBucket(facet.year),
-      allTime: formatBucket(facet.allTime),
+      [period]: selectedStats,
     },
     live: liveAgg[0] || {
       webPendingCount: 0,
       webProcessingCount: 0,
       webOutForDeliveryCount: 0,
-      webCompletedTodayCount: 0,
       pendingVerifyCount: 0,
       localOpenCount: 0,
-      localCompletedTodayCount: 0,
     },
     topDishes: (facet.topDishes || []).map((d) => ({
       name: d._id,
@@ -1117,8 +1158,8 @@ export const getAdminDashboardStatsService = async () => {
       variant: d.lastVariant || '',
       itemType: d.itemType || 'product',
     })),
+    recentOrders,
     openLocalOrders,
     recentLocalOrders,
-    recentWebOrders,
   };
 };

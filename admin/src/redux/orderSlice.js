@@ -32,8 +32,9 @@ const orderSlice = createSlice({
     addOrderToStore: (state, action) => {
       const created = action.payload;
       if (!created?._id) return;
+      const alreadyExists = state.items.some((o) => o._id === created._id);
       state.items = [created, ...state.items.filter((o) => o._id !== created._id)];
-      if (created.status) {
+      if (!alreadyExists && created.status) {
         state.statusCounts[created.status] = (state.statusCounts[created.status] || 0) + 1;
       }
     },

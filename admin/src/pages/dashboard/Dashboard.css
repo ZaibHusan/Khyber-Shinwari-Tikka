@@ -1960,3 +1960,590 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ============================================================================
+   COMPACT FIXED POS & BOXED LOCAL ORDERS
+   ============================================================================ */
+.dash-mode-bar {
+  position: relative;
+  justify-content: center;
+}
+
+.dash-mode-right-mini {
+  position: absolute;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .dash-mode-bar {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dash-mode-right-mini {
+    position: static;
+  }
+}
+
+/* Clear 2-line product names inside POS cards */
+.dash-pos-items-grid {
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+}
+
+.dash-pos-item-meta strong {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.25;
+}
+
+/* Spacious POS workspace on Desktop (never clips Place Order / Save & Print KOT) */
+@media (min-width: 961px) {
+  .dash-container {
+    padding-top: 12px;
+    padding-bottom: 24px;
+    gap: 12px;
+  }
+  .dash-pos-grid {
+    align-items: start;
+  }
+  .dash-pos-items-grid {
+    max-height: none;
+    overflow-y: visible;
+  }
+  .dash-pos-ticket {
+    position: sticky;
+    top: 14px;
+    overflow: visible;
+  }
+}
+
+/* Equal height & clean alignment for Free and Busy table cards */
+.dash-table-tile {
+  min-height: 162px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.dash-table-free-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #F0FDF4;
+  border: 1px solid #DCFCE7;
+  color: #166534;
+}
+
+.dash-table-free-note strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.dash-table-free-note small {
+  font-size: 11.5px;
+  color: #15803D;
+}
+
+/* Boxed Local Orders Grid (instead of table rows) */
+/* Modal viewport safety (prevents Table QR modal clipping) */
+.dash-modal-card {
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-modal-body {
+  overflow-y: auto;
+}
+
+.dash-local-orders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .dash-local-orders-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dash-local-order-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid #EAE2D7;
+  background: #FFFFFF;
+}
+
+.dash-local-order-card.is-active-order {
+  border-color: #FCD34D;
+  background: #FFFDF8;
+}
+
+.dash-local-order-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dash-local-order-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.dash-local-order-table {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.dash-local-pay-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+
+.dash-local-pay-pill.is-unpaid {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.dash-local-pay-pill.is-paid {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.dash-local-order-code strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 900;
+  color: #252321;
+}
+
+.dash-local-order-code small {
+  font-size: 12px;
+  color: #77716A;
+}
+
+.dash-local-order-price {
+  text-align: right;
+}
+
+.dash-local-order-price strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 900;
+  color: #C83D2D;
+  white-space: nowrap;
+}
+
+.dash-local-order-price small {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #15803D;
+}
+
+.dash-local-order-meta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #FAF7F2;
+  border: 1px solid #EAE2D7;
+  font-size: 12.5px;
+  color: #4A443F;
+}
+
+.dash-local-order-items {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px dashed #E4DCD2;
+  border-bottom: 1px dashed #E4DCD2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.dash-local-order-items li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.dash-local-item-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #252321;
+}
+
+.dash-local-item-name small {
+  color: #6B6259;
+  font-weight: 600;
+}
+
+.dash-local-qty-badge {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #F4EFE8;
+  color: #252321;
+  flex-shrink: 0;
+}
+
+.dash-local-item-price {
+  font-size: 13px;
+  font-weight: 800;
+  color: #4A443F;
+  white-space: nowrap;
+}
+
+.dash-local-order-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash-local-order-btns-top {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dash-local-order-btns-top:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+
+.dash-local-order-btns-top .dash-tile-btn {
+  padding: 6px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dash-local-order-btns-bottom {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.dash-pay-wide-btn {
+  flex: 1;
+  justify-content: center;
+  min-height: 42px;
+  font-size: 13.5px;
+}
+
+.dash-local-order-actions .dash-tile-btn {
+  justify-content: center;
+  min-height: 40px;
+}
+
+
+/* ============================================================================
+   COMPACT DATA-FIRST OVERVIEW DASHBOARD + SKELETON LOADER
+   ============================================================================ */
+.dash-overview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dash-period-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dash-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1.5px solid #EAE2D7;
+}
+
+.dash-kpi-card.is-primary {
+  border-color: #C83D2D;
+  background: linear-gradient(180deg, #FFF9F8 0%, #FFFFFF 100%);
+}
+
+.dash-kpi-card.is-alert {
+  border-color: #F59E0B;
+  background: #FFFDF5;
+}
+
+.dash-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: #6B6259;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dash-kpi-card.is-primary .dash-kpi-top {
+  color: #C83D2D;
+}
+
+.dash-kpi-card strong {
+  font-size: 22px;
+  font-weight: 900;
+  color: #252321;
+  line-height: 1.15;
+}
+
+.dash-kpi-card small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #77716A;
+}
+
+.dash-pay-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dash-pay-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #EAE2D7;
+}
+
+.dash-pay-box span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5C554E;
+}
+
+.dash-pay-box strong {
+  font-size: 14px;
+  font-weight: 900;
+  color: #252321;
+  white-space: nowrap;
+}
+
+.dash-data-cols {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 12px;
+}
+
+.dash-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid #EAE2D7;
+}
+
+.dash-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dash-panel-head h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #252321;
+}
+
+.dash-panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #C83D2D;
+  text-decoration: none;
+}
+
+.dash-panel-icon {
+  color: #C83D2D;
+}
+
+.dash-panel-empty {
+  margin: 10px 0;
+  font-size: 12.5px;
+  color: #77716A;
+}
+
+.dash-compact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash-compact-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #FAF7F2;
+}
+
+.dash-compact-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-compact-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dash-compact-title strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: #252321;
+}
+
+.dash-compact-left small {
+  font-size: 11.5px;
+  color: #77716A;
+}
+
+.dash-compact-amt {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #C83D2D;
+  white-space: nowrap;
+}
+
+.dash-ch-tag,
+.dash-st-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.dash-ch-tag.web {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.dash-ch-tag.local {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.dash-st-tag {
+  background: #EDE9FE;
+  color: #5B21B6;
+}
+
+.dash-rank-num {
+  font-size: 11px;
+  font-weight: 900;
+  color: #C83D2D;
+}
+
+/* Skeleton Loader */
+.dash-skel-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dash-skel-card {
+  pointer-events: none;
+}
+
+.dash-skel-line {
+  height: 12px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #F3EEE7 25%, #E7DFD4 50%, #F3EEE7 75%);
+  background-size: 200% 100%;
+  animation: dashShimmer 1.2s infinite linear;
+}
+
+.dash-skel-line.w-40 { width: 40%; }
+.dash-skel-line.w-45 { width: 45%; }
+.dash-skel-line.w-55 { width: 55%; }
+.dash-skel-line.w-60 { width: 60%; }
+.dash-skel-line.w-65 { width: 65%; }
+.dash-skel-line.w-full { width: 100%; }
+.dash-skel-line.h-lg { height: 26px; }
+.dash-skel-line.h-md { height: 18px; }
+.dash-skel-line.h-row { height: 38px; }
+
+@keyframes dashShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (max-width: 1024px) {
+  .dash-kpi-grid,
+  .dash-pay-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-data-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .dash-kpi-grid,
+  .dash-pay-grid {
+    grid-template-columns: 1fr;
+  }
+}

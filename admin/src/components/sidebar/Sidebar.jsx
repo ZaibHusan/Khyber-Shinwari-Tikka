@@ -12,14 +12,19 @@ import {
   MoreHorizontal,
   X,
   ArrowUpRight,
+  Store,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import "./Sidebar.css";
 import { useAuth } from "../../hooks/useAuth";
+import { getAdminSettingsApi } from "../../api/settingsApi";
+import { setSettings } from "../../redux/settingsSlice";
+import { disconnectAdminSocket } from "../../utils/socket";
 
 const FRONTEND_URL = import.meta.env.VITE_FRONTEND_URL || "http://localhost:5173";
 
-export const navItems = [
+const navItems = [
   { label: "Dashboard", path: "/home", icon: LayoutDashboard },
   { label: "Orders", path: "/orders", icon: ShoppingBag },
   { label: "Customers", path: "/customers", icon: Users },
@@ -31,12 +36,33 @@ export const navItems = [
 ];
 
 export default function Sidebar() {
+  const dispatch = useDispatch();
   const { logout } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const navigate = useNavigate();
+  const settings = useSelector((state) => state.settings.data);
+  const settingsFetched = useSelector((state) => state.settings.hasFetched);
+  const orderItems = useSelector((state) => state.order.items || []);
+  const pendingOrdersCount = orderItems.filter(
+    (o) => o.orderChannel !== "local" && o.status === "pending"
+  ).length;
+
+  useEffect(() => {
+    if (!settingsFetched) {
+      getAdminSettingsApi()
+        .then((res) => {
+          if (res.data?.data) dispatch(setSettings(res.data.data));
+        })
+        .catch(() => {});
+    }
+  }, [dispatch, settingsFetched]);
+
+  const isStoreOpen = settings?.isStoreOpen !== false;
+  const storePhone = settings?.phone || settings?.whatsapp || "";
 
   const handleLogout = async () => {
     setMoreOpen(false);
+    disconnectAdminSocket();
     const response = await logout();
     if (response?.success) {
       navigate("/login", { replace: true });
@@ -47,6 +73,7 @@ export default function Sidebar() {
 
   const renderLink = (item, mobile = false) => {
     const Icon = item.icon;
+    const showOrderBadge = item.path === "/orders" && pendingOrdersCount > 0;
     return (
       <NavLink
         key={item.path}
@@ -59,8 +86,16 @@ export default function Sidebar() {
           }`
         }
       >
-        <Icon size={20} strokeWidth={1.8} />
+        <Icon size={17} strokeWidth={1.85} />
         <span>{item.label}</span>
+        {showOrderBadge && (
+          <span
+            className={mobile ? "mobile-order-badge" : "sidebar-order-badge"}
+            aria-label={`${pendingOrdersCount} pending orders`}
+          >
+            {pendingOrdersCount > 99 ? "99+" : pendingOrdersCount}
+          </span>
+        )}
       </NavLink>
     );
   };
@@ -97,10 +132,10 @@ export default function Sidebar() {
             className="sidebar-website"
           >
             <span>
-              <ArrowUpRight size={16} />
+              <ArrowUpRight size={15} />
               Customer Site
             </span>
-            <ArrowUpRight size={14} />
+            <ArrowUpRight size={13} />
           </a>
 
           <button
@@ -108,18 +143,28 @@ export default function Sidebar() {
             className="sidebar-logout"
             onClick={handleLogout}
           >
-            <LogOut size={18} />
+            <LogOut size={15} />
             <span>Log out</span>
           </button>
 
-          <div className="sidebar-profile">
-            <div className="profile-avatar">Z</div>
-            <div className="profile-info">
-              <strong>Zaib</strong>
-              <small>Restaurant Admin</small>
+          <NavLink to="/settings" className="sidebar-restaurant-card" title="Manage Restaurant Settings">
+            <div className="restaurant-card-top">
+              <div className="restaurant-card-icon">
+                <Store size={15} />
+              </div>
+              <div className="restaurant-card-title">
+                <strong>Khyber Shinwari</strong>
+                <small>
+                  {isStoreOpen ? "Open" : "Closed"}
+                  {storePhone ? ` · ${storePhone}` : " · Peshawar"}
+                </small>
+              </div>
+              <span
+                className={`restaurant-status-dot ${isStoreOpen ? "open" : "closed"}`}
+                title={isStoreOpen ? "Store Open" : "Store Closed"}
+              />
             </div>
-            <span className="profile-status" />
-          </div>
+          </NavLink>
         </div>
       </aside>
 

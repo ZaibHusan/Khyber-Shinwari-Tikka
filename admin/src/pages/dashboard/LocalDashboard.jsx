@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+﻿import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   Plus,
@@ -14,28 +13,18 @@ import {
   UtensilsCrossed,
   ShoppingBag,
   X,
-  TrendingUp,
-  Calendar,
-  Wallet,
   Copy,
   Sparkles,
   ExternalLink,
-  Smartphone,
   ListOrdered,
   LayoutGrid,
   Ban,
-  Download,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
-import {
-  formatOrderTime,
-  ORDER_TYPE_LABELS,
-  PAYMENT_METHOD_LABELS,
-  STATUS_LABELS,
-} from '../../utils/orderHelpers';
-import {
-  buildDynamicPaymentQr,
-  createPaymentPosterDataUrl,
-} from '../../utils/paymentQr';
+import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
+import { formatOrderTime } from '../../utils/orderHelpers';
+import { playSoundEvent } from '../../utils/soundSystem';
 
 const ACCOUNT_TITLES = {
   easypaisa: 'Easypaisa',
@@ -45,287 +34,10 @@ const ACCOUNT_TITLES = {
 
 const ORDERS_PER_PAGE = 25;
 
-// Shared counter payment box for EasyPaisa / JazzCash / Bank + optional QR / TID
-function CounterPayAccountBox({
-  paymentMethod,
-  paymentAccounts,
-  amount,
-  orderCode = '',
-  transactionId,
-  onChangeTid,
-  onCopy,
-  onShowPayQr,
-}) {
-  if (paymentMethod === 'cod') {
-    const firstQrAcc = paymentAccounts.find((a) => a.qrPayload) || paymentAccounts[0];
-    return (
-      <div className="dash-cash-info-box">
-        <span>
-          <strong>Cash Mode:</strong> Save KOT to serve first &amp; collect Cash after eating, or click{' '}
-          <b>Paid &amp; Print Bill</b> once cash is received.
-        </span>
-        {firstQrAcc && (
-          <button
-            type="button"
-            className="dash-copy-mini"
-            onClick={() => onShowPayQr({ account: firstQrAcc, amount, orderCode })}
-          >
-            <QrCode size={13} /> QR Option
-          </button>
-        )}
-      </div>
-    );
-  }
-  const matching = paymentAccounts.filter((a) => a.type === paymentMethod);
-
-  return (
-    <div className="dash-pay-info-box">
-      <div className="dash-pay-info-head">
-        <strong>
-          <Smartphone size={14} /> Receive {ACCOUNT_TITLES[paymentMethod] || paymentMethod} Payment
-        </strong>
-        {matching.length > 0 && (
-          <button
-            type="button"
-            className="dash-pay-qr-btn"
-            onClick={() => onShowPayQr({ account: matching[0], amount, orderCode })}
-          >
-            <QrCode size={13} /> Show to Customer
-          </button>
-        )}
-      </div>
-
-      {matching.length === 0 ? (
-        <p className="dash-pay-missing">
-          No {ACCOUNT_TITLES[paymentMethod]} account added yet.{' '}
-          <Link to="/settings">Add in Settings →</Link>
-        </p>
-      ) : (
-        <div className="dash-pay-acc-list">
-          {matching.map((acc) => (
-            <div key={acc._id || acc.accountNumber} className="dash-pay-acc-row">
-              <div>
-                <strong>
-                  {acc.bankName || ACCOUNT_TITLES[acc.type]}
-                  {acc.qrPayload && <em className="dash-qr-ready-tag"> · Dynamic QR</em>}
-                </strong>
-                <span>{acc.accountNumber}</span>
-                <small>Title: {acc.accountTitle}</small>
-              </div>
-              <div className="dash-pay-row-btns">
-                <button
-                  type="button"
-                  className="dash-copy-mini"
-                  onClick={() => onShowPayQr({ account: acc, amount, orderCode })}
-                  title="Show payment QR"
-                >
-                  <QrCode size={13} /> QR
-                </button>
-                <button
-                  type="button"
-                  className="dash-copy-mini"
-                  onClick={() => onCopy(acc.accountNumber)}
-                  title="Copy account number"
-                >
-                  <Copy size={13} /> Copy
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <input
-        type="text"
-        className="dash-input"
-        value={transactionId}
-        onChange={(e) => onChangeTid(e.target.value)}
-        placeholder="Transaction ID / Last digits (optional after SMS check)"
-      />
-    </div>
-  );
-}
-
-function PayAccountQrModal({ payload, onClose, onCopy }) {
-  const [qrUrl, setQrUrl] = useState('');
-  const [customAmount, setCustomAmount] = useState(() =>
-    payload?.amount ? String(Math.round(Number(payload.amount))) : ''
-  );
-  const [customNote, setCustomNote] = useState(() => payload?.account?.qrNote || '');
-
-  const account = payload?.account;
-  const accountQrPayload = account?.qrPayload || '';
-  const orderCode = payload?.orderCode || '';
-  const numericAmount = Number(customAmount || 0);
-
-  const dynamicInfo = useMemo(() => {
-    if (!accountQrPayload) return null;
-    return buildDynamicPaymentQr(accountQrPayload, {
-      amount: numericAmount,
-      billNumber: orderCode,
-    });
-  }, [accountQrPayload, numericAmount, orderCode]);
-
-  const encodedText = useMemo(() => {
-    if (dynamicInfo?.payload) return dynamicInfo.payload;
-    if (!account?.accountNumber) return '';
-    return `${account.bankName || ACCOUNT_TITLES[account.type] || account.type}: ${account.accountNumber} (${account.accountTitle}) - Rs. ${numericAmount.toLocaleString()}`;
-  }, [dynamicInfo, account, numericAmount]);
-
-  useEffect(() => {
-    if (!encodedText) return undefined;
-    let active = true;
-    QRCode.toDataURL(encodedText, {
-      margin: 2,
-      width: 224,
-      color: { dark: '#141414', light: '#FFFFFF' },
-    })
-      .then((u) => {
-        if (active) setQrUrl(u);
-      })
-      .catch(() => {
-        if (active) setQrUrl('');
-      });
-    return () => {
-      active = false;
-    };
-  }, [encodedText]);
-
-  const visibleQrUrl = encodedText ? qrUrl : '';
-
-  if (!account) return null;
-
-  const handleDownloadPoster = async () => {
-    if (!encodedText) return;
-    const pngUrl = await createPaymentPosterDataUrl({
-      qrPayloadText: encodedText,
-      bankLabel: account.bankName || ACCOUNT_TITLES[account.type],
-      accountTitle: account.accountTitle,
-      accountNumber: account.accountNumber,
-      amount: numericAmount,
-      note: customNote.trim(),
-      compatHint: dynamicInfo?.compatHint || 'Scan QR or transfer via account details',
-    });
-    const link = document.createElement('a');
-    link.href = pngUrl;
-    link.download = `KST-Pay-${payload?.orderCode || `Rs${numericAmount || 'QR'}`}.png`;
-    link.click();
-  };
-
-  return (
-    <div className="dash-modal-backdrop" onClick={onClose}>
-      <div
-        className="dash-modal-card dash-qr-modal"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Customer payment details"
-      >
-        <div className="dash-modal-head">
-          <div>
-            <h3>{account.bankName || ACCOUNT_TITLES[account.type]}</h3>
-            <small>
-              {dynamicInfo
-                ? dynamicInfo.compatHint
-                : 'Show this screen to customer at counter to transfer'}
-            </small>
-          </div>
-          <button type="button" className="dash-modal-close" onClick={onClose}>
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="dash-qr-preview-body">
-          <div className="dash-pay-show-amount">
-            Amount to Pay:{' '}
-            <strong>
-              {numericAmount > 0 ? `Rs. ${numericAmount.toLocaleString()}` : 'Open Amount'}
-            </strong>
-          </div>
-
-          <div
-            className={`dash-qr-mode-pill ${dynamicInfo ? 'is-dynamic' : 'is-fallback'}`}
-          >
-            {dynamicInfo ? (
-              <>
-                <CheckCircle2 size={13} />{' '}
-                {numericAmount > 0
-                  ? `Rs. ${numericAmount.toLocaleString()} auto-fills inside scanner`
-                  : 'Dynamic QR ready — enter an amount below'}
-              </>
-            ) : (
-              <>
-                Account Details QR only — <Link to="/settings">add base QR in Settings →</Link>
-              </>
-            )}
-          </div>
-
-          {visibleQrUrl && (
-            <div className="dash-qr-frame">
-              <img src={visibleQrUrl} alt="Payment account details QR" />
-            </div>
-          )}
-
-          <div className="dash-pay-big-acc">
-            <strong>{account.accountNumber}</strong>
-            <span>Account Title: {account.accountTitle}</span>
-            {payload?.orderCode && (
-              <small className="dash-pay-order-ref">Order Ref: #{payload.orderCode}</small>
-            )}
-          </div>
-
-          {customNote.trim() && (
-            <div className="dash-pay-note-callout">{customNote.trim()}</div>
-          )}
-
-          <div className="dash-pay-custom-fields">
-            <input
-              type="number"
-              min="0"
-              className="dash-input"
-              value={customAmount}
-              onChange={(e) => setCustomAmount(e.target.value)}
-              placeholder="Custom Rs. amount"
-            />
-            <input
-              type="text"
-              maxLength={140}
-              className="dash-input"
-              value={customNote}
-              onChange={(e) => setCustomNote(e.target.value)}
-              placeholder="Note / personal info shown below QR"
-            />
-          </div>
-        </div>
-
-        <div className="dash-modal-foot">
-          <button
-            type="button"
-            className="dash-btn-soft"
-            onClick={() => onCopy(account.accountNumber)}
-          >
-            <Copy size={14} /> Copy #
-          </button>
-          <button type="button" className="dash-btn-soft" onClick={handleDownloadPoster}>
-            <Download size={14} /> Save PNG
-          </button>
-          <button type="button" className="dash-modal-confirm" onClick={onClose}>
-            Done
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function OptionPickerModal({ item, onClose, onConfirm }) {
   const [selectedVariantId, setSelectedVariantId] = useState(
     () => item?.variants?.[0]?._id || ''
   );
-  const [selectedSpice, setSelectedSpice] = useState(
-    () => item?.spiceOptions?.[0] || ''
-  );
-  const [selectedExtras, setSelectedExtras] = useState([]);
   const [qty, setQty] = useState(1);
 
   if (!item) return null;
@@ -333,18 +45,7 @@ function OptionPickerModal({ item, onClose, onConfirm }) {
   const activeVariant =
     item.variants.find((v) => v._id === selectedVariantId) || item.variants[0];
 
-  const extrasTotal = selectedExtras.reduce((sum, name) => {
-    const found = item.extras.find((e) => e.name === name);
-    return sum + Number(found?.price || 0);
-  }, 0);
-
-  const unitPrice = Number(activeVariant?.price || 0) + extrasTotal;
-
-  const toggleExtra = (name) => {
-    setSelectedExtras((prev) =>
-      prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]
-    );
-  };
+  const unitPrice = Number(activeVariant?.price || 0);
 
   return (
     <div className="dash-modal-backdrop" onClick={onClose}>
@@ -353,12 +54,12 @@ function OptionPickerModal({ item, onClose, onConfirm }) {
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={`Select options for ${item.title}`}
+        aria-label={`Select size for ${item.title}`}
       >
         <div className="dash-modal-head">
           <div>
             <h3>{item.title}</h3>
-            <small>Select portion &amp; options</small>
+            <small>Select portion / size</small>
           </div>
           <button type="button" className="dash-modal-close" onClick={onClose}>
             <X size={18} />
@@ -377,7 +78,10 @@ function OptionPickerModal({ item, onClose, onConfirm }) {
                     className={`dash-opt-pill ${
                       activeVariant?._id === v._id ? 'active' : ''
                     }`}
-                    onClick={() => setSelectedVariantId(v._id)}
+                    onClick={() => {
+                      playSoundEvent('localQtyChange');
+                      setSelectedVariantId(v._id);
+                    }}
                   >
                     <span>{v.name}</span>
                     <strong>Rs. {Number(v.price || 0).toLocaleString()}</strong>
@@ -386,55 +90,27 @@ function OptionPickerModal({ item, onClose, onConfirm }) {
               </div>
             </div>
           )}
-
-          {item.spiceOptions.length > 0 && (
-            <div className="dash-opt-group">
-              <label>Spice Level</label>
-              <div className="dash-opt-pills">
-                {item.spiceOptions.map((sp) => (
-                  <button
-                    key={sp}
-                    type="button"
-                    className={`dash-opt-pill ${selectedSpice === sp ? 'active' : ''}`}
-                    onClick={() => setSelectedSpice(sp)}
-                  >
-                    <span>{sp}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {item.extras.length > 0 && (
-            <div className="dash-opt-group">
-              <label>Optional Extras</label>
-              <div className="dash-opt-pills">
-                {item.extras.map((ex) => {
-                  const checked = selectedExtras.includes(ex.name);
-                  return (
-                    <button
-                      key={ex.name}
-                      type="button"
-                      className={`dash-opt-pill ${checked ? 'active' : ''}`}
-                      onClick={() => toggleExtra(ex.name)}
-                    >
-                      <span>+ {ex.name}</span>
-                      <strong>Rs. {Number(ex.price || 0).toLocaleString()}</strong>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="dash-modal-foot">
           <div className="dash-qty-stepper">
-            <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))}>
+            <button
+              type="button"
+              onClick={() => {
+                playSoundEvent('localQtyChange', { isRemove: true });
+                setQty((q) => Math.max(1, q - 1));
+              }}
+            >
               <Minus size={14} />
             </button>
             <span>{qty}</span>
-            <button type="button" onClick={() => setQty((q) => q + 1)}>
+            <button
+              type="button"
+              onClick={() => {
+                playSoundEvent('localQtyChange');
+                setQty((q) => q + 1);
+              }}
+            >
               <Plus size={14} />
             </button>
           </div>
@@ -447,8 +123,8 @@ function OptionPickerModal({ item, onClose, onConfirm }) {
                 itemId: item.id,
                 variantId: item.itemType === 'deal' ? undefined : activeVariant?._id,
                 variantName: activeVariant?.name || '',
-                spiceLevel: selectedSpice || '',
-                extras: selectedExtras,
+                spiceLevel: '',
+                extras: [],
                 title: item.title,
                 unitPrice,
                 qty,
@@ -505,9 +181,9 @@ function TableQrModal({
       >
         <div className="dash-modal-head">
           <div>
-            <h3>{table.name} — Customer Order QR</h3>
+            <h3>{table.name} - Customer Order QR</h3>
             <small>
-              Guest scans this QR on phone → opens your real website menu directly
+              Guest scans this QR on phone -&gt; opens your real website menu directly
             </small>
           </div>
           <button type="button" className="dash-modal-close" onClick={onClose}>
@@ -562,19 +238,15 @@ function TableQrModal({
   );
 }
 
-function SettleOrderModal({
-  order,
-  paymentAccounts,
-  settling,
-  onClose,
-  onConfirm,
-  onCopy,
-  onShowPayQr,
-}) {
-  const [method, setMethod] = useState(() => order?.paymentMethod || 'cod');
-  const [tid, setTid] = useState(() => order?.paymentProof?.transactionId || '');
+function SettleOrderModal({ order, paymentAccounts, settling, onClose, onConfirm }) {
+  const [payMode, setPayMode] = useState('local');
+  const [onlineBank, setOnlineBank] = useState(
+    () => (order?.billQrType && order.billQrType !== '' ? order.billQrType : 'easypaisa')
+  );
 
   if (!order) return null;
+
+  const matchingAccounts = paymentAccounts.filter((a) => a.type === onlineBank);
 
   return (
     <div className="dash-modal-backdrop" onClick={onClose}>
@@ -583,18 +255,18 @@ function SettleOrderModal({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={`Settle order ${order.orderCode}`}
+        aria-label={`Collect payment for ${order.orderCode}`}
       >
         <div className="dash-modal-head">
           <div>
             <h3>
-              Pay &amp; Close #{order.orderCode} (
+              Collect Payment · #{order.orderCode} (
               {order.orderType === 'dine_in' && order.tableNumber
                 ? order.tableNumber
                 : order.customer?.name || 'Walk-In'}
               )
             </h3>
-            <small>Select how customer paid, verify if online, then print receipt</small>
+            <small>Select Local (Cash) or Online bank, then confirm</small>
           </div>
           <button type="button" className="dash-modal-close" onClick={onClose}>
             <X size={18} />
@@ -608,36 +280,58 @@ function SettleOrderModal({
           </div>
 
           <div className="dash-opt-group">
-            <label>Payment Method Received</label>
-            <div className="dash-pay-pills">
-              {[
-                { id: 'cod', label: 'Cash' },
-                { id: 'easypaisa', label: 'Easypaisa' },
-                { id: 'jazzcash', label: 'JazzCash' },
-                { id: 'bank', label: 'Bank' },
-              ].map((pm) => (
-                <button
-                  key={pm.id}
-                  type="button"
-                  className={`dash-pay-pill ${method === pm.id ? 'active' : ''}`}
-                  onClick={() => setMethod(pm.id)}
-                >
-                  {pm.label}
-                </button>
-              ))}
+            <label>Payment Type</label>
+            <div className="dash-ticket-type-row">
+              <button
+                type="button"
+                className={`dash-ticket-type-btn ${payMode === 'local' ? 'active' : ''}`}
+                onClick={() => setPayMode('local')}
+              >
+                <span>Local (Cash)</span>
+              </button>
+              <button
+                type="button"
+                className={`dash-ticket-type-btn ${payMode === 'online' ? 'active' : ''}`}
+                onClick={() => setPayMode('online')}
+              >
+                <span>Online</span>
+              </button>
             </div>
           </div>
 
-          <CounterPayAccountBox
-            paymentMethod={method}
-            paymentAccounts={paymentAccounts}
-            amount={order.totalAmount}
-            orderCode={order.orderCode}
-            transactionId={tid}
-            onChangeTid={setTid}
-            onCopy={onCopy}
-            onShowPayQr={onShowPayQr}
-          />
+          {payMode === 'online' && (
+            <div className="dash-opt-group">
+              <label>Select Bank / Wallet Paid</label>
+              <div className="dash-pay-pills">
+                {[
+                  { id: 'easypaisa', label: 'Easypaisa' },
+                  { id: 'jazzcash', label: 'JazzCash' },
+                  { id: 'bank', label: 'Bank' },
+                ].map((pm) => (
+                  <button
+                    key={pm.id}
+                    type="button"
+                    className={`dash-pay-pill ${onlineBank === pm.id ? 'active' : ''}`}
+                    onClick={() => setOnlineBank(pm.id)}
+                  >
+                    {pm.label}
+                  </button>
+                ))}
+              </div>
+              {matchingAccounts.length > 0 && (
+                <div className="dash-cash-info-box" style={{ marginTop: 8 }}>
+                  <span>
+                    {matchingAccounts.map((acc) => (
+                      <div key={acc._id || acc.accountNumber}>
+                        <strong>{acc.bankName || ACCOUNT_TITLES[acc.type]}:</strong>{' '}
+                        {acc.accountNumber} ({acc.accountTitle})
+                      </div>
+                    ))}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="dash-modal-foot">
@@ -650,30 +344,20 @@ function SettleOrderModal({
             className="dash-modal-confirm"
             onClick={() =>
               onConfirm(order, {
-                paymentMethod: method,
-                transactionId: tid,
-                printAfter: true,
+                paymentMethod: payMode === 'local' ? 'cod' : onlineBank,
+                transactionId: '',
+                printAfter: false,
               })
             }
           >
-            <Receipt size={15} />
-            {settling ? 'Saving...' : 'Confirm Paid & Print Bill'}
+            <CheckCircle2 size={15} />
+            {settling ? 'Saving...' : 'Confirm Payment & Free Table'}
           </button>
         </div>
       </div>
     </div>
   );
 }
-
-const REPORT_PERIODS = [
-  { key: 'today', label: 'Today (Daily)' },
-  { key: 'yesterday', label: 'Yesterday' },
-  { key: 'last7Days', label: 'Last Week (7d)' },
-  { key: 'month', label: 'This Month' },
-  { key: 'lastMonth', label: 'Last Month' },
-  { key: 'year', label: 'This Year' },
-  { key: 'allTime', label: 'All-Time Overall' },
-];
 
 export default function LocalDashboard({ dash }) {
   const {
@@ -692,6 +376,7 @@ export default function LocalDashboard({ dash }) {
     optionTarget,
     setOptionTarget,
     appendTicketEntry,
+    addCustomTicketItem,
     handleCatalogClick,
     orderType,
     setOrderType,
@@ -712,10 +397,8 @@ export default function LocalDashboard({ dash }) {
     setKitchenNote,
     discountInput,
     setDiscountInput,
-    paymentMethod,
-    setPaymentMethod,
-    transactionId,
-    setTransactionId,
+    billQrType,
+    setBillQrType,
     ticketSubtotal,
     numericDiscount,
     ticketTotal,
@@ -742,15 +425,18 @@ export default function LocalDashboard({ dash }) {
   const [newTableName, setNewTableName] = useState('');
   const [newTableSeats, setNewTableSeats] = useState('4');
   const [showAddTable, setShowAddTable] = useState(false);
-  const [payQrModalData, setPayQrModalData] = useState(null);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const [showCustomForm, setShowCustomForm] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customPrice, setCustomPrice] = useState('');
+  const [customQty, setCustomQty] = useState('1');
+  const [cancelConfirmTarget, setCancelConfirmTarget] = useState(null);
 
   // Local Orders scalable filters (for 20-100+ orders/day)
   const [orderListFilter, setOrderListFilter] = useState('open'); // 'open' | 'today' | 'all'
   const [orderSearch, setOrderSearch] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(ORDERS_PER_PAGE);
 
-  const periods = stats?.periods || {};
-  const todayStats = periods.today || {};
   const openLocalOrders = stats?.openLocalOrders || [];
   const recentLocalOrders = useMemo(
     () => stats?.recentLocalOrders || [],
@@ -771,12 +457,12 @@ export default function LocalDashboard({ dash }) {
     return recentLocalOrders.filter((order) => {
       const isClosed = order.status === 'delivered' || order.status === 'cancelled';
       if (orderListFilter === 'open' && isClosed) return false;
-      if (
-        orderListFilter === 'today' &&
-        new Date(order.createdAt).toDateString() !== nowDateStr
-      ) {
-        return false;
+      if (orderListFilter === 'today') {
+        if (!isClosed || new Date(order.createdAt).toDateString() !== nowDateStr) {
+          return false;
+        }
       }
+      if (orderListFilter === 'all' && !isClosed) return false;
 
       if (q) {
         const matchCode = order.orderCode?.toLowerCase().includes(q);
@@ -833,9 +519,24 @@ export default function LocalDashboard({ dash }) {
     }
   };
 
+  const handleAddCustomSubmit = (e) => {
+    e.preventDefault();
+    const ok = addCustomTicketItem({
+      name: customName,
+      price: customPrice,
+      qty: customQty,
+    });
+    if (ok) {
+      setCustomName('');
+      setCustomPrice('');
+      setCustomQty('1');
+      setShowCustomForm(false);
+    }
+  };
+
   return (
     <div className="dash-local-wrap">
-      {/* Clean 4-Tab Navigation inside Local so Screen Never Feels Confusing */}
+      {/* Clean 3-Tab Navigation inside Local: Tables & QR | New Order | Local Orders */}
       <nav className="dash-local-tabs" aria-label="Local counter sections">
         <button
           type="button"
@@ -874,15 +575,6 @@ export default function LocalDashboard({ dash }) {
             <em className="dash-tab-badge is-crimson">{openLocalOrders.length} Open</em>
           )}
         </button>
-
-        <button
-          type="button"
-          className={`dash-local-tab ${localTab === 'sales' ? 'active' : ''}`}
-          onClick={() => setLocalTab('sales')}
-        >
-          <TrendingUp size={15} />
-          <span>Sales &amp; Hisab</span>
-        </button>
       </nav>
 
       {/* ==================== TAB 1: TABLES & QR ==================== */}
@@ -896,10 +588,6 @@ export default function LocalDashboard({ dash }) {
               </p>
             </div>
             <div className="dash-table-head-actions">
-              <div className="dash-table-legend">
-                <span className="dash-leg free">{freeTablesCount} Free</span>
-                <span className="dash-leg busy">{busyTablesCount} Busy</span>
-              </div>
               {tables.length === 0 && (
                 <button
                   type="button"
@@ -907,7 +595,7 @@ export default function LocalDashboard({ dash }) {
                   className="dash-btn-soft"
                   onClick={handleQuickSetupTables}
                 >
-                  <Sparkles size={14} /> Quick Add Tables 1–6
+                  <Sparkles size={14} /> Quick Add Tables 1-6
                 </button>
               )}
               <button
@@ -947,7 +635,7 @@ export default function LocalDashboard({ dash }) {
 
           {tables.length === 0 ? (
             <div className="dash-empty-box">
-              No tables configured yet. Click <strong>Quick Add Tables 1–6</strong> to set up your
+              No tables configured yet. Click <strong>Quick Add Tables 1-6</strong> to set up your
               dining area &amp; printable table QR codes.
             </div>
           ) : (
@@ -984,7 +672,10 @@ export default function LocalDashboard({ dash }) {
                         </strong>
                       </div>
                     ) : (
-                      <div className="dash-table-free-note">Available · Ready for guests</div>
+                      <div className="dash-table-free-note">
+                        <strong>Table is Free</strong>
+                        <small>Ready for guest</small>
+                      </div>
                     )}
 
                     <div className="dash-table-tile-actions">
@@ -995,58 +686,32 @@ export default function LocalDashboard({ dash }) {
                             className="dash-tile-btn"
                             onClick={() => startAddingToOrder(activeOrder)}
                           >
-                            <Plus size={13} /> Add Items
-                          </button>
-                          <button
-                            type="button"
-                            className="dash-tile-btn"
-                            onClick={() => printKitchenSlip(activeOrder)}
-                            title="Print KOT"
-                          >
-                            <ChefHat size={13} />
+                            <Plus size={13} /> Add
                           </button>
                           <button
                             type="button"
                             className="dash-tile-btn"
                             onClick={() => printCustomerBill(activeOrder)}
-                            title="Print Bill with Cash / QR"
+                            title="Print Bill with QR & Bank details"
                           >
                             <Printer size={13} /> Bill
                           </button>
-                          {paymentAccounts.length > 0 && (
-                            <button
-                              type="button"
-                              className="dash-tile-btn"
-                              onClick={() =>
-                                setPayQrModalData({
-                                  account:
-                                    paymentAccounts.find((a) => a.qrPayload) ||
-                                    paymentAccounts[0],
-                                  amount: activeOrder.totalAmount,
-                                  orderCode: activeOrder.orderCode,
-                                })
-                              }
-                              title="Show table payment QR"
-                            >
-                              <QrCode size={13} />
-                            </button>
-                          )}
                           <button
                             type="button"
                             className="dash-tile-btn primary"
                             onClick={() => setSettleTarget(activeOrder)}
                           >
-                            <Receipt size={13} /> Pay &amp; Bill
+                            <Receipt size={13} /> Pay
                           </button>
                         </>
                       ) : (
                         <>
                           <button
                             type="button"
-                            className="dash-tile-btn primary"
+                            className="dash-tile-btn"
                             onClick={() => startNewTableOrder(t.name)}
                           >
-                            <UtensilsCrossed size={13} /> New Order
+                            <Plus size={13} /> New Order
                           </button>
                           <button
                             type="button"
@@ -1086,16 +751,58 @@ export default function LocalDashboard({ dash }) {
                   <p className="dash-card-sub">Tap dishes to add to the bill</p>
                 </div>
 
-                <div className="dash-search-box">
-                  <Search size={15} />
-                  <input
-                    type="text"
-                    value={menuSearch}
-                    onChange={(e) => setMenuSearch(e.target.value)}
-                    placeholder="Search dish, karahi, drink..."
-                  />
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div className="dash-search-box">
+                    <Search size={15} />
+                    <input
+                      type="text"
+                      value={menuSearch}
+                      onChange={(e) => setMenuSearch(e.target.value)}
+                      placeholder="Search dish, karahi, drink..."
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="dash-btn-soft"
+                    onClick={() => setShowCustomForm((v) => !v)}
+                  >
+                    <Plus size={14} /> Custom Item
+                  </button>
                 </div>
               </div>
+
+              {showCustomForm && (
+                <form className="dash-add-table-form" onSubmit={handleAddCustomSubmit} style={{ marginTop: 8 }}>
+                  <input
+                    type="text"
+                    className="dash-input"
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    placeholder="Custom item / extra charge name"
+                    required
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    className="dash-input seats"
+                    value={customPrice}
+                    onChange={(e) => setCustomPrice(e.target.value)}
+                    placeholder="Price Rs."
+                    required
+                  />
+                  <input
+                    type="number"
+                    min="1"
+                    className="dash-input seats"
+                    value={customQty}
+                    onChange={(e) => setCustomQty(e.target.value)}
+                    placeholder="Qty"
+                  />
+                  <button type="submit" className="dash-btn-primary-sm">
+                    Add
+                  </button>
+                </form>
+              )}
 
               <div className="dash-cat-pills">
                 <button
@@ -1219,10 +926,12 @@ export default function LocalDashboard({ dash }) {
                             <button
                               key={t._id || t.name}
                               type="button"
+                              disabled={Boolean(occupied)}
                               className={`dash-mini-table-pill ${
                                 tableNumber === t.name ? 'active' : ''
                               } ${occupied ? 'occupied' : 'free'}`}
-                              onClick={() => setTableNumber(t.name)}
+                              onClick={() => !occupied && setTableNumber(t.name)}
+                              title={occupied ? `${t.name} is busy (#${occupied.orderCode})` : `Select ${t.name}`}
                             >
                               {t.name} · {occupied ? 'Busy' : 'Free'}
                             </button>
@@ -1230,13 +939,15 @@ export default function LocalDashboard({ dash }) {
                         })}
                       </div>
                     )}
-                    <input
-                      type="text"
-                      className="dash-input"
-                      value={tableNumber}
-                      onChange={(e) => setTableNumber(e.target.value)}
-                      placeholder="Table name/number (e.g. Table 1)"
-                    />
+                    {tables.length === 0 && (
+                      <input
+                        type="text"
+                        className="dash-input"
+                        value={tableNumber}
+                        onChange={(e) => setTableNumber(e.target.value)}
+                        placeholder="Table name/number (e.g. Table 1)"
+                      />
+                    )}
                   </div>
                 )}
               </>
@@ -1246,7 +957,7 @@ export default function LocalDashboard({ dash }) {
             <div className="dash-ticket-items">
               {ticketItems.length === 0 ? (
                 <div className="dash-ticket-empty">
-                  <ChefHat size={26} strokeWidth={1.6} />
+                  <UtensilsCrossed size={26} strokeWidth={1.6} />
                   <p>No items in ticket</p>
                   <span>Tap dishes on the left to build the order</span>
                 </div>
@@ -1285,67 +996,75 @@ export default function LocalDashboard({ dash }) {
 
             {!editingOrder && (
               <div className="dash-ticket-fields">
-                <div className="dash-field-2col">
-                  <input
-                    type="text"
-                    className="dash-input"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="Guest name (optional)"
-                  />
-                  <input
-                    type="tel"
-                    className="dash-input"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="Phone 03xx (optional)"
-                  />
-                </div>
-                <div className="dash-field-2col">
-                  <input
-                    type="text"
-                    className="dash-input"
-                    value={kitchenNote}
-                    onChange={(e) => setKitchenNote(e.target.value)}
-                    placeholder="Kitchen note (optional)"
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    className="dash-input"
-                    value={discountInput}
-                    onChange={(e) => setDiscountInput(e.target.value)}
-                    placeholder="Discount Rs. (0)"
-                  />
-                </div>
+                <button
+                  type="button"
+                  className="dash-btn-soft"
+                  style={{ width: '100%', justifyContent: 'space-between' }}
+                  onClick={() => setShowMoreDetails((v) => !v)}
+                >
+                  <span>More Details (Optional Name, Phone, Note)</span>
+                  {showMoreDetails ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                </button>
 
-                <div className="dash-pay-pills">
-                  {[
-                    { id: 'cod', label: 'Cash' },
-                    { id: 'easypaisa', label: 'Easypaisa' },
-                    { id: 'jazzcash', label: 'JazzCash' },
-                    { id: 'bank', label: 'Bank' },
-                  ].map((pm) => (
-                    <button
-                      key={pm.id}
-                      type="button"
-                      className={`dash-pay-pill ${paymentMethod === pm.id ? 'active' : ''}`}
-                      onClick={() => setPaymentMethod(pm.id)}
-                    >
-                      {pm.label}
-                    </button>
-                  ))}
-                </div>
+                {showMoreDetails && (
+                  <>
+                    <div className="dash-field-2col">
+                      <input
+                        type="text"
+                        className="dash-input"
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="Guest name (optional)"
+                      />
+                      <input
+                        type="tel"
+                        className="dash-input"
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        placeholder="Phone 03xx (optional)"
+                      />
+                    </div>
+                    <div className="dash-field-2col">
+                      <input
+                        type="text"
+                        className="dash-input"
+                        value={kitchenNote}
+                        onChange={(e) => setKitchenNote(e.target.value)}
+                        placeholder="Kitchen note (optional)"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        className="dash-input"
+                        value={discountInput}
+                        onChange={(e) => setDiscountInput(e.target.value)}
+                        placeholder="Discount Rs. (0)"
+                      />
+                    </div>
+                  </>
+                )}
 
-                <CounterPayAccountBox
-                  paymentMethod={paymentMethod}
-                  paymentAccounts={paymentAccounts}
-                  amount={ticketTotal}
-                  transactionId={transactionId}
-                  onChangeTid={setTransactionId}
-                  onCopy={copyText}
-                  onShowPayQr={setPayQrModalData}
-                />
+                <div className="dash-opt-group" style={{ marginTop: 4 }}>
+                  <label style={{ fontSize: 11.5, color: '#6B6259' }}>
+                    Bill Payment QR (Default: Easypaisa)
+                  </label>
+                  <div className="dash-pay-pills">
+                    {[
+                      { id: 'easypaisa', label: 'Easypaisa' },
+                      { id: 'jazzcash', label: 'JazzCash' },
+                      { id: 'bank', label: 'Bank' },
+                    ].map((pm) => (
+                      <button
+                        key={pm.id}
+                        type="button"
+                        className={`dash-pay-pill ${billQrType === pm.id ? 'active' : ''}`}
+                        onClick={() => setBillQrType(pm.id)}
+                      >
+                        {pm.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1375,38 +1094,45 @@ export default function LocalDashboard({ dash }) {
 
               <div className="dash-ticket-actions">
                 {editingOrder ? (
-                  <button
-                    type="button"
-                    disabled={submittingOrder || ticketItems.length === 0}
-                    className="dash-btn-primary"
-                    onClick={() => submitCounterOrder({ printAction: 'kot' })}
-                  >
-                    <ChefHat size={16} />
-                    <span>{submittingOrder ? 'Adding...' : 'Add Items & Print KOT'}</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      disabled={submittingOrder || ticketItems.length === 0}
+                      className="dash-btn-dark"
+                      onClick={() => submitCounterOrder({ printAction: 'none' })}
+                    >
+                      <span>
+                        {submittingOrder ? 'Saving...' : `Save to #${editingOrder.orderCode}`}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submittingOrder || ticketItems.length === 0}
+                      className="dash-btn-primary"
+                      onClick={() => submitCounterOrder({ printAction: 'kot' })}
+                    >
+                      <ChefHat size={16} />
+                      <span>{submittingOrder ? 'Saving...' : 'Save & Print Kitchen'}</span>
+                    </button>
+                  </>
                 ) : (
                   <>
                     <button
                       type="button"
                       disabled={submittingOrder || ticketItems.length === 0}
                       className="dash-btn-dark"
-                      onClick={() =>
-                        submitCounterOrder({ settleImmediately: false, printAction: 'kot' })
-                      }
+                      onClick={() => submitCounterOrder({ printAction: 'none' })}
                     >
-                      <ChefHat size={16} />
-                      <span>Save &amp; Print KOT</span>
+                      <span>{submittingOrder ? 'Saving...' : 'Place Order'}</span>
                     </button>
                     <button
                       type="button"
                       disabled={submittingOrder || ticketItems.length === 0}
                       className="dash-btn-primary"
-                      onClick={() =>
-                        submitCounterOrder({ settleImmediately: true, printAction: 'bill' })
-                      }
+                      onClick={() => submitCounterOrder({ printAction: 'kot' })}
                     >
-                      <Receipt size={16} />
-                      <span>Paid &amp; Print Bill</span>
+                      <ChefHat size={16} />
+                      <span>{submittingOrder ? 'Saving...' : 'Place & Print Kitchen'}</span>
                     </button>
                   </>
                 )}
@@ -1429,7 +1155,7 @@ export default function LocalDashboard({ dash }) {
             <div>
               <h2 className="dash-card-title">Local Orders &amp; Running Bills</h2>
               <p className="dash-card-sub">
-                Search by order #, table, guest, or Transaction ID — handles busy days cleanly
+                Manage active dine-in tables &amp; walk-in orders
               </p>
             </div>
             <button
@@ -1445,8 +1171,8 @@ export default function LocalDashboard({ dash }) {
             <div className="dash-cat-pills">
               {[
                 { key: 'open', label: `Open / Active (${openLocalOrders.length})` },
-                { key: 'today', label: 'Today Only' },
-                { key: 'all', label: `All Recent (${recentLocalOrders.length})` },
+                { key: 'today', label: 'Today Completed' },
+                { key: 'all', label: 'All Completed' },
               ].map((f) => (
                 <button
                   key={f.key}
@@ -1468,7 +1194,7 @@ export default function LocalDashboard({ dash }) {
                 type="text"
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
-                placeholder="Search #KST, Table, Guest, or TID..."
+                placeholder="Search #KST, Table, or Guest..."
               />
             </div>
           </div>
@@ -1477,140 +1203,158 @@ export default function LocalDashboard({ dash }) {
             <div className="dash-empty-box">No matching local orders found.</div>
           ) : (
             <>
-              <div className="dash-table-wrap">
-                <table className="dash-table">
-                  <thead>
-                    <tr>
-                      <th>Bill</th>
-                      <th>Table / Guest</th>
-                      <th>Items</th>
-                      <th>Amount &amp; Pay</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredLocalOrders.slice(0, visibleLimit).map((order) => {
-                      const isDone =
-                        order.status === 'delivered' || order.status === 'cancelled';
-                      const itemsSummary = (order.items || [])
-                        .map((i) => `${i.qty}x ${i.name}`)
-                        .join(', ');
-                      return (
-                        <tr key={order._id}>
-                          <td>
-                            <span className="dash-order-id">#{order.orderCode}</span>
-                            <small className="dash-order-time">
-                              {formatOrderTime(order.createdAt)}
-                            </small>
-                          </td>
-                          <td>
-                            <strong className="dash-customer-name">
+              <div className="dash-local-orders-grid">
+                {filteredLocalOrders.slice(0, visibleLimit).map((order) => {
+                  const isDone =
+                    order.status === 'delivered' || order.status === 'cancelled';
+                  const totalQty = (order.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
+                  const qrLabel =
+                    order.billQrType === 'jazzcash'
+                      ? 'JazzCash'
+                      : order.billQrType === 'bank'
+                        ? 'Bank'
+                        : 'Easypaisa';
+                  const payLabel =
+                    order.paymentStatus === 'paid'
+                      ? `Paid · ${
+                          order.paymentMethod === 'cod'
+                            ? 'Cash'
+                            : order.paymentMethod === 'jazzcash'
+                              ? 'JazzCash'
+                              : order.paymentMethod === 'bank'
+                                ? 'Bank'
+                                : 'Easypaisa'
+                        }`
+                      : `Unpaid · QR: ${qrLabel}`;
+                  const hasGuestInfo =
+                    (order.customer?.name &&
+                      order.customer.name !== order.tableNumber &&
+                      order.customer.name !== 'Walk-In Guest') ||
+                    order.customer?.phone ||
+                    order.customer?.notes;
+
+                  return (
+                    <article
+                      key={order._id}
+                      className={`dash-local-order-card ${!isDone ? 'is-active-order' : ''}`}
+                    >
+                      <div className="dash-local-order-head">
+                        <div>
+                          <div className="dash-local-order-badges">
+                            <span className="dash-local-order-table">
                               {order.orderType === 'dine_in' && order.tableNumber
                                 ? order.tableNumber
-                                : order.customer?.name || 'Walk-In Guest'}
-                            </strong>
-                            <small className="dash-customer-phone">
-                              {ORDER_TYPE_LABELS[order.orderType] || 'Local'}
-                            </small>
-                          </td>
-                          <td>
-                            <p className="dash-items-preview" title={itemsSummary}>
-                              {itemsSummary}
-                            </p>
-                          </td>
-                          <td>
-                            <strong className="dash-price">
-                              Rs. {Number(order.totalAmount || 0).toLocaleString()}
-                            </strong>
-                            <small className="dash-payment-badge">
-                              {order.paymentMethod === 'cod'
-                                ? 'Cash'
-                                : PAYMENT_METHOD_LABELS[order.paymentMethod] ||
-                                  order.paymentMethod}{' '}
-                              · {order.paymentStatus === 'paid' ? 'Paid' : 'Unpaid'}
-                            </small>
-                          </td>
-                          <td>
-                            <span className={`dash-status-pill status-${order.status}`}>
-                              {STATUS_LABELS[order.status] || order.status}
+                                : 'Walk-In Takeaway'}
                             </span>
-                          </td>
-                          <td>
-                            <div className="dash-row-actions">
-                              <button
-                                type="button"
-                                className="dash-icon-btn"
-                                title="Print KOT"
-                                onClick={() => printKitchenSlip(order)}
-                              >
-                                <ChefHat size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                className="dash-icon-btn"
-                                title="Print Customer Bill (with QR & Cash info)"
-                                onClick={() => printCustomerBill(order)}
-                              >
-                                <Printer size={14} />
-                              </button>
-                              {!isDone &&
-                                order.paymentStatus !== 'paid' &&
-                                paymentAccounts.length > 0 && (
-                                  <button
-                                    type="button"
-                                    className="dash-icon-btn"
-                                    title="Show Dynamic Payment QR"
-                                    onClick={() =>
-                                      setPayQrModalData({
-                                        account:
-                                          paymentAccounts.find(
-                                            (a) => a.type === order.paymentMethod && a.qrPayload
-                                          ) ||
-                                          paymentAccounts.find((a) => a.qrPayload) ||
-                                          paymentAccounts[0],
-                                        amount: order.totalAmount,
-                                        orderCode: order.orderCode,
-                                      })
-                                    }
-                                  >
-                                    <QrCode size={14} />
-                                  </button>
-                                )}
-                              {!isDone && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="dash-icon-btn"
-                                    title="Add more items"
-                                    onClick={() => startAddingToOrder(order)}
-                                  >
-                                    <Plus size={14} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="dash-settle-mini-btn"
-                                    onClick={() => setSettleTarget(order)}
-                                  >
-                                    <CheckCircle2 size={13} /> Pay &amp; Bill
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="dash-icon-btn danger"
-                                    title="Cancel order"
-                                    onClick={() => cancelLocalOrder(order)}
-                                  >
-                                    <Ban size={13} />
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                            <span
+                              className={`dash-local-pay-pill ${
+                                order.paymentStatus === 'paid' ? 'is-paid' : 'is-unpaid'
+                              }`}
+                            >
+                              {payLabel}
+                            </span>
+                          </div>
+                          <div className="dash-local-order-code">
+                            <strong>#{order.orderCode}</strong>
+                            <small>
+                              {totalQty} item(s) · {formatOrderTime(order.createdAt)}
+                            </small>
+                          </div>
+                        </div>
+                        <div className="dash-local-order-price">
+                          <strong>Rs. {Number(order.totalAmount || 0).toLocaleString()}</strong>
+                          {Number(order.discount || 0) > 0 && (
+                            <small>Disc: -Rs. {Number(order.discount).toLocaleString()}</small>
+                          )}
+                        </div>
+                      </div>
+
+                      {hasGuestInfo && (
+                        <div className="dash-local-order-meta-box">
+                          {order.customer?.name &&
+                            order.customer.name !== order.tableNumber &&
+                            order.customer.name !== 'Walk-In Guest' && (
+                              <span>
+                                <b>Guest:</b> {order.customer.name}
+                                {order.customer.phone ? ` (${order.customer.phone})` : ''}
+                              </span>
+                            )}
+                          {order.customer?.notes && (
+                            <span>
+                              <b>Note:</b> {order.customer.notes}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <ul className="dash-local-order-items">
+                        {(order.items || []).map((item, idx) => (
+                          <li key={idx}>
+                            <span className="dash-local-item-name">
+                              <em className="dash-local-qty-badge">{item.qty}x</em>
+                              <span>
+                                {item.name}
+                                {item.variantName ? <small> ({item.variantName})</small> : null}
+                              </span>
+                            </span>
+                            <strong className="dash-local-item-price">
+                              Rs. {Number(item.lineTotal || 0).toLocaleString()}
+                            </strong>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="dash-local-order-actions">
+                        <div className="dash-local-order-btns-top">
+                          {!isDone && (
+                            <button
+                              type="button"
+                              className="dash-tile-btn"
+                              onClick={() => startAddingToOrder(order)}
+                            >
+                              <Plus size={14} /> Add
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="dash-tile-btn"
+                            onClick={() => printKitchenSlip(order)}
+                            title="Print Kitchen Slip"
+                          >
+                            <ChefHat size={14} /> Kitchen
+                          </button>
+                          <button
+                            type="button"
+                            className="dash-tile-btn"
+                            onClick={() => printCustomerBill(order)}
+                            title="Print Customer Bill with QR & Bank details"
+                          >
+                            <Printer size={14} /> Print Bill
+                          </button>
+                        </div>
+                        {!isDone && (
+                          <div className="dash-local-order-btns-bottom">
+                            <button
+                              type="button"
+                              className="dash-tile-btn primary dash-pay-wide-btn"
+                              onClick={() => setSettleTarget(order)}
+                            >
+                              <CheckCircle2 size={15} /> Collect Payment
+                            </button>
+                            <button
+                              type="button"
+                              className="dash-tile-btn danger"
+                              title="Cancel order"
+                              onClick={() => setCancelConfirmTarget(order)}
+                            >
+                              <Ban size={15} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
 
               {filteredLocalOrders.length > visibleLimit && (
@@ -1625,65 +1369,6 @@ export default function LocalDashboard({ dash }) {
             </>
           )}
         </section>
-      )}
-
-      {/* ==================== TAB 4: VALUABLE SALES & HISAB REPORTS ==================== */}
-      {localTab === 'sales' && (
-        <div className="dash-sales-tab">
-          {/* Today Payment Counter Summary */}
-          <div className="dash-cash-strip">
-            <div className="dash-cash-pill">
-              <span>Today Cash:</span>
-              <strong>Rs. {Number(todayStats.cashSales || 0).toLocaleString()}</strong>
-            </div>
-            <div className="dash-cash-pill">
-              <span>Today Easypaisa:</span>
-              <strong>Rs. {Number(todayStats.easypaisaSales || 0).toLocaleString()}</strong>
-            </div>
-            <div className="dash-cash-pill">
-              <span>Today JazzCash:</span>
-              <strong>Rs. {Number(todayStats.jazzcashSales || 0).toLocaleString()}</strong>
-            </div>
-            <div className="dash-cash-pill">
-              <span>Today Bank Transfer:</span>
-              <strong>Rs. {Number(todayStats.bankSales || 0).toLocaleString()}</strong>
-            </div>
-          </div>
-
-          <section className="dash-report-grid" aria-label="Business sales reports">
-            {REPORT_PERIODS.map((p) => {
-              const bucket = periods[p.key] || {};
-              return (
-                <div
-                  key={p.key}
-                  className={`dash-stat-card ${
-                    p.key === 'today' || p.key === 'allTime' ? 'is-primary-hisab' : ''
-                  }`}
-                >
-                  <div className="dash-stat-top">
-                    <span className="dash-stat-label">{p.label}</span>
-                    <span className="dash-stat-icon-wrap">
-                      {p.key === 'allTime' ? <Wallet size={17} /> : <Calendar size={17} />}
-                    </span>
-                  </div>
-                  <div className="dash-stat-value">
-                    Rs. {Number(bucket.totalSales || 0).toLocaleString()}
-                  </div>
-                  <div className="dash-hisab-split">
-                    <span>Local: Rs. {Number(bucket.localSales || 0).toLocaleString()}</span>
-                    <span>Web: Rs. {Number(bucket.webSales || 0).toLocaleString()}</span>
-                  </div>
-                  <div className="dash-stat-footer">
-                    <span className="dash-stat-subtext">
-                      {bucket.orderCount || 0} orders · Avg Rs.{' '}
-                      {Number(bucket.avgOrderValue || 0).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </section>
-        </div>
       )}
 
       <OptionPickerModal
@@ -1710,19 +1395,23 @@ export default function LocalDashboard({ dash }) {
         settling={Boolean(settlingOrderId)}
         onClose={() => setSettleTarget(null)}
         onConfirm={settleOpenOrder}
-        onCopy={copyText}
-        onShowPayQr={setPayQrModalData}
       />
 
-      <PayAccountQrModal
-        key={
-          payQrModalData?.account
-            ? `${payQrModalData.account._id || payQrModalData.account.accountNumber}-${payQrModalData.amount}-${payQrModalData.orderCode || ''}`
-            : 'closed'
+      <ConfirmModal
+        isOpen={Boolean(cancelConfirmTarget)}
+        title="Cancel Order"
+        message={
+          cancelConfirmTarget
+            ? `Are you sure you want to cancel order #${cancelConfirmTarget.orderCode}? This will free the table.`
+            : ''
         }
-        payload={payQrModalData}
-        onClose={() => setPayQrModalData(null)}
-        onCopy={copyText}
+        confirmLabel="Yes, Cancel Order"
+        loading={Boolean(settlingOrderId)}
+        onConfirm={async () => {
+          await cancelLocalOrder(cancelConfirmTarget);
+          setCancelConfirmTarget(null);
+        }}
+        onCancel={() => setCancelConfirmTarget(null)}
       />
     </div>
   );

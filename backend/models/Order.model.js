@@ -4,12 +4,13 @@ const orderItemSchema = new mongoose.Schema(
   {
     itemType: {
       type: String,
-      enum: ['product', 'deal', 'drink'],
+      enum: ['product', 'deal', 'drink', 'custom'],
       required: true,
     },
     itemId: {
       type: mongoose.Schema.Types.ObjectId,
-      required: true,
+      required: false,
+      default: null,
     },
     // Snapshot fields keep old bills accurate even if menu prices change later
     name: { type: String, required: true, trim: true },
@@ -102,6 +103,17 @@ const orderSchema = new mongoose.Schema(
       url: { type: String, default: '' },
       publicId: { type: String, default: '' },
       transactionId: { type: String, trim: true, default: '' },
+    },
+    // Which QR payment option the counterman selected to show on the customer's bill
+    billQrType: {
+      type: String,
+      enum: ['easypaisa', 'jazzcash', 'bank', ''],
+      default: 'easypaisa',
+    },
+    billQrAccountId: {
+      type: String,
+      trim: true,
+      default: '',
     },
 
     // Live Order Tracking

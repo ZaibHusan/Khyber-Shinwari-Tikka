@@ -11,9 +11,9 @@ import {
   Save,
   Upload,
   AlertCircle,
-  Loader2,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
+import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
 import Toast from '../../components/Toast/Toast';
 import PaymentQrAccountSection from './PaymentQrAccountSection';
@@ -79,10 +79,7 @@ export default function Settings() {
           title="Store Settings"
           subtitle="Manage store gate, Peshawar delivery zones, payments, and hero banners."
         />
-        <div className="set-state-box">
-          <Loader2 size={28} className="set-spin" />
-          <h3>Loading store settings...</h3>
-        </div>
+        <PageSkeleton variant="settings" count={1} />
       </div>
     );
   }

@@ -1,0 +1,145 @@
+.pskel-line,
+.pskel-pill,
+.pskel-img,
+.pskel-thumb {
+  background: linear-gradient(90deg, #F3EEE7 25%, #E7DFD4 50%, #F3EEE7 75%);
+  background-size: 200% 100%;
+  animation: pskelShimmer 1.2s infinite linear;
+}
+
+@keyframes pskelShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.pskel-line {
+  height: 12px;
+  border-radius: 7px;
+}
+
+.pskel-line.h-md { height: 17px; }
+.pskel-line.h-btn { height: 40px; border-radius: 10px; }
+
+.pskel-pill {
+  height: 28px;
+  border-radius: 999px;
+}
+
+.pskel-line.w-15, .pskel-pill.w-15 { width: 15%; }
+.pskel-line.w-20, .pskel-pill.w-20 { width: 20%; }
+.pskel-line.w-22, .pskel-pill.w-22 { width: 22%; }
+.pskel-line.w-25, .pskel-pill.w-25 { width: 25%; }
+.pskel-line.w-30, .pskel-pill.w-30 { width: 30%; }
+.pskel-line.w-35 { width: 35%; }
+.pskel-line.w-40 { width: 40%; }
+.pskel-line.w-45 { width: 45%; }
+.pskel-line.w-55 { width: 55%; }
+.pskel-line.w-60 { width: 60%; }
+.pskel-line.w-65 { width: 65%; }
+.pskel-line.w-85 { width: 85%; }
+.pskel-line.w-full { width: 100%; }
+
+.pskel-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pskel-box-soft {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #FAF7F2;
+  border: 1px solid #EFEAE2;
+}
+
+/* Cards Grid (Categories / Deals) */
+.pskel-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.pskel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid #EAE2D7;
+}
+
+.pskel-img {
+  width: 100%;
+  height: 145px;
+  border-radius: 12px;
+}
+
+/* Orders Grid */
+.pskel-orders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+}
+
+/* Table List (Products / Drinks / Customers) */
+.pskel-table-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid #EAE2D7;
+  overflow: hidden;
+}
+
+.pskel-table-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #F3EEE7;
+}
+
+.pskel-table-row:last-child {
+  border-bottom: none;
+}
+
+.pskel-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.pskel-table-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* Settings Card */
+.pskel-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid #EAE2D7;
+}
+
+@media (max-width: 640px) {
+  .pskel-cards-grid,
+  .pskel-orders-grid {
+    grid-template-columns: 1fr;
+  }
+  .pskel-table-row .pskel-pill {
+    display: none;
+  }
+}

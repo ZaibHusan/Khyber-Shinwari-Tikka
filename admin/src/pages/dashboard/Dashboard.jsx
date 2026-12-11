@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Store, Globe, RefreshCw, AlertCircle } from 'lucide-react';
+import { Store, Globe, RefreshCw, AlertCircle, Volume2, VolumeX } from 'lucide-react';
 import Toast from '../../components/Toast/Toast';
+import SoundControlModal from '../../components/SoundControlModal/SoundControlModal';
+import { getSoundPrefs } from '../../utils/soundSystem';
 import useDashboard from '../../hooks/useDashboard';
 import LocalDashboard from './LocalDashboard';
 import WebDashboard from './WebDashboard';
@@ -32,11 +34,12 @@ export default function Dashboard() {
     }
   }, [mode]);
 
-  const dash = useDashboard();
-  const { stats, loadingStats, statsError, fetchStats, toast, clearToast } = dash;
+  const [soundModalOpen, setSoundModalOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => getSoundPrefs().masterEnabled);
 
-  const todayStats = stats?.periods?.today || {};
-  const live = stats?.live || {};
+  const dash = useDashboard();
+  const { loadingStats, statsError, fetchStats, toast, clearToast } = dash;
+  const live = dash.stats?.live || {};
   const webAttentionCount = (live.webPendingCount || 0) + (live.pendingVerifyCount || 0);
 
   return (
@@ -54,7 +57,10 @@ export default function Dashboard() {
                 key={m.id}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => setMode(m.id)}
+                onClick={() => {
+                  setMode(m.id);
+                  if (m.id === 'local') dash.setLocalTab('pos');
+                }}
                 className={`dash-mode-capsule ${isActive ? 'is-active' : ''}`}
               >
                 <Icon size={15} strokeWidth={2.2} />
@@ -63,50 +69,36 @@ export default function Dashboard() {
             );
           })}
         </div>
-      </div>
 
-      {/* Connected Live Summary Header */}
-      <header className="dash-header">
-        <div className="dash-header-left">
-          <div className="dash-live-row">
-            <span className="dash-live-pill">
-              <span className="dash-live-dot" aria-hidden="true" />
-              Connected · Web + Local
-            </span>
-            {webAttentionCount > 0 && mode === 'local' && (
-              <button
-                type="button"
-                className="dash-web-alert-chip"
-                onClick={() => setMode('web')}
-              >
-                {webAttentionCount} Online Order(s) Pending →
-              </button>
-            )}
-            {live.localOpenCount > 0 && mode === 'web' && (
-              <button
-                type="button"
-                className="dash-local-open-chip"
-                onClick={() => setMode('local')}
-              >
-                {live.localOpenCount} Open Table / Counter Bill(s) →
-              </button>
-            )}
-          </div>
-          <h1 className="dash-title">
-            {mode === 'web' ? 'Website Online Dashboard' : 'Local Hotel Counter'}
-          </h1>
-          <p className="dash-subtitle">
-            {mode === 'web'
-              ? 'Online sales, daily/weekly/monthly reports, and incoming website orders.'
-              : 'Manage free/busy tables, QR menu ordering, counter bills, EasyPaisa/Bank receipts, and daily Hisab.'}
-          </p>
-        </div>
-
-        <div className="dash-header-right">
-          <div className="dash-combined-chip">
-            <small>Combined Today</small>
-            <strong>Rs. {Number(todayStats.totalSales || 0).toLocaleString()}</strong>
-          </div>
+        <div className="dash-mode-right-mini">
+          {mode === 'local' && webAttentionCount > 0 && (
+            <button
+              type="button"
+              className="dash-web-alert-chip"
+              onClick={() => setMode('web')}
+            >
+              {webAttentionCount} Web Pending →
+            </button>
+          )}
+          {mode === 'web' && live.localOpenCount > 0 && (
+            <button
+              type="button"
+              className="dash-local-open-chip"
+              onClick={() => setMode('local')}
+            >
+              {live.localOpenCount} Open Table(s) →
+            </button>
+          )}
+          <button
+            type="button"
+            className="dash-refresh-btn"
+            onClick={() => setSoundModalOpen(true)}
+            title="Configure Sound & Voice Alerts"
+            aria-label="Configure Sound & Voice Alerts"
+          >
+            {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+            <span>{soundEnabled ? 'Sound' : 'Muted'}</span>
+          </button>
           <button
             type="button"
             className="dash-refresh-btn"
@@ -114,11 +106,11 @@ export default function Dashboard() {
             disabled={loadingStats}
             aria-label="Refresh live dashboard"
           >
-            <RefreshCw size={15} className={loadingStats ? 'spin' : ''} />
+            <RefreshCw size={14} className={loadingStats ? 'spin' : ''} />
             <span>Refresh</span>
           </button>
         </div>
-      </header>
+      </div>
 
       {statsError && (
         <div className="dash-error-banner" role="alert">
@@ -131,6 +123,12 @@ export default function Dashboard() {
       )}
 
       {mode === 'web' ? <WebDashboard dash={dash} /> : <LocalDashboard dash={dash} />}
+
+      <SoundControlModal
+        isOpen={soundModalOpen}
+        onClose={() => setSoundModalOpen(false)}
+        onPrefsChange={(next) => setSoundEnabled(Boolean(next?.masterEnabled))}
+      />
     </div>
   );
 }

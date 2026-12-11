@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Tag,
   Plus,
@@ -10,12 +10,12 @@ import {
   Calendar,
   Gift,
   Upload,
-  Loader2,
   AlertCircle,
   UtensilsCrossed,
   CupSoda,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
+import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
 import useDeals from '../../hooks/useDeals';
 import './Deals.css';
@@ -155,10 +155,7 @@ export default function Deals() {
 
       {/* Loading / Error / Empty / Grid */}
       {loading && deals.length === 0 ? (
-        <div className="deals-state-box">
-          <Loader2 size={28} className="deals-spin" />
-          <h3>Loading deals...</h3>
-        </div>
+        <PageSkeleton variant="cards" count={4} />
       ) : error ? (
         <div className="deals-state-box">
           <AlertCircle size={28} color="#C83D2D" />

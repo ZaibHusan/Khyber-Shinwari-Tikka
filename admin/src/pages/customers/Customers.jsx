@@ -13,6 +13,7 @@ import {
   Clock,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
+import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
 import Toast from '../../components/Toast/Toast';
 import useCustomers from '../../hooks/useCustomers';
@@ -142,10 +143,7 @@ export default function Customers() {
 
       {/* States */}
       {loading && customers.length === 0 ? (
-        <div className="cust-empty-box">
-          <Loader2 size={28} className="cust-spin" />
-          <p>Loading customers...</p>
-        </div>
+        <PageSkeleton variant="table" count={6} />
       ) : error ? (
         <div className="cust-empty-box cust-error-box">
           <AlertCircle size={28} />
