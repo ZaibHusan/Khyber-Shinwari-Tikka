@@ -3,6 +3,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 import { initSocket } from './config/socket.js';
 
 import authRouter from './routes/auth.routers.js';
@@ -20,26 +21,48 @@ dotenv.config({ path: new URL('./.env', import.meta.url) });
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1); // Accurate req.ip & req.secure behind Nginx / reverse proxies
 
-const BACKEND_PORT = process.env.BACKEND_PORT || 9000;
+const IS_PROD = process.env.NODE_ENV === 'production';
+const BACKEND_PORT = process.env.PORT || process.env.BACKEND_PORT || 9000;
+
+const parseOrigins = (raw) =>
+  String(raw || '')
+    .split(',')
+    .map((u) => u.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
+const expandWithWww = (origin) => {
+  try {
+    const parsed = new URL(origin);
+    const host = parsed.hostname;
+    if (host === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+      return [origin];
+    }
+    const altHost = host.startsWith('www.') ? host.slice(4) : `www.${host}`;
+    return [origin, `${parsed.protocol}//${altHost}${parsed.port ? `:${parsed.port}` : ''}`];
+  } catch {
+    return [origin];
+  }
+};
 
 const allowedOrigins = new Set(
   [
-    process.env.FRONTEND_URL,
-    process.env.ADMIN_URL,
-    'http://localhost:5173',
-    'http://localhost:5174',
+    ...parseOrigins(process.env.FRONTEND_URL).flatMap(expandWithWww),
+    ...parseOrigins(process.env.ADMIN_URL),
+    ...(!IS_PROD ? ['http://localhost:5173', 'http://localhost:5174'] : []),
   ]
-    .filter(Boolean)
-    .map((u) => u.replace(/\/$/, ''))
 );
 
 const isAllowedOrigin = (origin) => {
   if (!origin) return true; // Non-browser tools / health checks
   const clean = origin.replace(/\/$/, '');
   if (allowedOrigins.has(clean)) return true;
-  // Allow local dev & private LAN IPs (localhost, 127.0.0.1, 192.168.x.x, 10.x.x.x, 172.16-31.x.x)
-  return /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/i.test(clean);
+  if (!IS_PROD) {
+    // Allow local dev & private LAN IPs (localhost, 127.0.0.1, 192.168.x.x, 10.x.x.x, 172.16-31.x.x)
+    return /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/i.test(clean);
+  }
+  return false;
 };
 
 app.use((req, res, next) => {
@@ -95,22 +118,51 @@ app.use('/api', (req, res) => {
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   const status = err.statusCode || err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
+  if (status >= 500) {
+    console.error('Unhandled Server Error:', err);
+  }
   return res.status(status).json({
     success: false,
-    message: err.message || 'Internal server error',
+    message: status >= 500 && IS_PROD ? 'Internal server error' : (err.message || 'Internal server error'),
   });
 });
 
+const validateRequiredEnv = () => {
+  const required = ['MONGO_URI', 'JWT_SECRET_KEY', 'ADMIN_EMAIL', 'ADMIN_PASSWORD'];
+  const missing = required.filter((key) => !process.env[key]);
+  if (missing.length > 0) {
+    console.error(`Missing required environment variables: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+};
+
 const startServer = async () => {
   try {
+    validateRequiredEnv();
     await connectDB(); // 1. Wait for DB connection first
 
     const server = http.createServer(app);
     initSocket(server, isAllowedOrigin);
 
     server.listen(BACKEND_PORT, '0.0.0.0', () => { // 2. Start accepting HTTP + Socket.io requests on all interfaces
-      console.log(`Server & Socket.io running on port ${BACKEND_PORT}`);
+      console.log(`Server & Socket.io running on port ${BACKEND_PORT} (${process.env.NODE_ENV || 'development'})`);
     });
+
+    const shutdown = (signal) => {
+      console.log(`${signal} received. Closing server gracefully...`);
+      server.close(async () => {
+        try {
+          await mongoose.connection.close();
+        } catch {
+          // ignore close errors during shutdown
+        }
+        process.exit(0);
+      });
+      setTimeout(() => process.exit(1), 10000).unref();
+    };
+
+    process.on('SIGINT', () => shutdown('SIGINT'));
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
   } catch (error) {
     console.error('Failed to start server:', error.message);
     process.exit(1);

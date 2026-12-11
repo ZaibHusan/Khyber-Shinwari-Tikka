@@ -1,6 +1,5 @@
 import { isLogin } from "../services/auth.services.js";
 import jwt from "jsonwebtoken";
-import { delay } from "../utils/delay.js";
 
 
 export const authLogin = async (req, res) => {

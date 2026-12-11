@@ -11,4 +11,4 @@ Disallow: /profile
 Disallow: /track
 Disallow: /admin
 
-Sitemap: /sitemap.xml
+Sitemap: https://shinwaritikka.com/sitemap.xml

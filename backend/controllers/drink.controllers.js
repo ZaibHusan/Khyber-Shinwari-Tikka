@@ -55,7 +55,7 @@ export const createDrink = async (req, res) => {
     });
   } catch (error) {
     console.error('Create Drink Error:', error);
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || 'Server error creating drink',
     });
@@ -81,7 +81,10 @@ export const updateDrink = async (req, res) => {
     });
   } catch (error) {
     console.error('Update Drink Error:', error);
-    return res.status(500).json({ success: false, message: 'Server error updating drink' });
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : 'Server error updating drink',
+    });
   }
 };
 

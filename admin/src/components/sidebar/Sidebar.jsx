@@ -22,7 +22,23 @@ import { getAdminSettingsApi } from "../../api/settingsApi";
 import { setSettings } from "../../redux/settingsSlice";
 import { disconnectAdminSocket } from "../../utils/socket";
 
-const FRONTEND_URL = import.meta.env.VITE_FRONTEND_URL || "http://localhost:5173";
+function resolveFrontendUrl() {
+  const envUrl = (import.meta.env.VITE_FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (
+      host &&
+      host !== "localhost" &&
+      host !== "127.0.0.1" &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(envUrl)
+    ) {
+      return envUrl.replace(/\/\/(localhost|127\.0\.0\.1)/i, `//${host}`);
+    }
+  }
+  return envUrl;
+}
+
+const FRONTEND_URL = resolveFrontendUrl();
 
 const navItems = [
   { label: "Dashboard", path: "/home", icon: LayoutDashboard },

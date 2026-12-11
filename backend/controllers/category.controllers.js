@@ -56,7 +56,7 @@ export const createCategory = async (req, res) => {
     });
   } catch (error) {
     console.error('Create Category Error:', error);
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || 'Server error creating category',
     });
@@ -82,7 +82,10 @@ export const updateCategory = async (req, res) => {
     });
   } catch (error) {
     console.error('Update Category Error:', error);
-    return res.status(500).json({ success: false, message: 'Server error updating category' });
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : 'Server error updating category',
+    });
   }
 };
 

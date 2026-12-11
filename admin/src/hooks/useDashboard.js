@@ -11,7 +11,7 @@ import { getAdminDrinksApi } from '../api/drinkApi';
 import { getAdminDealsApi } from '../api/dealApi';
 import { getAdminCategoriesApi } from '../api/categoryApi';
 import { getAdminSettingsApi, updateSettingsApi } from '../api/settingsApi';
-import { addOrderToStore, updateOrderInStore } from '../redux/orderSlice';
+import { updateOrderInStore } from '../redux/orderSlice';
 import { setProducts } from '../redux/productSlice';
 import { setDrinks } from '../redux/drinkSlice';
 import { setDeals } from '../redux/dealSlice';
@@ -122,7 +122,15 @@ export default function useDashboard() {
   const [qrBaseUrl, setQrBaseUrl] = useState(() => {
     try {
       const saved = localStorage.getItem(QR_BASE_URL_KEY);
-      if (saved && !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(saved)) {
+      const isPrivateOrLocal =
+        /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?/i;
+      const isProdHttps =
+        typeof window !== 'undefined' && window.location.protocol === 'https:';
+      if (
+        saved &&
+        !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(saved) &&
+        !(isProdHttps && isPrivateOrLocal.test(saved))
+      ) {
         return saved.replace(/\/$/, '');
       }
       return resolveDefaultFrontendUrl();
@@ -577,7 +585,6 @@ export default function useDashboard() {
       const res = await createLocalOrderApi(payload);
       const created = res.data?.data;
       if (created) {
-        dispatch(addOrderToStore(created));
         if (printAction === 'kot') {
           printKitchenSlip(created);
         }

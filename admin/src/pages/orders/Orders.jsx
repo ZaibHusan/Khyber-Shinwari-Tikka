@@ -24,7 +24,6 @@ import PageHeader from '../../components/PageHeader/PageHeader';
 import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
 import Toast from '../../components/Toast/Toast';
-import OrderPaymentQrCard from '../../components/OrderPaymentQrCard/OrderPaymentQrCard';
 import useOrders from '../../hooks/useOrders';
 import {
   STATUS_LABELS,
@@ -63,7 +62,6 @@ export default function Orders() {
     orders,
     filteredOrders,
     statusCounts,
-    paymentAccounts,
     loading,
     updatingId,
     error,
@@ -620,14 +618,6 @@ export default function Orders() {
                       </button>
                     </div>
                   )}
-
-                <OrderPaymentQrCard
-                  key={selectedOrder._id}
-                  order={selectedOrder}
-                  paymentAccounts={paymentAccounts}
-                  busy={updatingId === selectedOrder._id}
-                  onSettlePayment={handleVerifyPayment}
-                />
               </div>
 
               {/* Ordered Items & Bill Summary */}

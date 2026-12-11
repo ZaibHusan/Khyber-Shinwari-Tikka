@@ -68,7 +68,8 @@ export const getPublicProductsService = async (filters = {}) => {
   }
 
   if (filters.search) {
-    query.name = { $regex: filters.search.trim(), $options: 'i' };
+    const escaped = String(filters.search.trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    query.name = { $regex: escaped, $options: 'i' };
   }
 
   return await Product.find(query)
@@ -99,7 +100,8 @@ export const getAdminProductsService = async (filters = {}) => {
   if (filters.category) query.category = filters.category;
   if (filters.meatType) query.meatType = filters.meatType;
   if (filters.search) {
-    query.name = { $regex: filters.search.trim(), $options: 'i' };
+    const escaped = String(filters.search.trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    query.name = { $regex: escaped, $options: 'i' };
   }
 
   return await Product.find(query)

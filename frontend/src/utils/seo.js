@@ -12,7 +12,7 @@ export function getSiteOrigin() {
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin;
   }
-  return 'https://khybershinwaritikka.pk';
+  return 'https://shinwaritikka.com';
 }
 
 export function toAbsoluteUrl(pathOrUrl = '/') {

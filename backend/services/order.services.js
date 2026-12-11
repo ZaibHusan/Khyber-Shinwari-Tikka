@@ -12,6 +12,9 @@ const PAYMENT_PROOF_FOLDER = 'khyber-shinwari/payment-proofs';
 // Normalize phone number (e.g. "0300-1234567" -> "03001234567") so duplicates never happen
 const normalizePhone = (phone = '') => phone.replace(/\D/g, '');
 
+// Escape regex metacharacters so user search terms (like "+92..." or "(1kg)") never crash MongoDB
+const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // Generate sequential human-friendly code: KST-1001, KST-1002, ...
 const generateOrderCode = async () => {
   const existing = await Order.find({}, { orderCode: 1 }).lean();
@@ -23,6 +26,25 @@ const generateOrderCode = async () => {
     }
   }
   return `KST-${maxNum + 1}`;
+};
+
+// Safely create order with automatic retry on concurrent orderCode duplicate (E11000)
+const createOrderWithUniqueCode = async (payload, maxAttempts = 5) => {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const orderCode = await generateOrderCode();
+    try {
+      return await Order.create({ ...payload, orderCode });
+    } catch (err) {
+      const isDuplicateCode =
+        err?.code === 11000 &&
+        (err?.keyPattern?.orderCode || String(err?.message || '').includes('orderCode'));
+      if (isDuplicateCode && attempt < maxAttempts - 1) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw createError('Unable to generate unique order code. Please try again.', 500);
 };
 
 // Helper: Clean HTTP error builder
@@ -312,11 +334,8 @@ export const placeOrderService = async (data, file) => {
     { upsert: true, returnDocument: 'after' }
   );
 
-  // STEP 8: Create Order with unique orderCode
-  const orderCode = await generateOrderCode();
-
-  const order = await Order.create({
-    orderCode,
+  // STEP 8: Create Order with unique orderCode (retry-safe under concurrent requests)
+  const order = await createOrderWithUniqueCode({
     orderChannel: 'web',
     orderType: data.orderType,
     tableNumber: data.tableNumber || '',
@@ -502,7 +521,7 @@ export const getAdminOrdersService = async (filters = {}) => {
     ];
   }
   if (filters.search) {
-    const regex = { $regex: filters.search.trim(), $options: 'i' };
+    const regex = { $regex: escapeRegex(filters.search.trim()), $options: 'i' };
     query.$or = [
       { orderCode: regex },
       { 'customer.name': regex },
@@ -662,7 +681,7 @@ export const toggleBlockCustomerService = async (phone, isBlocked) => {
 export const getAdminCustomersService = async (filters = {}) => {
   const query = {};
   if (filters.search) {
-    const regex = { $regex: filters.search.trim(), $options: 'i' };
+    const regex = { $regex: escapeRegex(filters.search.trim()), $options: 'i' };
     query.$or = [{ name: regex }, { phone: regex }, { lastArea: regex }];
   }
   if (filters.filter === 'blocked') {
@@ -799,13 +818,11 @@ export const createLocalOrderService = async (data) => {
     );
   }
 
-  const orderCode = await generateOrderCode();
   const initialStatus = data.status || 'preparing';
   const finalPaymentStatus =
     initialStatus === 'delivered' ? 'paid' : data.paymentStatus || 'unpaid';
 
-  const order = await Order.create({
-    orderCode,
+  const order = await createOrderWithUniqueCode({
     orderChannel: 'local',
     orderType: data.orderType || 'dine_in',
     tableNumber: data.orderType === 'dine_in' ? tableNumber : '',
@@ -835,7 +852,7 @@ export const createLocalOrderService = async (data) => {
     statusHistory: [{ status: initialStatus, at: new Date() }],
   });
 
-  emitNewWebOrder(order.toObject ? order.toObject() : order);
+  emitOrderUpdated(order.toObject ? order.toObject() : order);
   return order;
 };
 
@@ -883,6 +900,7 @@ export const appendOrderItemsService = async (orderId, { items, notes }) => {
   }
 
   await order.save();
+  emitOrderUpdated(order.toObject ? order.toObject() : order);
   return { order, addedItems: verifiedItems };
 };
 

@@ -45,12 +45,14 @@ const validateDealItemReferences = async (includedItems = []) => {
   }
 };
 
+const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // 1. Public: Get active deals
 export const getPublicDealsService = async (filters = {}) => {
   const query = { isActive: true };
 
   if (filters.search) {
-    query.name = { $regex: filters.search.trim(), $options: 'i' };
+    query.name = { $regex: escapeRegex(filters.search.trim()), $options: 'i' };
   }
 
   return await Deal.find(query)
@@ -76,7 +78,7 @@ export const getAdminDealsService = async (filters = {}) => {
   if (filters.isActive === 'false') query.isActive = false;
 
   if (filters.search) {
-    query.name = { $regex: filters.search.trim(), $options: 'i' };
+    query.name = { $regex: escapeRegex(filters.search.trim()), $options: 'i' };
   }
 
   return await Deal.find(query)

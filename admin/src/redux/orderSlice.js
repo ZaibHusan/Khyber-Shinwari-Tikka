@@ -32,6 +32,14 @@ const orderSlice = createSlice({
     addOrderToStore: (state, action) => {
       const created = action.payload;
       if (!created?._id) return;
+      // Open local/table orders stay inside Local Orders until settled (delivered/cancelled)
+      if (
+        created.orderChannel === 'local' &&
+        created.status !== 'delivered' &&
+        created.status !== 'cancelled'
+      ) {
+        return;
+      }
       const alreadyExists = state.items.some((o) => o._id === created._id);
       state.items = [created, ...state.items.filter((o) => o._id !== created._id)];
       if (!alreadyExists && created.status) {
@@ -58,6 +66,13 @@ const orderSlice = createSlice({
           ...state.items[idx],
           ...updated,
         };
+      } else if (
+        updated?._id &&
+        updated.orderChannel === 'local' &&
+        (updated.status === 'delivered' || updated.status === 'cancelled')
+      ) {
+        state.items = [updated, ...state.items];
+        state.statusCounts[updated.status] = (state.statusCounts[updated.status] || 0) + 1;
       }
     },
     setCustomerBlockInStore: (state, action) => {

@@ -109,7 +109,7 @@ export default function useSettings() {
     };
 
     fetchSettings();
-  }, [dispatch, hasFetched]);
+  }, [dispatch, hasFetched, data]);
 
   // Toggle Day Chip
   const toggleDay = (day) => {
