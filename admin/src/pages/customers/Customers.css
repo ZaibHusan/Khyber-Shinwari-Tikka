@@ -197,17 +197,18 @@
 
 .cust-table th {
   text-align: left;
-  padding: 13px 16px;
+  padding: 12px 14px;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #6b645e;
   background: #faf8f5;
   border-bottom: 1px solid rgba(37, 35, 33, 0.08);
+  white-space: nowrap;
 }
 
 .cust-table td {
-  padding: 14px 16px;
+  padding: 13px 14px;
   border-bottom: 1px solid rgba(37, 35, 33, 0.06);
   vertical-align: middle;
   font-size: 13px;
@@ -255,6 +256,7 @@
   color: #6b645e;
   font-size: 12px;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .cust-phone-link:hover {
@@ -280,6 +282,7 @@
   font-size: 11px;
   font-weight: 700;
   color: #252321;
+  white-space: nowrap;
 }
 
 .cust-addr-text {
@@ -305,6 +308,7 @@
   margin-top: 2px;
   font-size: 11px;
   color: #6b645e;
+  white-space: nowrap;
 }
 
 .c-active {
@@ -325,6 +329,7 @@
 .cust-spent {
   font-weight: 800;
   color: #252321;
+  white-space: nowrap;
 }
 
 .cust-date-cell {
@@ -333,12 +338,14 @@
   gap: 5px;
   color: #6b645e;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .cust-action-cell {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .cust-badge {
@@ -346,6 +353,8 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cust-badge-active {
@@ -362,13 +371,15 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 11px;
+  padding: 6px 10px;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   border: 1px solid transparent;
   transition: all 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cust-block-btn.is-block {

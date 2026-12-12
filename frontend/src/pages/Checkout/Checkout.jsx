@@ -19,6 +19,7 @@ import {
   ShoppingBag,
   AlertCircle,
   Loader2,
+  Lock,
 } from 'lucide-react';
 import Navbar from '../../components/Navbar/Navbar';
 import LocationModal from '../../components/LocationModal/LocationModal';
@@ -68,6 +69,13 @@ export default function Checkout() {
     screenshotFile,
     setScreenshotFile,
     recognizedHint,
+    phoneLock,
+    pinInput,
+    setPinInput,
+    pinLoading,
+    pinError,
+    setPinError,
+    handleUnlockPin,
     submitting,
     formError,
     handlePhoneBlur,
@@ -198,6 +206,70 @@ export default function Checkout() {
                     <span className="kst_co_welcome">{recognizedHint}</span>
                   )}
                 </label>
+
+                {phoneLock?.status && phoneLock.status !== 'ok' && (
+                  <div className="kst_co_pin_gate">
+                    <div className="kst_co_pin_gate_head">
+                      <Lock size={15} />
+                      <strong>
+                        {phoneLock.status === 'needs_pin'
+                          ? 'Existing Account Found — Enter 4-Digit PIN'
+                          : phoneLock.status === 'needs_set_pin'
+                            ? 'PIN Reset Approved — Set New 4-Digit PIN'
+                            : 'Account Exists on Another Device'}
+                      </strong>
+                    </div>
+
+                    {phoneLock.status === 'locked_other_device' ? (
+                      <p className="kst_co_pin_gate_desc">
+                        This mobile number already has an account on another phone without a PIN.
+                        Please ask the restaurant to reset your PIN, or enter a different mobile
+                        number to place your order.
+                      </p>
+                    ) : (
+                      <>
+                        <p className="kst_co_pin_gate_desc">
+                          {phoneLock.status === 'needs_pin'
+                            ? 'This number is already registered. Enter your 4-digit PIN to unlock your account before placing your order.'
+                            : 'Your PIN was reset by the restaurant. Enter a new 4-digit PIN to unlock your account and place your order.'}
+                        </p>
+                        <div className="kst_co_pin_gate_row">
+                          <input
+                            type="tel"
+                            inputMode="numeric"
+                            maxLength={4}
+                            value={pinInput}
+                            onChange={(e) => {
+                              setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+                              if (pinError) setPinError('');
+                            }}
+                            placeholder="4-digit PIN"
+                            aria-label="4-digit PIN"
+                          />
+                          <button
+                            type="button"
+                            className="kst_co_pin_unlock_btn"
+                            onClick={handleUnlockPin}
+                            disabled={pinLoading || pinInput.length !== 4}
+                          >
+                            {pinLoading
+                              ? 'Checking...'
+                              : phoneLock.status === 'needs_set_pin'
+                                ? 'Save PIN'
+                                : 'Unlock'}
+                          </button>
+                        </div>
+                        {pinError && <p className="kst_co_pin_gate_err">{pinError}</p>}
+                        {phoneLock.status === 'needs_pin' && (
+                          <small className="kst_co_pin_gate_hint">
+                            Forgot PIN? Ask the restaurant to reset it, or use a different mobile
+                            number.
+                          </small>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
 
                 {orderType === 'delivery' && (
                   <label className="kst_co_field">
@@ -586,11 +658,20 @@ export default function Checkout() {
               <button
                 type="submit"
                 className="kst_co_place_btn"
-                disabled={submitting || isStoreClosed || cart.length === 0}
+                disabled={
+                  submitting ||
+                  isStoreClosed ||
+                  cart.length === 0 ||
+                  (phoneLock?.status && phoneLock.status !== 'ok')
+                }
               >
                 {submitting ? (
                   <>
                     <Loader2 size={17} className="kst_spin" /> Placing Order...
+                  </>
+                ) : phoneLock?.status && phoneLock.status !== 'ok' ? (
+                  <>
+                    <Lock size={16} /> Unlock Account Above to Order
                   </>
                 ) : (
                   <>

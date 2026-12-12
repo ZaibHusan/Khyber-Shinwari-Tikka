@@ -230,11 +230,40 @@ export const placeOrderService = async (data, file, rawDeviceToken = '') => {
     );
   }
 
-  // STEP 2: Anti-Spam Check — Is this phone number blocked?
+  // STEP 2: Anti-Spam & Device/PIN Ownership Check
   let customerRecord = await Customer.findOne({ phone: cleanPhone });
   if (customerRecord?.isBlocked) {
     throw createError(
       'Unable to place order with this phone number. Please call the restaurant.',
+      403
+    );
+  }
+
+  const tokenHash = hashDeviceToken(rawDeviceToken);
+  const existingHasTokens = Boolean(customerRecord?.deviceTokens?.length);
+  const isKnownDevice = Boolean(
+    tokenHash && customerRecord?.deviceTokens?.includes(tokenHash)
+  );
+
+  if (
+    customerRecord &&
+    !isKnownDevice &&
+    (customerRecord.pinHash || existingHasTokens || customerRecord.pinResetPending)
+  ) {
+    if (customerRecord.pinHash) {
+      throw createError(
+        'This mobile number already has an account. Please enter your 4-digit PIN to unlock it before placing your order, or use another number.',
+        403
+      );
+    }
+    if (customerRecord.pinResetPending) {
+      throw createError(
+        'Your PIN was reset. Please set a new 4-digit PIN to unlock your account before placing your order.',
+        403
+      );
+    }
+    throw createError(
+      'This mobile number already has an account on another device. Please ask the restaurant to reset your PIN, or use another mobile number.',
       403
     );
   }
@@ -335,11 +364,6 @@ export const placeOrderService = async (data, file, rawDeviceToken = '') => {
   }
 
   // STEP 7: Save or Update Customer Profile (Device-Verified Trust + Anti-Hijack)
-  const tokenHash = hashDeviceToken(rawDeviceToken);
-  const existingHasTokens = Boolean(customerRecord?.deviceTokens?.length);
-  const isKnownDevice = Boolean(
-    tokenHash && customerRecord?.deviceTokens?.includes(tokenHash)
-  );
   const isReturningCustomer = Boolean(
     customerRecord && customerRecord.completedOrders > 0
   );

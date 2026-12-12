@@ -1,7 +1,12 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { placeOrderApi, getCustomerProfileApi } from '../api/orderApi';
+import {
+  placeOrderApi,
+  getCustomerProfileApi,
+  unlockCustomerWithPinApi,
+  setCustomerPinApi,
+} from '../api/orderApi';
 import { useSettings } from './useSettings';
 import { clearCart, changeCartQty, removeCartItem } from '../redux/cartSlice';
 import { openLocationModal, setFulfillment } from '../redux/fulfillmentSlice';
@@ -35,9 +40,13 @@ export function useCheckout() {
   const [screenshotFile, setScreenshotFile] = useState(null);
   const [recognizedHint, setRecognizedHint] = useState('');
 
-  // 4. Submission state
+  // 4. Submission & Pre-Order PIN Gate state
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [phoneLock, setPhoneLock] = useState({ status: 'ok', phone: '' });
+  const [pinInput, setPinInput] = useState('');
+  const [pinLoading, setPinLoading] = useState(false);
+  const [pinError, setPinError] = useState('');
 
   // Active delivery zones & payment accounts from backend settings
   const zones = useMemo(
@@ -98,49 +107,119 @@ export function useCheckout() {
 
   const grandTotal = taxInfo.totalAmount;
 
-  // 5. Recognize returning customer when valid Pakistani phone is entered
-  const handlePhoneBlur = async () => {
-    const cleaned = phone.trim();
-    if (!PK_PHONE_REGEX.test(cleaned)) return;
+  // 5. Recognize returning customer & check device/PIN lock BEFORE placing order
+  const checkPhoneLock = useCallback(
+    async (rawPhone) => {
+      const cleaned = (rawPhone || '').trim();
+      if (!PK_PHONE_REGEX.test(cleaned)) {
+        setPhoneLock({ status: 'ok', phone: '' });
+        return true;
+      }
 
-    try {
-      const res = await getCustomerProfileApi(cleaned);
-      const data = res.data?.data;
-      const cust = data?.deviceVerified ? data?.customer : null;
-      if (!cust) return;
+      try {
+        const res = await getCustomerProfileApi(cleaned);
+        const data = res.data?.data;
 
-      const hasRealName = cust.name && cust.name.trim().toLowerCase() !== 'guest';
-      if (!name.trim() && hasRealName) setName(cust.name);
-      if (!address.trim() && cust.lastAddress) setAddress(cust.lastAddress);
-
-      if (orderType === 'delivery' && !area && cust.lastArea) {
-        const matchedZone = zones.find(
-          (z) => z.areaName.trim().toLowerCase() === cust.lastArea.trim().toLowerCase()
-        );
-        if (matchedZone) {
-          dispatch(
-            setFulfillment({
-              orderType: 'delivery',
-              area: matchedZone.areaName,
-              deliveryFee: Number(matchedZone.deliveryFee || 0),
-            })
-          );
+        if (data?.exists && !data?.deviceVerified) {
+          setRecognizedHint('');
+          if (data.hasPin) {
+            setPhoneLock({ status: 'needs_pin', phone: cleaned });
+          } else if (data.pinResetPending) {
+            setPhoneLock({ status: 'needs_set_pin', phone: cleaned });
+          } else {
+            setPhoneLock({ status: 'locked_other_device', phone: cleaned });
+          }
+          return false;
         }
+
+        setPhoneLock({ status: 'ok', phone: cleaned });
+
+        const cust = data?.deviceVerified ? data?.customer : null;
+        if (cust) {
+          const hasRealName = cust.name && cust.name.trim().toLowerCase() !== 'guest';
+          if (!name.trim() && hasRealName) setName(cust.name);
+          if (!address.trim() && cust.lastAddress) setAddress(cust.lastAddress);
+
+          if (orderType === 'delivery' && !area && cust.lastArea) {
+            const matchedZone = zones.find(
+              (z) => z.areaName.trim().toLowerCase() === cust.lastArea.trim().toLowerCase()
+            );
+            if (matchedZone) {
+              dispatch(
+                setFulfillment({
+                  orderType: 'delivery',
+                  area: matchedZone.areaName,
+                  deliveryFee: Number(matchedZone.deliveryFee || 0),
+                })
+              );
+            }
+          }
+          if (hasRealName || cust.lastAddress || (cust.completedOrders || 0) > 0) {
+            setRecognizedHint(
+              `Welcome back, ${hasRealName ? cust.name : 'valued guest'}!`
+            );
+          }
+          saveCustomer({
+            phone: cust.phone || cleaned,
+            name: cust.name,
+            lastArea: cust.lastArea,
+            lastAddress: cust.lastAddress,
+            completedOrders: cust.completedOrders,
+          });
+        }
+        return true;
+      } catch {
+        setPhoneLock({ status: 'ok', phone: cleaned });
+        return true;
       }
-      if (hasRealName || cust.lastAddress || (cust.completedOrders || 0) > 0) {
-        setRecognizedHint(
-          `Welcome back, ${hasRealName ? cust.name : 'valued guest'}!`
-        );
+    },
+    [address, area, dispatch, name, orderType, zones]
+  );
+
+  useEffect(() => {
+    const cleaned = phone.trim();
+    if (!PK_PHONE_REGEX.test(cleaned)) {
+      const resetTimer = setTimeout(() => {
+        setPhoneLock({ status: 'ok', phone: '' });
+        setPinInput('');
+        setPinError('');
+      }, 0);
+      return () => clearTimeout(resetTimer);
+    }
+
+    const timer = setTimeout(() => {
+      checkPhoneLock(cleaned);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [phone, checkPhoneLock]);
+
+  const handlePhoneBlur = () => {
+    checkPhoneLock(phone);
+  };
+
+  const handleUnlockPin = async () => {
+    const cleaned = phone.trim();
+    const cleanPin = pinInput.replace(/\D/g, '').slice(0, 4);
+    if (!/^\d{4}$/.test(cleanPin)) {
+      setPinError('Please enter your 4-digit PIN.');
+      return;
+    }
+
+    setPinLoading(true);
+    setPinError('');
+    try {
+      if (phoneLock.status === 'needs_set_pin') {
+        await setCustomerPinApi(cleaned, { pin: cleanPin });
+      } else {
+        await unlockCustomerWithPinApi(cleaned, cleanPin);
       }
-      saveCustomer({
-        phone: cust.phone || cleaned,
-        name: cust.name,
-        lastArea: cust.lastArea,
-        lastAddress: cust.lastAddress,
-        completedOrders: cust.completedOrders,
-      });
-    } catch {
-      // Silent fallback if guest is new
+      setPinInput('');
+      setFormError('');
+      await checkPhoneLock(cleaned);
+    } catch (err) {
+      setPinError(err.response?.data?.message || 'Incorrect 4-digit PIN.');
+    } finally {
+      setPinLoading(false);
     }
   };
 
@@ -173,6 +252,16 @@ export function useCheckout() {
       setFormError('Please enter your table number.');
       return;
     }
+
+    // Verify device/PIN ownership BEFORE placing order
+    const canProceed = await checkPhoneLock(phone);
+    if (!canProceed) {
+      setFormError(
+        'Please unlock your existing account with your 4-digit PIN above (or use another mobile number) before placing an order.'
+      );
+      return;
+    }
+
     if (activePaymentMethod !== 'cod' && !screenshotFile && !transactionId.trim()) {
       setFormError('Please enter the Transaction ID or attach your payment screenshot.');
       return;
@@ -292,6 +381,13 @@ export function useCheckout() {
     screenshotFile,
     setScreenshotFile,
     recognizedHint,
+    phoneLock,
+    pinInput,
+    setPinInput,
+    pinLoading,
+    pinError,
+    setPinError,
+    handleUnlockPin,
     submitting,
     formError,
     handlePhoneBlur,

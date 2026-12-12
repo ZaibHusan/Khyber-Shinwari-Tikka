@@ -13,7 +13,7 @@ import {
   UtensilsCrossed,
   ShoppingBag,
   X,
-  Copy,
+  Download,
   Sparkles,
   ExternalLink,
   ListOrdered,
@@ -145,11 +145,7 @@ function OptionPickerModal({ item, onClose, onConfirm }) {
 function TableQrModal({
   table,
   url,
-  baseUrl,
-  onChangeBaseUrl,
   onClose,
-  onPrint,
-  onCopy,
 }) {
   const [qrDataUrl, setQrDataUrl] = useState('');
 
@@ -158,7 +154,7 @@ function TableQrModal({
     let active = true;
     QRCode.toDataURL(url, {
       margin: 2,
-      width: 240,
+      width: 480,
       color: { dark: '#1D1A17', light: '#FFFFFF' },
     })
       .then((dataUrl) => {
@@ -172,6 +168,66 @@ function TableQrModal({
 
   if (!table) return null;
 
+  const handleDownloadPng = () => {
+    if (!qrDataUrl) return;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 900;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#E4DCD2';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+      ctx.fillStyle = '#1D1A17';
+      ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('KHYBER SHINWARI TIKKA', canvas.width / 2, 86);
+
+      const pillW = 280;
+      const pillH = 54;
+      const pillX = (canvas.width - pillW) / 2;
+      const pillY = 112;
+      ctx.fillStyle = '#C83D2D';
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 27);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 26px system-ui, -apple-system, sans-serif';
+      ctx.fillText(table.name, canvas.width / 2, pillY + 36);
+
+      const qrSize = 460;
+      const qrX = (canvas.width - qrSize) / 2;
+      const qrY = 205;
+      ctx.strokeStyle = '#1D1A17';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
+      ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
+
+      ctx.fillStyle = '#3E3833';
+      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Scan to View Menu & Order', canvas.width / 2, 745);
+
+      ctx.fillStyle = '#7A7269';
+      ctx.font = '500 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Point your phone camera at this QR code', canvas.width / 2, 785);
+
+      const safeName = String(table.name || 'Table').replace(/[^a-z0-9_-]+/gi, '-');
+      const link = document.createElement('a');
+      link.download = `KST-${safeName}-QR.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+    img.src = qrDataUrl;
+  };
+
   return (
     <div className="dash-modal-backdrop" onClick={onClose}>
       <div
@@ -183,10 +239,7 @@ function TableQrModal({
       >
         <div className="dash-modal-head">
           <div>
-            <h3>{table.name} - Customer Order QR</h3>
-            <small>
-              Guest scans this QR on phone -&gt; opens your real website menu directly
-            </small>
+            <h3>{table.name} · Table QR</h3>
           </div>
           <button type="button" className="dash-modal-close" onClick={onClose}>
             <X size={18} />
@@ -195,44 +248,35 @@ function TableQrModal({
 
         <div className="dash-qr-preview-body">
           <div className="dash-qr-stand-card">
-            <span className="dash-qr-brand">KHYBER SHINWARI TIKKA</span>
-            <strong className="dash-qr-table-pill">{table.name}</strong>
+            <div className="dash-qr-stand-top">
+              <span className="dash-qr-brand">KHYBER SHINWARI TIKKA</span>
+              <strong className="dash-qr-table-pill">{table.name}</strong>
+            </div>
             <div className="dash-qr-frame">
               {qrDataUrl && <img src={qrDataUrl} alt={`QR code for ${table.name}`} />}
             </div>
             <span className="dash-qr-scan-hint">
-              Scan with Phone Camera to View Menu &amp; Order
+              Scan to View Menu &amp; Order
             </span>
           </div>
-
-          <div className="dash-qr-url-edit">
-            <label>Storefront URL (Use Wi-Fi IP e.g. 192.168.x.x:5173 or Live Domain)</label>
-            <input
-              type="url"
-              className="dash-input"
-              value={baseUrl}
-              onChange={(e) => onChangeBaseUrl(e.target.value)}
-              placeholder="http://192.168.184.1:5173"
-            />
-          </div>
-
-          <p className="dash-qr-url">{url}</p>
         </div>
 
-        <div className="dash-modal-foot dash-qr-foot-actions">
-          <button type="button" className="dash-btn-soft" onClick={() => onCopy(url)}>
-            <Copy size={14} /> Copy
-          </button>
+        <div className="dash-modal-foot dash-qr-simple-foot">
           <a
             href={url}
             target="_blank"
             rel="noreferrer"
             className="dash-btn-soft"
           >
-            <ExternalLink size={14} /> Test Page
+            <ExternalLink size={15} /> Open Page
           </a>
-          <button type="button" className="dash-modal-confirm" onClick={() => onPrint(table.name)}>
-            <Printer size={14} /> Print QR Card
+          <button
+            type="button"
+            className="dash-modal-confirm"
+            onClick={handleDownloadPng}
+            disabled={!qrDataUrl}
+          >
+            <Download size={15} /> Download PNG
           </button>
         </div>
       </div>
