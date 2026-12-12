@@ -291,6 +291,69 @@
   color: #92400e;
 }
 
+.kst_co_pin_forgot_row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.kst_co_pin_wa_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 9px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  width: fit-content;
+}
+
+.kst_co_pin_wa_btn:hover {
+  background: #15803d;
+}
+
+.kst_co_pin_gate.is-blocked {
+  background: #fef2f2;
+  border-color: #ef4444;
+}
+
+.kst_co_pin_gate.is-blocked .kst_co_pin_gate_head {
+  color: #b91c1c;
+}
+
+.kst_co_pin_gate.is-blocked .kst_co_pin_gate_desc {
+  color: #7f1d1d;
+}
+
+.kst_co_blocked_actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kst_co_pin_call_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 9px;
+  background: #141414;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  width: fit-content;
+}
+
+.kst_co_pin_call_btn:hover {
+  background: #27272a;
+}
+
 .kst_co_addr_group {
   border: 1.5px solid #e4e4e7;
   border-radius: 10px;
@@ -438,46 +501,76 @@
   overflow: hidden;
 }
 
-.kst_co_wallet_row {
+.kst_co_wallet_head {
+  margin-bottom: 10px;
+}
+
+.kst_co_wallet_head small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #71717a;
+  text-transform: uppercase;
+  display: block;
+}
+
+.kst_co_wallet_head strong {
+  display: block;
+  font-size: 13.5px;
+  color: #141414;
+  margin-top: 2px;
+}
+
+.kst_co_acc_copy_row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  background: #ffffff;
+  border: 1.5px solid #e4e4e7;
+  border-radius: 10px;
+  padding: 9px 12px;
   margin-bottom: 12px;
 }
 
-.kst_co_wallet_row small {
-  font-size: 11px;
+.kst_co_acc_num_wrap {
+  min-width: 0;
+}
+
+.kst_co_acc_label {
+  display: block;
+  font-size: 10.5px;
   font-weight: 700;
   color: #71717a;
   text-transform: uppercase;
 }
 
-.kst_co_wallet_row strong {
-  display: block;
-  font-size: 13.5px;
-  color: #141414;
-}
-
 .kst_co_acc_num {
-  margin: 2px 0 0;
-  font-size: 14.5px;
+  margin: 1px 0 0;
+  font-size: 15px;
   font-weight: 800;
   color: #e31837;
+  letter-spacing: 0.02em;
+  word-break: break-all;
 }
 
 .kst_co_copy_btn {
   min-height: 36px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid #d4d4d8;
-  background: #ffffff;
+  border: 1px solid #141414;
+  background: #141414;
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   cursor: pointer;
+  flex-shrink: 0;
+}
+
+.kst_co_copy_btn:hover {
+  background: #27272a;
 }
 
 .kst_co_wallet_inputs {

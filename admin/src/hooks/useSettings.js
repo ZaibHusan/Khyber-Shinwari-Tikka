@@ -196,6 +196,11 @@ export default function useSettings() {
   };
 
   const addPaymentAccount = (type = 'easypaisa') => {
+    if (paymentAccounts.some((acc) => acc.type === type)) {
+      const label = ACCOUNT_LABELS[type] || 'Bank';
+      showToast(`Only 1 ${label} account is allowed.`, 'error');
+      return false;
+    }
     setPaymentAccounts((prev) => [
       ...prev,
       {
@@ -208,6 +213,7 @@ export default function useSettings() {
         isActive: true,
       },
     ]);
+    return true;
   };
 
   const updatePaymentAccount = (idx, field, value) => {
@@ -247,7 +253,15 @@ export default function useSettings() {
         isActive: a.isActive !== false,
       }));
 
+    const seenTypes = new Set();
     for (const acc of cleanAccounts) {
+      if (seenTypes.has(acc.type)) {
+        const msg = `Only 1 ${ACCOUNT_LABELS[acc.type] || 'Bank'} account is allowed.`;
+        setFormError(msg);
+        showToast(msg, 'error');
+        return;
+      }
+      seenTypes.add(acc.type);
       if (acc.qrPayload) {
         const check = inspectPaymentQr(acc.qrPayload);
         if (!check.valid) {

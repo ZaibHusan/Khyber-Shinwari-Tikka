@@ -358,7 +358,12 @@
   white-space: nowrap;
 }
 
-.set-add-chip-btn:hover {
+.set-add-chip-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.set-add-chip-btn:hover:not(:disabled) {
   background: #C83D2D;
   color: #FFFFFF;
 }
@@ -369,9 +374,95 @@
   color: #252321;
 }
 
-.set-add-chip-btn.secondary:hover {
+.set-add-chip-btn.secondary:hover:not(:disabled) {
   background: #EAEAEA;
   color: #252321;
+}
+
+.set-acc-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.set-acc-summary-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.set-acc-summary-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.set-acc-summary-top strong {
+  font-size: 14px;
+  color: #252321;
+}
+
+.set-acc-summary-info small {
+  font-size: 12px;
+  color: #6B645D;
+}
+
+.set-acc-status-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.set-acc-status-pill.is-on {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.set-acc-status-pill.is-off {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.set-acc-status-pill.is-qr {
+  background: #fff7e6;
+  color: #9a5b00;
+}
+
+.set-acc-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.set-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #d9d0c5;
+  background: #ffffff;
+  color: #252321;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.set-more-btn:hover {
+  background: #f5efe6;
+}
+
+.set-acc-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e0d8ce;
 }
 
 .set-empty-note {

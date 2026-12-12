@@ -20,6 +20,8 @@ import {
   AlertCircle,
   Loader2,
   Lock,
+  MessageCircle,
+  Phone,
 } from 'lucide-react';
 import Navbar from '../../components/Navbar/Navbar';
 import LocationModal from '../../components/LocationModal/LocationModal';
@@ -102,6 +104,33 @@ export default function Checkout() {
 
   const selectedAccount = paymentAccounts.find(
     (acc) => acc.type === paymentMethod
+  );
+
+  const rawSupportWa = (settings?.whatsapp || settings?.phone || '03339585884').replace(
+    /\D/g,
+    ''
+  );
+  const supportWaNumber = rawSupportWa.startsWith('0')
+    ? `92${rawSupportWa.slice(1)}`
+    : rawSupportWa;
+  const resetPinWaHref = `https://wa.me/${supportWaNumber}?text=${encodeURIComponent(
+    phone.trim()
+      ? `Assalam-o-Alaikum Khyber Shinwari Tikka! Please reset the 4-digit PIN for my account number: ${phone.trim()}.`
+      : 'Assalam-o-Alaikum Khyber Shinwari Tikka! Please reset my 4-digit account PIN on shinwaritikka.com.'
+  )}`;
+  const contactSupportWaHref = `https://wa.me/${supportWaNumber}?text=${encodeURIComponent(
+    phone.trim()
+      ? `Assalam-o-Alaikum Khyber Shinwari Tikka! My number (${phone.trim()}) is already linked to another phone. Please help me unlock it on my new device.`
+      : 'Assalam-o-Alaikum Khyber Shinwari Tikka! Please help me unlock my account on shinwaritikka.com.'
+  )}`;
+  const blockedWaHref = `https://wa.me/${supportWaNumber}?text=${encodeURIComponent(
+    phone.trim()
+      ? `Assalam-o-Alaikum Khyber Shinwari Tikka! My number (${phone.trim()}) is showing blocked. Please review and unblock my account.`
+      : 'Assalam-o-Alaikum Khyber Shinwari Tikka! My number is showing blocked. Please help unblock my account.'
+  )}`;
+  const supportTelNumber = (settings?.phone || settings?.whatsapp || '03339585884').replace(
+    /[^\d+]/g,
+    ''
   );
 
   const ModeIcon =
@@ -208,24 +237,67 @@ export default function Checkout() {
                 </label>
 
                 {phoneLock?.status && phoneLock.status !== 'ok' && (
-                  <div className="kst_co_pin_gate">
+                  <div
+                    className={`kst_co_pin_gate ${
+                      phoneLock.status === 'blocked' ? 'is-blocked' : ''
+                    }`}
+                  >
                     <div className="kst_co_pin_gate_head">
-                      <Lock size={15} />
+                      {phoneLock.status === 'blocked' ? (
+                        <AlertCircle size={16} />
+                      ) : (
+                        <Lock size={15} />
+                      )}
                       <strong>
-                        {phoneLock.status === 'needs_pin'
-                          ? 'Existing Account Found — Enter 4-Digit PIN'
-                          : phoneLock.status === 'needs_set_pin'
-                            ? 'PIN Reset Approved — Set New 4-Digit PIN'
-                            : 'Account Exists on Another Device'}
+                        {phoneLock.status === 'blocked'
+                          ? 'Your Number Is Blocked'
+                          : phoneLock.status === 'needs_pin'
+                            ? 'Existing Account Found — Enter 4-Digit PIN'
+                            : phoneLock.status === 'needs_set_pin'
+                              ? 'PIN Reset Approved — Set New 4-Digit PIN'
+                              : 'Account Exists on Another Device'}
                       </strong>
                     </div>
 
-                    {phoneLock.status === 'locked_other_device' ? (
-                      <p className="kst_co_pin_gate_desc">
-                        This mobile number already has an account on another phone without a PIN.
-                        Please ask the restaurant to reset your PIN, or enter a different mobile
-                        number to place your order.
-                      </p>
+                    {phoneLock.status === 'blocked' ? (
+                      <>
+                        <p className="kst_co_pin_gate_desc">
+                          This mobile number is currently blocked from ordering. Please contact the
+                          restaurant on WhatsApp or call us directly so our team can unblock you.
+                        </p>
+                        <div className="kst_co_blocked_actions">
+                          <a
+                            href={blockedWaHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="kst_co_pin_wa_btn"
+                          >
+                            <MessageCircle size={15} /> Contact on WhatsApp
+                          </a>
+                          <a
+                            href={`tel:${supportTelNumber}`}
+                            className="kst_co_pin_call_btn"
+                          >
+                            <Phone size={15} /> Call {settings?.phone || '0333-9585884'}
+                          </a>
+                        </div>
+                      </>
+                    ) : phoneLock.status === 'locked_other_device' ? (
+                      <>
+                        <p className="kst_co_pin_gate_desc">
+                          This mobile number already has an account on another phone without a PIN.
+                          Please contact us on WhatsApp to unlock it, or enter a different mobile
+                          number to place your order.
+                        </p>
+                        <a
+                          href={contactSupportWaHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="kst_co_pin_wa_btn"
+                        >
+                          <MessageCircle size={15} /> Contact on WhatsApp
+                        </a>
+                      </>
                     ) : (
                       <>
                         <p className="kst_co_pin_gate_desc">
@@ -261,10 +333,19 @@ export default function Checkout() {
                         </div>
                         {pinError && <p className="kst_co_pin_gate_err">{pinError}</p>}
                         {phoneLock.status === 'needs_pin' && (
-                          <small className="kst_co_pin_gate_hint">
-                            Forgot PIN? Ask the restaurant to reset it, or use a different mobile
-                            number.
-                          </small>
+                          <div className="kst_co_pin_forgot_row">
+                            <small className="kst_co_pin_gate_hint">
+                              Forgot PIN? Reset via WhatsApp or use a different mobile number.
+                            </small>
+                            <a
+                              href={resetPinWaHref}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="kst_co_pin_wa_btn"
+                            >
+                              <MessageCircle size={15} /> Reset PIN on WhatsApp
+                            </a>
+                          </div>
                         )}
                       </>
                     )}
@@ -436,14 +517,18 @@ export default function Checkout() {
               {/* Selected Online Account Details + Screenshot/TID */}
               {paymentMethod !== 'cod' && selectedAccount && (
                 <div className="kst_co_wallet_box">
-                  <div className="kst_co_wallet_row">
-                    <div>
-                      <small>
-                        {selectedAccount.bankName ||
-                          ACCOUNT_LABELS[selectedAccount.type]}{' '}
-                        Account
-                      </small>
-                      <strong>{selectedAccount.accountTitle}</strong>
+                  <div className="kst_co_wallet_head">
+                    <small>
+                      {selectedAccount.bankName ||
+                        ACCOUNT_LABELS[selectedAccount.type]}{' '}
+                      Account
+                    </small>
+                    <strong>Account Title: {selectedAccount.accountTitle}</strong>
+                  </div>
+
+                  <div className="kst_co_acc_copy_row">
+                    <div className="kst_co_acc_num_wrap">
+                      <span className="kst_co_acc_label">Account / Mobile Number</span>
                       <p className="kst_co_acc_num">
                         {selectedAccount.accountNumber}
                       </p>
@@ -460,11 +545,11 @@ export default function Checkout() {
                     >
                       {copiedKey === selectedAccount.type ? (
                         <>
-                          <Check size={14} /> Copied
+                          <Check size={14} /> Number Copied
                         </>
                       ) : (
                         <>
-                          <Copy size={14} /> Copy
+                          <Copy size={14} /> Copy Number
                         </>
                       )}
                     </button>
@@ -668,6 +753,10 @@ export default function Checkout() {
                 {submitting ? (
                   <>
                     <Loader2 size={17} className="kst_spin" /> Placing Order...
+                  </>
+                ) : phoneLock?.status === 'blocked' ? (
+                  <>
+                    <AlertCircle size={17} /> Number Blocked — Contact Restaurant
                   </>
                 ) : phoneLock?.status && phoneLock.status !== 'ok' ? (
                   <>

@@ -14,6 +14,8 @@ import {
   Landmark,
   ShieldCheck,
   Mail,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
@@ -25,6 +27,7 @@ import './Settings.css';
 
 export default function Settings() {
   const [activeTab, setActiveTab] = useState('store');
+  const [expandedAccounts, setExpandedAccounts] = useState({});
 
   const {
     banners,
@@ -444,32 +447,35 @@ export default function Settings() {
           <div className="set-divider" />
 
           <div className="set-accounts-head">
-            <strong>Online Payment Accounts (Easypaisa, JazzCash & Bank)</strong>
+            <strong>Online Payment Accounts (Max 1 Easypaisa, 1 JazzCash &amp; 1 Bank)</strong>
             <div className="set-accounts-btns">
-              <button
-                type="button"
-                className="set-add-chip-btn"
-                onClick={() => addPaymentAccount('easypaisa')}
-              >
-                <Plus size={14} />
-                <span>Easypaisa</span>
-              </button>
-              <button
-                type="button"
-                className="set-add-chip-btn"
-                onClick={() => addPaymentAccount('jazzcash')}
-              >
-                <Plus size={14} />
-                <span>JazzCash</span>
-              </button>
-              <button
-                type="button"
-                className="set-add-chip-btn secondary"
-                onClick={() => addPaymentAccount('bank')}
-              >
-                <Plus size={14} />
-                <span>Bank</span>
-              </button>
+              {[
+                { type: 'easypaisa', label: 'Easypaisa' },
+                { type: 'jazzcash', label: 'JazzCash' },
+                { type: 'bank', label: 'Bank', secondary: true },
+              ].map((btn) => {
+                const exists = paymentAccounts.some((a) => a.type === btn.type);
+                return (
+                  <button
+                    key={btn.type}
+                    type="button"
+                    disabled={exists}
+                    className={`set-add-chip-btn ${btn.secondary ? 'secondary' : ''}`}
+                    onClick={() => {
+                      const added = addPaymentAccount(btn.type);
+                      if (added) {
+                        setExpandedAccounts((prev) => ({
+                          ...prev,
+                          [paymentAccounts.length]: true,
+                        }));
+                      }
+                    }}
+                  >
+                    {!exists && <Plus size={14} />}
+                    <span>{exists ? `${btn.label} ✓` : btn.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -479,83 +485,140 @@ export default function Settings() {
             </p>
           ) : (
             <div className="set-list-stack">
-              {paymentAccounts.map((acc, idx) => (
-                <div key={acc._id || idx} className="set-sub-card">
-                  <div className="set-acc-grid">
-                    <div className="set-field">
-                      <label>Type</label>
-                      <select
-                        value={acc.type}
-                        onChange={(e) =>
-                          updatePaymentAccount(idx, 'type', e.target.value)
-                        }
-                      >
-                        <option value="easypaisa">Easypaisa</option>
-                        <option value="jazzcash">JazzCash</option>
-                        <option value="bank">Bank Transfer</option>
-                      </select>
+              {paymentAccounts.map((acc, idx) => {
+                const rowKey = acc._id || idx;
+                const isExpanded = Boolean(expandedAccounts[rowKey] || expandedAccounts[idx]);
+                const typeTitle =
+                  acc.bankName?.trim() ||
+                  (acc.type === 'easypaisa'
+                    ? 'Easypaisa'
+                    : acc.type === 'jazzcash'
+                      ? 'JazzCash'
+                      : 'Bank Transfer');
+                const toggleExpand = () =>
+                  setExpandedAccounts((prev) => ({
+                    ...prev,
+                    [rowKey]: !isExpanded,
+                    ...(acc._id ? {} : { [idx]: !isExpanded }),
+                  }));
+
+                return (
+                  <div key={rowKey} className="set-sub-card">
+                    <div className="set-acc-summary">
+                      <div className="set-acc-summary-info">
+                        <div className="set-acc-summary-top">
+                          <strong>{typeTitle}</strong>
+                          <span
+                            className={`set-acc-status-pill ${
+                              acc.isActive !== false ? 'is-on' : 'is-off'
+                            }`}
+                          >
+                            {acc.isActive !== false ? 'Visible' : 'Hidden'}
+                          </span>
+                          {acc.qrPayload && (
+                            <span className="set-acc-status-pill is-qr">QR Ready</span>
+                          )}
+                        </div>
+                        <small>
+                          {acc.accountTitle || 'No title yet'}
+                          {acc.accountNumber ? ` · ${acc.accountNumber}` : ''}
+                        </small>
+                      </div>
+
+                      <div className="set-acc-summary-actions">
+                        <button
+                          type="button"
+                          className="set-more-btn"
+                          onClick={toggleExpand}
+                        >
+                          <span>{isExpanded ? 'Hide' : 'More'}</span>
+                          {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                        </button>
+                        <button
+                          type="button"
+                          className="set-del-btn"
+                          onClick={() => removePaymentAccount(idx)}
+                        >
+                          <Trash2 size={14} />
+                          <span>Remove</span>
+                        </button>
+                      </div>
                     </div>
-                    <div className="set-field">
-                      <label>Bank / Wallet Name</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Easypaisa or Meezan Bank"
-                        value={acc.bankName}
-                        onChange={(e) =>
-                          updatePaymentAccount(idx, 'bankName', e.target.value)
-                        }
-                      />
-                    </div>
-                    <div className="set-field">
-                      <label>Account Title</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Khyber Shinwari Tikka"
-                        value={acc.accountTitle}
-                        onChange={(e) =>
-                          updatePaymentAccount(idx, 'accountTitle', e.target.value)
-                        }
-                      />
-                    </div>
-                    <div className="set-field">
-                      <label>Account / Mobile / IBAN</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. 0300-1234567"
-                        value={acc.accountNumber}
-                        onChange={(e) =>
-                          updatePaymentAccount(idx, 'accountNumber', e.target.value)
-                        }
-                      />
-                    </div>
+
+                    {isExpanded && (
+                      <div className="set-acc-details-body">
+                        <div className="set-acc-grid">
+                          <div className="set-field">
+                            <label>Type</label>
+                            <select
+                              value={acc.type}
+                              onChange={(e) =>
+                                updatePaymentAccount(idx, 'type', e.target.value)
+                              }
+                            >
+                              <option value="easypaisa">Easypaisa</option>
+                              <option value="jazzcash">JazzCash</option>
+                              <option value="bank">Bank Transfer</option>
+                            </select>
+                          </div>
+                          <div className="set-field">
+                            <label>Bank / Wallet Name</label>
+                            <input
+                              type="text"
+                              placeholder="e.g. Easypaisa or Meezan Bank"
+                              value={acc.bankName}
+                              onChange={(e) =>
+                                updatePaymentAccount(idx, 'bankName', e.target.value)
+                              }
+                            />
+                          </div>
+                          <div className="set-field">
+                            <label>Account Title</label>
+                            <input
+                              type="text"
+                              placeholder="e.g. Khyber Shinwari Tikka"
+                              value={acc.accountTitle}
+                              onChange={(e) =>
+                                updatePaymentAccount(idx, 'accountTitle', e.target.value)
+                              }
+                            />
+                          </div>
+                          <div className="set-field">
+                            <label>Account / Mobile / IBAN</label>
+                            <input
+                              type="text"
+                              placeholder="e.g. 0300-1234567"
+                              value={acc.accountNumber}
+                              onChange={(e) =>
+                                updatePaymentAccount(idx, 'accountNumber', e.target.value)
+                              }
+                            />
+                          </div>
+                        </div>
+
+                        <PaymentQrAccountSection
+                          account={acc}
+                          idx={idx}
+                          onUpdateAccount={updatePaymentAccount}
+                        />
+
+                        <div className="set-sub-card-foot">
+                          <label className="set-mini-check">
+                            <input
+                              type="checkbox"
+                              checked={acc.isActive !== false}
+                              onChange={(e) =>
+                                updatePaymentAccount(idx, 'isActive', e.target.checked)
+                              }
+                            />
+                            <span>Show at Checkout</span>
+                          </label>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <PaymentQrAccountSection
-                    account={acc}
-                    idx={idx}
-                    onUpdateAccount={updatePaymentAccount}
-                  />
-                  <div className="set-sub-card-foot">
-                    <label className="set-mini-check">
-                      <input
-                        type="checkbox"
-                        checked={acc.isActive !== false}
-                        onChange={(e) =>
-                          updatePaymentAccount(idx, 'isActive', e.target.checked)
-                        }
-                      />
-                      <span>Show at Checkout</span>
-                    </label>
-                    <button
-                      type="button"
-                      className="set-del-btn"
-                      onClick={() => removePaymentAccount(idx)}
-                    >
-                      <Trash2 size={14} />
-                      <span>Remove</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

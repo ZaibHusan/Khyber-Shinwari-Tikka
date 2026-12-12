@@ -495,12 +495,15 @@ export const getCustomerProfileService = async (phone, rawDeviceToken = '') => {
   }
 
   const customer = await Customer.findOne({ phone: cleanPhone })
-    .select('name phone lastArea lastAddress completedOrders pinHash pinResetPending deviceTokens')
+    .select(
+      'name phone lastArea lastAddress completedOrders pinHash pinResetPending deviceTokens isBlocked'
+    )
     .lean();
 
   if (!customer) {
     return {
       exists: false,
+      isBlocked: false,
       deviceVerified: false,
       hasPin: false,
       pinResetPending: false,
@@ -516,10 +519,12 @@ export const getCustomerProfileService = async (phone, rawDeviceToken = '') => {
   );
   const hasPin = Boolean(customer.pinHash);
   const pinResetPending = Boolean(customer.pinResetPending && !hasPin);
+  const isBlocked = Boolean(customer.isBlocked);
 
   if (!isKnownDevice) {
     return {
       exists: true,
+      isBlocked,
       deviceVerified: false,
       hasPin,
       pinResetPending,
@@ -583,6 +588,7 @@ export const getCustomerProfileService = async (phone, rawDeviceToken = '') => {
 
   return {
     exists: true,
+    isBlocked,
     deviceVerified: true,
     hasPin,
     customer: {
@@ -611,9 +617,6 @@ export const setCustomerPinService = async (
   const customer = await Customer.findOne({ phone: cleanPhone });
   if (!customer) {
     throw createError('No account found for this phone number yet. Place an order first.', 404);
-  }
-  if (customer.isBlocked) {
-    throw createError('This phone number is restricted. Please contact the restaurant.', 403);
   }
 
   const tokenHash = hashDeviceToken(rawDeviceToken);
@@ -664,9 +667,6 @@ export const unlockCustomerWithPinService = async (phone, pin, rawDeviceToken = 
   const customer = await Customer.findOne({ phone: cleanPhone });
   if (!customer) {
     throw createError('No account found for this phone number.', 404);
-  }
-  if (customer.isBlocked) {
-    throw createError('This phone number is restricted. Please contact the restaurant.', 403);
   }
   if (!customer.pinHash) {
     throw createError('No 4-digit PIN has been set for this number yet.', 400);

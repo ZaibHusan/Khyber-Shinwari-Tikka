@@ -120,6 +120,12 @@ export function useCheckout() {
         const res = await getCustomerProfileApi(cleaned);
         const data = res.data?.data;
 
+        if (data?.isBlocked) {
+          setRecognizedHint('');
+          setPhoneLock({ status: 'blocked', phone: cleaned });
+          return false;
+        }
+
         if (data?.exists && !data?.deviceVerified) {
           setRecognizedHint('');
           if (data.hasPin) {

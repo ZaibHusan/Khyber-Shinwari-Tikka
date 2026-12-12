@@ -27,6 +27,8 @@ import {
   ShieldCheck,
   Lock,
   KeyRound,
+  AlertCircle,
+  MessageCircle,
 } from 'lucide-react';
 import Navbar from '../../components/Navbar/Navbar';
 import LocationModal from '../../components/LocationModal/LocationModal';
@@ -1084,6 +1086,44 @@ export default function Profile() {
               </div>
             </header>
 
+            {profileData?.isBlocked && (
+              <div className="profile_blocked_banner">
+                <div className="profile_blocked_head">
+                  <AlertCircle size={17} />
+                  <strong>Account Blocked From Placing Orders</strong>
+                </div>
+                <p>
+                  You can still view your past orders below, but new orders are paused for this
+                  number. Please contact our team on WhatsApp or call us to unblock your account.
+                </p>
+                <div className="profile_blocked_actions">
+                  <a
+                    href={`https://wa.me/${
+                      supportWaDigits.startsWith('0')
+                        ? `92${supportWaDigits.slice(1)}`
+                        : supportWaDigits
+                    }?text=${encodeURIComponent(
+                      `Assalam-o-Alaikum Khyber Shinwari Tikka! My number (${searchedPhone}) is showing blocked. Please review and unblock my account.`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="profile_blocked_wa_btn"
+                  >
+                    <MessageCircle size={15} /> Contact on WhatsApp
+                  </a>
+                  <a
+                    href={`tel:${(settings?.phone || settings?.whatsapp || '03339585884').replace(
+                      /[^\d+]/g,
+                      ''
+                    )}`}
+                    className="profile_blocked_call_btn"
+                  >
+                    <Phone size={15} /> Call {settings?.phone || '0333-9585884'}
+                  </a>
+                </div>
+              </div>
+            )}
+
             {/* Inline Edit Form */}
             {isEditing && (
               <form className="profile_edit_card" onSubmit={handleSaveProfile}>
@@ -1408,15 +1448,19 @@ export default function Profile() {
 
                           <button
                             type="button"
-                            disabled={!isCompleted && !isCancelled}
+                            disabled={profileData?.isBlocked || (!isCompleted && !isCancelled)}
                             className={`reorder_btn ${
-                              isCompleted || isCancelled ? 'is-highlight' : ''
+                              !profileData?.isBlocked && (isCompleted || isCancelled)
+                                ? 'is-highlight'
+                                : ''
                             }`}
                             onClick={() => handleReorder(order)}
                             title={
-                              !isCompleted && !isCancelled
-                                ? 'Available once order is completed or cancelled'
-                                : 'Add items to cart and order again'
+                              profileData?.isBlocked
+                                ? 'Account is blocked from placing new orders'
+                                : !isCompleted && !isCancelled
+                                  ? 'Available once order is completed or cancelled'
+                                  : 'Add items to cart and order again'
                             }
                           >
                             <RotateCw size={13} />
