@@ -13,6 +13,7 @@ import {
   AlertCircle,
   Landmark,
   ShieldCheck,
+  Mail,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
@@ -62,6 +63,14 @@ export default function Settings() {
     setPhone,
     whatsapp,
     setWhatsapp,
+    emailNotifyEnabled,
+    handleToggleEmailNotify,
+    emailNotifyTo,
+    handleEmailAddressChange,
+    smtpConfigured,
+    testingEmail,
+    emailTestStatus,
+    handleTestEmail,
     bannerPreview,
     bannerTitle,
     setBannerTitle,
@@ -584,6 +593,97 @@ export default function Settings() {
                 onChange={(e) => setWhatsapp(e.target.value)}
               />
             </div>
+          </div>
+
+          <div
+            style={{
+              marginTop: 22,
+              paddingTop: 18,
+              borderTop: '1px solid rgba(37, 35, 33, 0.08)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+            }}
+          >
+            <div className="set-card-head" style={{ marginBottom: 0 }}>
+              <div className="set-card-icon">
+                <Mail size={18} />
+              </div>
+              <div>
+                <h2>Order Email Alerts (Gmail)</h2>
+                <p>
+                  Receive an instant email with full bill details whenever a customer places an
+                  online order.
+                </p>
+              </div>
+            </div>
+
+            {!smtpConfigured && (
+              <div className="set-alert-error">
+                <AlertCircle size={15} />
+                <span>
+                  Server Gmail SMTP credentials are not configured in backend .env yet.
+                </span>
+              </div>
+            )}
+
+            <div className="set-row-2" style={{ alignItems: 'flex-end' }}>
+              <div className="set-field">
+                <label>Receiver Gmail (Owner or Hotel Email)</label>
+                <input
+                  type="email"
+                  placeholder="e.g. shinwaritikka.peshawar@gmail.com"
+                  value={emailNotifyTo}
+                  onChange={(e) => handleEmailAddressChange(e.target.value)}
+                />
+              </div>
+              <div>
+                <button
+                  type="button"
+                  className="set-kpra-test-btn"
+                  onClick={handleTestEmail}
+                  disabled={testingEmail || !smtpConfigured || !emailNotifyTo.trim()}
+                >
+                  <Mail size={15} />
+                  <span>{testingEmail ? 'Sending Test...' : 'Send Test Email'}</span>
+                </button>
+              </div>
+            </div>
+
+            {emailTestStatus && (
+              <div
+                style={{
+                  padding: '9px 12px',
+                  borderRadius: 10,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  background: emailTestStatus.ok ? '#ecfdf5' : '#fef2f2',
+                  border: `1px solid ${emailTestStatus.ok ? '#a7f3d0' : '#fecaca'}`,
+                  color: emailTestStatus.ok ? '#047857' : '#b91c1c',
+                }}
+              >
+                {emailTestStatus.ok ? '✓ ' : ''}
+                {emailTestStatus.message}
+              </div>
+            )}
+
+            <label className={`set-gate-toggle ${emailNotifyEnabled ? 'open' : 'closed'}`}>
+              <div>
+                <strong>
+                  {emailNotifyEnabled ? 'Order Emails: ON' : 'Order Emails: OFF'}
+                </strong>
+                <span>
+                  {emailNotifyEnabled
+                    ? `New website orders will be sent to ${emailNotifyTo.trim()}.`
+                    : 'Enter a receiver Gmail above, test it, then turn ON.'}
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={emailNotifyEnabled}
+                onChange={(e) => handleToggleEmailNotify(e.target.checked)}
+              />
+            </label>
           </div>
         </section>
         )}

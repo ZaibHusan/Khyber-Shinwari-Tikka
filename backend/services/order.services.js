@@ -4,6 +4,7 @@ import Product from '../models/Product.model.js';
 import Deal from '../models/Deal.model.js';
 import Drink from '../models/Drink.model.js';
 import { getOrCreateSettings, isStoreCurrentlyOpen } from './settings.services.js';
+import { sendOrderAlertEmail } from './email.services.js';
 import { uploadToCloudinary, deleteFromCloudinary } from '../utils/cloudinary.util.js';
 import { emitNewWebOrder, emitOrderUpdated, emitOrderDeleted } from '../config/socket.js';
 import { calculateOrderTax } from '../utils/kpra.util.js';
@@ -456,6 +457,15 @@ export const placeOrderService = async (data, file, rawDeviceToken = '') => {
   const orderObj = order.toObject ? order.toObject() : order;
   orderObj.customerCompletedOrders = Number(customerRecord?.completedOrders || 0);
   emitNewWebOrder(orderObj);
+  sendOrderAlertEmail(orderObj, settings)
+    .then((res) => {
+      if (res?.skipped) {
+        console.log(`Order Email Skipped (#${orderObj.orderCode}):`, res.reason);
+      } else {
+        console.log(`Order Email Sent (#${orderObj.orderCode}) ->`, res?.accepted?.[0] || settings?.emailNotifyTo);
+      }
+    })
+    .catch((err) => console.error('Order Email Error:', err.message));
   return {
     order: orderObj,
     hasPin: Boolean(updatedCustomer?.pinHash),

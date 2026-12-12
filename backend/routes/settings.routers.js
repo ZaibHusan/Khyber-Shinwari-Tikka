@@ -6,6 +6,7 @@ import {
   addBanner,
   deleteBanner,
   testKpraConnection,
+  testEmailNotification,
 } from '../controllers/settings.controllers.js';
 import { authenticateAdmin } from '../middlewears/auth.middlewears.js';
 import { validateBody } from '../middlewears/middlewear.validator.js';
@@ -24,6 +25,7 @@ settingsRouter.get('/', getPublicSettings);
 settingsRouter.get('/admin', authenticateAdmin, getAdminSettings);
 settingsRouter.put('/', authenticateAdmin, validateBody(updateSettingsSchema), updateSettings);
 settingsRouter.post('/kpra/test', authenticateAdmin, testKpraConnection);
+settingsRouter.post('/email/test', authenticateAdmin, testEmailNotification);
 
 // Hero Banners
 settingsRouter.post(

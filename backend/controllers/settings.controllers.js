@@ -6,6 +6,8 @@ import {
   deleteBannerService,
 } from '../services/settings.services.js';
 import { testKpraConnectionService } from '../services/kpra.services.js';
+import { sendTestOrderEmail } from '../services/email.services.js';
+import { getOrCreateSettings } from '../services/settings.services.js';
 
 // GET /api/settings (Public)
 export const getPublicSettings = async (req, res) => {
@@ -95,5 +97,25 @@ export const testKpraConnection = async (req, res) => {
   } catch (error) {
     console.error('Test KPRA Connection Error:', error);
     return res.status(500).json({ success: false, message: 'Failed to test KPRA connection' });
+  }
+};
+
+// POST /api/settings/email/test (Protected)
+export const testEmailNotification = async (req, res) => {
+  try {
+    const settings = await getOrCreateSettings();
+    const targetEmail = String(req.body?.emailNotifyTo || settings.emailNotifyTo || '').trim();
+    const result = await sendTestOrderEmail(targetEmail);
+    return res.status(200).json({
+      success: true,
+      message: `Test email sent to ${result.to}`,
+      data: result,
+    });
+  } catch (error) {
+    console.error('Test Email Notification Error:', error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Failed to send test email. Check SMTP settings.',
+    });
   }
 };

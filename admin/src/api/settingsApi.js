@@ -19,3 +19,7 @@ export const deleteBannerApi = (bannerId) => {
 export const testKpraConnectionApi = (payload = {}) => {
   return api.post('/settings/kpra/test', payload);
 };
+
+export const testEmailNotificationApi = (payload = {}) => {
+  return api.post('/settings/email/test', payload);
+};

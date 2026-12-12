@@ -213,9 +213,9 @@
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.94) 0%,
-    rgba(255, 255, 255, 0.82) 60%,
-    rgba(255, 255, 255, 0.35) 100%
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.88) 68%,
+    rgba(255, 255, 255, 0.62) 100%
   );
   z-index: 1;
 }
@@ -305,8 +305,8 @@
 }
 
 .profile_action_btn.is-primary {
-  background: #c83d2d;
-  border-color: #c83d2d;
+  background: #252321;
+  border-color: #252321;
   color: #ffffff;
 }
 
@@ -982,9 +982,10 @@
 }
 
 .profile_pin_ok_pill {
-  background: rgba(22, 163, 74, 0.2);
-  color: #bbf7d0;
-  padding: 2px 8px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;

@@ -6,6 +6,7 @@ import {
   addBannerApi,
   deleteBannerApi,
   testKpraConnectionApi,
+  testEmailNotificationApi,
 } from '../api/settingsApi';
 import {
   setLoading,
@@ -51,9 +52,14 @@ export default function useSettings() {
   const [maxCodAmount, setMaxCodAmount] = useState('5000');
   const [paymentAccounts, setPaymentAccounts] = useState([]);
 
-  // 4. Contacts
+  // 4. Contacts & Email Notifications
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [emailNotifyEnabled, setEmailNotifyEnabled] = useState(false);
+  const [emailNotifyTo, setEmailNotifyTo] = useState('');
+  const [smtpConfigured, setSmtpConfigured] = useState(true);
+  const [testingEmail, setTestingEmail] = useState(false);
+  const [emailTestStatus, setEmailTestStatus] = useState(null);
 
   // 5. Banners
   const [bannerFile, setBannerFile] = useState(null);
@@ -114,6 +120,9 @@ export default function useSettings() {
     );
     setPhone(s.phone || '');
     setWhatsapp(s.whatsapp || '');
+    setEmailNotifyEnabled(Boolean(s.emailNotifyEnabled));
+    setEmailNotifyTo(s.emailNotifyTo || '');
+    setSmtpConfigured(s.smtpConfigured !== false);
     const k = s.kpra || {};
     setKpraEnabled(Boolean(k.enabled));
     setKpraVerified(Boolean(k.verified));
@@ -267,6 +276,13 @@ export default function useSettings() {
       }
     }
 
+    if (emailNotifyEnabled && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNotifyTo.trim())) {
+      const msg = 'Please enter a valid Receiver Gmail before turning Order Emails ON.';
+      setFormError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+
     try {
       dispatch(setSaving(true));
       const res = await updateSettingsApi({
@@ -284,6 +300,8 @@ export default function useSettings() {
         paymentAccounts: cleanAccounts,
         phone: phone.trim(),
         whatsapp: whatsapp.trim(),
+        emailNotifyEnabled,
+        emailNotifyTo: emailNotifyTo.trim(),
         kpra: {
           enabled: kpraEnabled,
           enableLocal: kpraEnableLocal,
@@ -404,6 +422,50 @@ export default function useSettings() {
     }
   };
 
+  const handleEmailAddressChange = (val) => {
+    setEmailNotifyTo(val);
+    setEmailTestStatus(null);
+    if (!val.trim()) {
+      setEmailNotifyEnabled(false);
+    }
+  };
+
+  const handleToggleEmailNotify = (checked) => {
+    if (checked && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNotifyTo.trim())) {
+      const msg = 'Please enter a valid Receiver Gmail first.';
+      setFormError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+    setFormError('');
+    setEmailNotifyEnabled(checked);
+  };
+
+  const handleTestEmail = async () => {
+    const target = emailNotifyTo.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
+      const msg = 'Please enter a valid Receiver Gmail first.';
+      setEmailTestStatus({ ok: false, message: msg });
+      showToast(msg, 'error');
+      return;
+    }
+    try {
+      setTestingEmail(true);
+      setFormError('');
+      setEmailTestStatus(null);
+      const res = await testEmailNotificationApi({ emailNotifyTo: target });
+      const msg = res.data?.message || `Test email sent to ${target}`;
+      setEmailTestStatus({ ok: true, message: msg });
+      showToast(msg);
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to send test email.';
+      setEmailTestStatus({ ok: false, message: msg });
+      showToast(msg, 'error');
+    } finally {
+      setTestingEmail(false);
+    }
+  };
+
   return {
     banners: data?.banners || [],
     loading,
@@ -441,6 +503,14 @@ export default function useSettings() {
     setPhone,
     whatsapp,
     setWhatsapp,
+    emailNotifyEnabled,
+    handleToggleEmailNotify,
+    emailNotifyTo,
+    handleEmailAddressChange,
+    smtpConfigured,
+    testingEmail,
+    emailTestStatus,
+    handleTestEmail,
     bannerPreview,
     bannerTitle,
     setBannerTitle,

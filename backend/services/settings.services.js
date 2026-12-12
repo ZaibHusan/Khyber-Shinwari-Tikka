@@ -6,6 +6,7 @@ import {
   maskSecret,
   getActiveKpraCredentials,
 } from '../utils/kpra.util.js';
+import { isMailerConfigured } from '../config/mailer.js';
 
 const BANNER_FOLDER = 'khyber-shinwari/banners';
 
@@ -95,6 +96,9 @@ const formatAdminSettingsResponse = (settings) => {
 
   return {
     ...raw,
+    smtpConfigured: isMailerConfigured(),
+    emailNotifyEnabled: Boolean(raw.emailNotifyEnabled),
+    emailNotifyTo: raw.emailNotifyTo || '',
     kpra: {
       enabled: Boolean(k.enabled),
       verified: Boolean(k.verified),
@@ -191,6 +195,22 @@ export const updateSettingsService = async (data) => {
     nextKpra.auditLog = [];
     settings.kpra = nextKpra;
     delete data.kpra;
+  }
+
+  const nextEmailEnabled =
+    data.emailNotifyEnabled !== undefined
+      ? Boolean(data.emailNotifyEnabled)
+      : Boolean(settings.emailNotifyEnabled);
+  const nextEmailTo = String(
+    data.emailNotifyTo !== undefined ? data.emailNotifyTo : settings.emailNotifyTo || ''
+  ).trim();
+
+  if (nextEmailEnabled && !nextEmailTo) {
+    const err = new Error(
+      'Please enter a Receiver Email before turning Order Email Alerts ON.'
+    );
+    err.statusCode = 400;
+    throw err;
   }
 
   Object.assign(settings, data);

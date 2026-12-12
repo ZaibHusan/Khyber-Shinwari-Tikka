@@ -84,6 +84,16 @@ export const updateSettingsSchema = z.object({
 
   phone: z.string().trim().max(30).optional(),
   whatsapp: z.string().trim().max(30).optional(),
+  emailNotifyEnabled: z.boolean().optional(),
+  emailNotifyTo: z
+    .string()
+    .trim()
+    .max(120)
+    .refine(
+      (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
+      'Please enter a valid notification email address'
+    )
+    .optional(),
 
   tables: z.array(diningTableSchema).optional(),
   kpra: kpraSettingsSchema.optional(),

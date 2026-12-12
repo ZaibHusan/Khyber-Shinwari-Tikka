@@ -175,6 +175,18 @@ const storeSettingsSchema = new mongoose.Schema(
       default: '',
     },
 
+    // 4b. Admin Order Email Notifications (Gmail)
+    emailNotifyEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    emailNotifyTo: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: '',
+    },
+
     // 5. Website Hero Banners
     banners: {
       type: [bannerSchema],
