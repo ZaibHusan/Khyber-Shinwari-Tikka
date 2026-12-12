@@ -74,6 +74,17 @@ const orderSchema = new mongoose.Schema(
       default: true,
     },
 
+    // True only when returning customer orders from a verified device / PIN
+    deviceVerified: {
+      type: Boolean,
+      default: false,
+    },
+    // True when a returning customer's unverified device enters a different delivery address
+    addressChanged: {
+      type: Boolean,
+      default: false,
+    },
+
     items: {
       type: [orderItemSchema],
       validate: {
@@ -82,16 +93,58 @@ const orderSchema = new mongoose.Schema(
       },
     },
 
-    // Server-verified pricing
+    // Server-verified pricing & historical tax snapshot
     subtotal: { type: Number, required: true, min: 0 },
     deliveryFee: { type: Number, default: 0, min: 0 },
     discount: { type: Number, default: 0, min: 0 },
+    taxableAmount: { type: Number, default: 0, min: 0 },
+    taxRate: { type: Number, default: 0, min: 0, max: 100 },
+    taxAmount: { type: Number, default: 0, min: 0 },
+    taxMode: { type: String, enum: ['exclusive', 'inclusive', 'none'], default: 'none' },
     totalAmount: { type: Number, required: true, min: 0 },
+
+    // Refund tracking when a paid/confirmed order is cancelled
+    refundStatus: {
+      type: String,
+      enum: ['none', 'refund_pending', 'refunded'],
+      default: 'none',
+    },
+    refundAmount: { type: Number, default: 0, min: 0 },
+    refundNote: { type: String, trim: true, default: '' },
+    refundedAt: { type: Date, default: null },
+
+    // KPRA RIMS Invoice & Credit Note Tracking
+    kpra: {
+      applicable: { type: Boolean, default: false },
+      mode: { type: String, enum: ['sandbox', 'production', ''], default: '' },
+      paymentMode: { type: Number, enum: [1, 2], default: 1 },
+      syncStatus: {
+        type: String,
+        enum: ['not_applicable', 'pending', 'syncing', 'synced', 'failed'],
+        default: 'not_applicable',
+      },
+      invoiceNo: { type: String, trim: true, default: '' },
+      posId: { type: String, trim: true, default: '' },
+      transactionId: { type: String, trim: true, default: '' },
+      qrUrl: { type: String, trim: true, default: '' },
+      attempts: { type: Number, default: 0 },
+      lastError: { type: String, trim: true, default: '' },
+      syncedAt: { type: Date, default: null },
+      creditNoteStatus: {
+        type: String,
+        enum: ['none', 'pending', 'synced', 'failed'],
+        default: 'none',
+      },
+      creditNoteNo: { type: String, trim: true, default: '' },
+      creditNoteTransactionId: { type: String, trim: true, default: '' },
+      creditNoteError: { type: String, trim: true, default: '' },
+      creditNoteSyncedAt: { type: Date, default: null },
+    },
 
     // Payment & Proof
     paymentMethod: {
       type: String,
-      enum: ['cod', 'easypaisa', 'jazzcash', 'bank'],
+      enum: ['cod', 'card', 'easypaisa', 'jazzcash', 'bank'],
       default: 'cod',
     },
     paymentStatus: {
@@ -107,7 +160,7 @@ const orderSchema = new mongoose.Schema(
     // Which QR payment option the counterman selected to show on the customer's bill
     billQrType: {
       type: String,
-      enum: ['easypaisa', 'jazzcash', 'bank', ''],
+      enum: ['easypaisa', 'jazzcash', 'bank', 'card', ''],
       default: 'easypaisa',
     },
     billQrAccountId: {

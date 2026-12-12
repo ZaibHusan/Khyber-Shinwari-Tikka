@@ -8,6 +8,7 @@ import {
   setOrdersData,
   addOrderToStore,
   updateOrderInStore,
+  removeOrderFromStore,
 } from "../../redux/orderSlice";
 import { getAdminSocket, disconnectAdminSocket } from "../../utils/socket";
 import { playSoundEvent, unlockAudio } from "../../utils/soundSystem";
@@ -54,8 +55,14 @@ export default function DashboardLayout() {
       dispatch(updateOrderInStore(order));
     };
 
+    const onOrderDeleted = (payload) => {
+      if (!payload?._id) return;
+      dispatch(removeOrderFromStore(payload._id));
+    };
+
     socket.on("new_web_order", onNewWebOrder);
     socket.on("order_updated", onOrderUpdated);
+    socket.on("order_deleted", onOrderDeleted);
     if (!socket.connected) {
       socket.connect();
     }
@@ -63,6 +70,7 @@ export default function DashboardLayout() {
     return () => {
       socket.off("new_web_order", onNewWebOrder);
       socket.off("order_updated", onOrderUpdated);
+      socket.off("order_deleted", onOrderDeleted);
       disconnectAdminSocket();
       window.removeEventListener("pointerdown", handleUnlock);
       window.removeEventListener("keydown", handleUnlock);

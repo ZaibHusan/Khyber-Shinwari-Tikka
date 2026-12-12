@@ -56,3 +56,8 @@ export const emitOrderUpdated = (order) => {
   if (!io || !order) return;
   io.to('admin-room').emit('order_updated', order);
 };
+
+export const emitOrderDeleted = (orderId) => {
+  if (!io || !orderId) return;
+  io.to('admin-room').emit('order_deleted', { _id: String(orderId) });
+};

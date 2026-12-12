@@ -1,5 +1,11 @@
 import StoreSettings from '../models/StoreSettings.model.js';
 import { uploadToCloudinary, deleteFromCloudinary } from '../utils/cloudinary.util.js';
+import {
+  encryptSecret,
+  decryptSecret,
+  maskSecret,
+  getActiveKpraCredentials,
+} from '../utils/kpra.util.js';
 
 const BANNER_FOLDER = 'khyber-shinwari/banners';
 
@@ -60,15 +66,70 @@ export const getPublicSettingsService = async () => {
     phone: settings.phone,
     whatsapp: settings.whatsapp,
     banners: settings.banners,
+    taxConfig: (() => {
+      const creds = getActiveKpraCredentials(settings);
+      const hasCredentials = Boolean(creds.posId && creds.key);
+      return {
+        enabled:
+          Boolean(settings.kpra?.enabled) &&
+          Boolean(settings.kpra?.verified) &&
+          hasCredentials,
+        enableLocal: settings.kpra?.enableLocal !== false,
+        enableOnline: settings.kpra?.enableOnline !== false,
+        taxMode: settings.kpra?.taxMode || 'exclusive',
+        cashTaxRate: Number(settings.kpra?.cashTaxRate ?? 15),
+        cardTaxRate: Number(settings.kpra?.cardTaxRate ?? 5),
+        digitalTaxRate: Number(settings.kpra?.digitalTaxRate ?? 5),
+        taxDeliveryFee: Boolean(settings.kpra?.taxDeliveryFee),
+        showTaxBreakdown: settings.kpra?.showTaxBreakdown !== false,
+      };
+    })(),
   };
 };
 
-// 2. Admin: Get full settings
-export const getAdminSettingsService = async () => {
-  return await getOrCreateSettings();
+const formatAdminSettingsResponse = (settings) => {
+  const raw = settings?.toObject ? settings.toObject() : { ...settings };
+  const k = raw.kpra || {};
+  const sbKey = decryptSecret(k.sandbox?.keyEncrypted || '');
+  const prKey = decryptSecret(k.production?.keyEncrypted || '');
+
+  return {
+    ...raw,
+    kpra: {
+      enabled: Boolean(k.enabled),
+      verified: Boolean(k.verified),
+      enableLocal: k.enableLocal !== false,
+      enableOnline: k.enableOnline !== false,
+      mode: k.mode || 'sandbox',
+      taxMode: k.taxMode || 'exclusive',
+      cashTaxRate: Number(k.cashTaxRate ?? 15),
+      cardTaxRate: Number(k.cardTaxRate ?? 5),
+      digitalTaxRate: Number(k.digitalTaxRate ?? 5),
+      taxDeliveryFee: Boolean(k.taxDeliveryFee),
+      showTaxBreakdown: k.showTaxBreakdown !== false,
+      sandbox: {
+        ntn: k.sandbox?.ntn || '',
+        posId: k.sandbox?.posId || '',
+        hasKey: Boolean(sbKey),
+        maskedKey: maskSecret(sbKey),
+      },
+      production: {
+        ntn: k.production?.ntn || '',
+        posId: k.production?.posId || '',
+        hasKey: Boolean(prKey),
+        maskedKey: maskSecret(prKey),
+      },
+    },
+  };
 };
 
-// 3. Admin: Update general settings (Gate, Hours, Zones, Payments, Contacts)
+// 2. Admin: Get full settings (with masked KPRA keys)
+export const getAdminSettingsService = async () => {
+  const settings = await getOrCreateSettings();
+  return formatAdminSettingsResponse(settings);
+};
+
+// 3. Admin: Update general settings (Gate, Hours, Zones, Payments, Contacts, KPRA)
 export const updateSettingsService = async (data) => {
   const settings = await getOrCreateSettings();
 
@@ -80,9 +141,61 @@ export const updateSettingsService = async (data) => {
     delete data.businessHours;
   }
 
+  if (data.kpra) {
+    const incoming = data.kpra;
+    const prev = settings.kpra?.toObject ? settings.kpra.toObject() : settings.kpra || {};
+    const nextPosId = String(incoming.production?.posId ?? prev.production?.posId ?? '').trim();
+    const prevPosId = String(prev.production?.posId ?? '').trim();
+    const newKeyProvided = Boolean(incoming.production?.key && String(incoming.production.key).trim());
+    const credsChanged = nextPosId !== prevPosId || newKeyProvided;
+
+    const nextKpra = {
+      ...prev,
+      enabled: incoming.enabled ?? prev.enabled ?? false,
+      verified: credsChanged ? false : Boolean(prev.verified),
+      enableLocal: incoming.enableLocal ?? prev.enableLocal ?? true,
+      enableOnline: incoming.enableOnline ?? prev.enableOnline ?? true,
+      mode: 'production',
+      taxMode: incoming.taxMode || prev.taxMode || 'exclusive',
+      cashTaxRate: incoming.cashTaxRate ?? prev.cashTaxRate ?? 15,
+      cardTaxRate: incoming.cardTaxRate ?? prev.cardTaxRate ?? 5,
+      digitalTaxRate: incoming.digitalTaxRate ?? prev.digitalTaxRate ?? 5,
+      taxDeliveryFee: incoming.taxDeliveryFee ?? prev.taxDeliveryFee ?? false,
+      showTaxBreakdown: incoming.showTaxBreakdown ?? prev.showTaxBreakdown ?? true,
+      production: {
+        ntn: incoming.production?.ntn ?? prev.production?.ntn ?? '',
+        posId: nextPosId,
+        keyEncrypted: newKeyProvided
+          ? encryptSecret(incoming.production.key)
+          : prev.production?.keyEncrypted || '',
+      },
+    };
+
+    if (nextKpra.enabled) {
+      if (!nextKpra.production.posId || !nextKpra.production.keyEncrypted) {
+        const err = new Error(
+          'Please enter both KPRA POS ID and RIMS API Key before turning Tax & KPRA ON.'
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+      if (!nextKpra.verified) {
+        const err = new Error(
+          'Please click "Test & Verify Connection" and confirm your KPRA credentials work before turning Tax & KPRA ON.'
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+    }
+
+    nextKpra.auditLog = [];
+    settings.kpra = nextKpra;
+    delete data.kpra;
+  }
+
   Object.assign(settings, data);
   await settings.save();
-  return settings;
+  return formatAdminSettingsResponse(settings);
 };
 
 // 4. Admin: Upload a new Hero Banner to Cloudinary

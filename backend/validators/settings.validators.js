@@ -42,6 +42,27 @@ const diningTableSchema = z.object({
   isActive: z.boolean().optional().default(true),
 });
 
+const kpraCredsSchema = z.object({
+  ntn: z.string().trim().max(40).optional().default(''),
+  posId: z.string().trim().max(40).optional().default(''),
+  key: z.string().trim().max(120).optional().default(''),
+});
+
+const kpraSettingsSchema = z.object({
+  enabled: z.boolean().optional(),
+  enableLocal: z.boolean().optional(),
+  enableOnline: z.boolean().optional(),
+  mode: z.enum(['sandbox', 'production']).optional(),
+  taxMode: z.enum(['exclusive', 'inclusive']).optional(),
+  cashTaxRate: z.coerce.number().min(0).max(100).optional(),
+  cardTaxRate: z.coerce.number().min(0).max(100).optional(),
+  digitalTaxRate: z.coerce.number().min(0).max(100).optional(),
+  taxDeliveryFee: z.boolean().optional(),
+  showTaxBreakdown: z.boolean().optional(),
+  sandbox: kpraCredsSchema.optional(),
+  production: kpraCredsSchema.optional(),
+});
+
 export const updateSettingsSchema = z.object({
   isStoreOpen: z.boolean().optional(),
   closedMessage: z.string().trim().max(250).optional(),
@@ -65,6 +86,7 @@ export const updateSettingsSchema = z.object({
   whatsapp: z.string().trim().max(30).optional(),
 
   tables: z.array(diningTableSchema).optional(),
+  kpra: kpraSettingsSchema.optional(),
 });
 
 export const addBannerSchema = z.object({

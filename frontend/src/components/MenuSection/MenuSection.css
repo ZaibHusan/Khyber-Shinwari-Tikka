@@ -194,31 +194,64 @@
   position: fixed;
   bottom: 22px;
   z-index: 45;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #e31837;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #252321;
   color: #ffffff;
-  border: none;
+  border: 2px solid #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(227, 24, 55, 0.35);
-  transition: transform 0.2s ease, background 0.2s ease;
+  box-shadow: 0 4px 14px rgba(20, 18, 16, 0.22);
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .nandos_floating_btn:hover {
-  background: #c4122d;
+  background: #c83d2d;
   transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(200, 61, 45, 0.32);
 }
 
 .nandos_floating_btn.left {
   left: 20px;
 }
 
-.nandos_floating_btn.right {
+.nandos_floating_right_stack {
+  position: fixed;
   right: 20px;
+  bottom: 22px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.nandos_floating_right_stack .nandos_floating_btn.right {
+  position: static;
+}
+
+.nandos_floating_whatsapp {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #ffffff;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nandos_floating_whatsapp:hover {
+  background: #20ba5a;
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
 }
 
 .nandos_sr_live {
@@ -342,16 +375,27 @@
     width: 38px;
     height: 38px;
     bottom: 14px;
-    border-radius: 10px;
+    border-radius: 50%;
   }
 
   .nandos_floating_btn.left {
     left: 12px;
   }
 
-  .nandos_floating_btn.right {
+  .nandos_floating_right_stack {
     right: 12px;
     bottom: 66px;
+    gap: 8px;
+  }
+
+  .nandos_floating_whatsapp {
+    width: 38px;
+    height: 38px;
+  }
+
+  .nandos_floating_whatsapp svg {
+    width: 20px;
+    height: 20px;
   }
 }
 

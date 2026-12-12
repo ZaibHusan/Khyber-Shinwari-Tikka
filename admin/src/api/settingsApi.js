@@ -15,3 +15,7 @@ export const addBannerApi = (formData) => {
 export const deleteBannerApi = (bannerId) => {
   return api.delete(`/settings/banners/${bannerId}`);
 };
+
+export const testKpraConnectionApi = (payload = {}) => {
+  return api.post('/settings/kpra/test', payload);
+};

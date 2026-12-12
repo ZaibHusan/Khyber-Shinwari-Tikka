@@ -3,8 +3,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   getAdminOrdersApi,
   updateOrderStatusApi,
+  deleteOrderApi,
   verifyOrderPaymentApi,
   toggleBlockCustomerApi,
+  markOrderRefundedApi,
+  retryOrderKpraApi,
 } from '../api/orderApi';
 import { getAdminSettingsApi } from '../api/settingsApi';
 import {
@@ -13,6 +16,7 @@ import {
   setError,
   setOrdersData,
   updateOrderInStore,
+  removeOrderFromStore,
   setCustomerBlockInStore,
 } from '../redux/orderSlice';
 import { setSettings } from '../redux/settingsSlice';
@@ -40,6 +44,7 @@ export default function useOrders() {
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
   const [blockTarget, setBlockTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [codConfirmTarget, setCodConfirmTarget] = useState(null);
   const [proofLightboxUrl, setProofLightboxUrl] = useState('');
 
@@ -102,6 +107,7 @@ export default function useOrders() {
         return;
       }
       if (blockTarget) return setBlockTarget(null);
+      if (deleteTarget) return setDeleteTarget(null);
       if (selectedOrderId) return setSelectedOrderId(null);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -111,6 +117,7 @@ export default function useOrders() {
     codConfirmTarget,
     cancelTarget,
     blockTarget,
+    deleteTarget,
     selectedOrderId,
   ]);
 
@@ -280,6 +287,68 @@ export default function useOrders() {
     }
   };
 
+  // Permanently delete order (removes from revenue & recalculates customer trust)
+  const handleConfirmDeleteOrder = async () => {
+    if (!deleteTarget || updatingId === deleteTarget._id) return;
+    const target = deleteTarget;
+    try {
+      dispatch(setUpdatingId(target._id));
+      const res = await deleteOrderApi(target._id);
+      dispatch(removeOrderFromStore(target._id));
+      if (selectedOrderId === target._id) setSelectedOrderId(null);
+      setDeleteTarget(null);
+      showToast(
+        res.data?.message || `Order #${target.orderCode} permanently deleted.`
+      );
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || 'Failed to delete order.',
+        'error'
+      );
+    } finally {
+      dispatch(setUpdatingId(null));
+    }
+  };
+
+  // KPRA retry & Refund confirmation handlers
+  const handleMarkRefunded = async (order) => {
+    if (!order || updatingId === order._id) return;
+    try {
+      dispatch(setUpdatingId(order._id));
+      const res = await markOrderRefundedApi(order._id, {});
+      const updated = res.data?.data?.order || res.data?.data;
+      if (updated) {
+        dispatch(updateOrderInStore(updated));
+      }
+      showToast(res.data?.message || `Order #${order.orderCode} marked as refunded.`);
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to mark order as refunded.', 'error');
+    } finally {
+      dispatch(setUpdatingId(null));
+    }
+  };
+
+  const handleRetryKpra = async (order) => {
+    if (!order || updatingId === order._id) return;
+    try {
+      dispatch(setUpdatingId(order._id));
+      const res = await retryOrderKpraApi(order._id);
+      const updated = res.data?.data?.order || res.data?.data;
+      if (updated) {
+        dispatch(updateOrderInStore(updated));
+      }
+      const isOk = res.data?.success !== false;
+      showToast(
+        res.data?.message || (isOk ? `KPRA sync completed for #${order.orderCode}.` : 'KPRA retry failed.'),
+        isOk ? 'success' : 'error'
+      );
+    } catch (err) {
+      showToast(err.response?.data?.message || 'KPRA retry failed.', 'error');
+    } finally {
+      dispatch(setUpdatingId(null));
+    }
+  };
+
   // Printing helpers (with store hotline/WhatsApp passed to Customer Bill)
   const handlePrintKitchen = (order) => printKitchenSlip(order);
   const handlePrintBill = (order) =>
@@ -313,6 +382,9 @@ export default function useOrders() {
     blockTarget,
     setBlockTarget,
     handleConfirmToggleBlock,
+    deleteTarget,
+    setDeleteTarget,
+    handleConfirmDeleteOrder,
     codConfirmTarget,
     setCodConfirmTarget,
     handleConfirmNewCod,
@@ -326,5 +398,7 @@ export default function useOrders() {
     handleVerifyPayment,
     handlePrintKitchen,
     handlePrintBill,
+    handleMarkRefunded,
+    handleRetryKpra,
   };
 }

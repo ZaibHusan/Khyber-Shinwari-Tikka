@@ -75,6 +75,18 @@ const orderSlice = createSlice({
         state.statusCounts[updated.status] = (state.statusCounts[updated.status] || 0) + 1;
       }
     },
+    removeOrderFromStore: (state, action) => {
+      const targetId = action.payload;
+      if (!targetId) return;
+      const existing = state.items.find((o) => o._id === targetId);
+      if (existing?.status) {
+        state.statusCounts[existing.status] = Math.max(
+          0,
+          (state.statusCounts[existing.status] || 1) - 1
+        );
+      }
+      state.items = state.items.filter((o) => o._id !== targetId);
+    },
     setCustomerBlockInStore: (state, action) => {
       const { phone, isBlocked } = action.payload;
       state.items = state.items.map((o) =>
@@ -91,6 +103,7 @@ export const {
   setOrdersData,
   addOrderToStore,
   updateOrderInStore,
+  removeOrderFromStore,
   setCustomerBlockInStore,
 } = orderSlice.actions;
 

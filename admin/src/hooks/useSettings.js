@@ -5,6 +5,7 @@ import {
   updateSettingsApi,
   addBannerApi,
   deleteBannerApi,
+  testKpraConnectionApi,
 } from '../api/settingsApi';
 import {
   setLoading,
@@ -60,6 +61,33 @@ export default function useSettings() {
   const [bannerTitle, setBannerTitle] = useState('');
   const [deleteBannerTarget, setDeleteBannerTarget] = useState(null);
 
+  // 6. KPRA RIMS & Tax (Live Production Only — must be tested & verified before enabling)
+  const [kpraEnabled, setKpraEnabled] = useState(false);
+  const [kpraVerified, setKpraVerified] = useState(false);
+  const [kpraEnableLocal, setKpraEnableLocal] = useState(true);
+  const [kpraEnableOnline, setKpraEnableOnline] = useState(true);
+  const [kpraTaxMode, setKpraTaxMode] = useState('exclusive');
+  const [kpraCashRate, setKpraCashRate] = useState('15');
+  const [kpraCardRate, setKpraCardRate] = useState('5');
+  const [kpraDigitalRate, setKpraDigitalRate] = useState('5');
+  const [kpraTaxDelivery, setKpraTaxDelivery] = useState(false);
+  const [kpraShowBreakdown, setKpraShowBreakdown] = useState(true);
+  const [kpraProdNtn, setKpraProdNtn] = useState('');
+  const [kpraProdPosId, setKpraProdPosIdState] = useState('');
+  const [kpraProdKey, setKpraProdKeyState] = useState('');
+  const [kpraProdKeyMask, setKpraProdKeyMask] = useState('');
+  const [testingKpra, setTestingKpra] = useState(false);
+
+  const setKpraProdPosId = (val) => {
+    setKpraProdPosIdState(val);
+    setKpraVerified(false);
+  };
+
+  const setKpraProdKey = (val) => {
+    setKpraProdKeyState(val);
+    if (val.trim()) setKpraVerified(false);
+  };
+
   // Feedback
   const [toast, setToast] = useState(null);
   const [formError, setFormError] = useState('');
@@ -86,6 +114,21 @@ export default function useSettings() {
     );
     setPhone(s.phone || '');
     setWhatsapp(s.whatsapp || '');
+    const k = s.kpra || {};
+    setKpraEnabled(Boolean(k.enabled));
+    setKpraVerified(Boolean(k.verified));
+    setKpraEnableLocal(k.enableLocal !== false);
+    setKpraEnableOnline(k.enableOnline !== false);
+    setKpraTaxMode(k.taxMode || 'exclusive');
+    setKpraCashRate(String(k.cashTaxRate ?? 15));
+    setKpraCardRate(String(k.cardTaxRate ?? 5));
+    setKpraDigitalRate(String(k.digitalTaxRate ?? 5));
+    setKpraTaxDelivery(Boolean(k.taxDeliveryFee));
+    setKpraShowBreakdown(k.showTaxBreakdown !== false);
+    setKpraProdNtn(k.production?.ntn || '');
+    setKpraProdPosIdState(k.production?.posId || '');
+    setKpraProdKeyState('');
+    setKpraProdKeyMask(k.production?.hasKey ? k.production.maskedKey || '••••' : '');
   };
 
   useEffect(() => {
@@ -205,6 +248,25 @@ export default function useSettings() {
       }
     }
 
+    if (kpraEnabled) {
+      const activePosId = kpraProdPosId.trim();
+      const hasActiveKey = Boolean(kpraProdKey.trim() || kpraProdKeyMask);
+      if (!activePosId || !hasActiveKey) {
+        const msg =
+          'Please enter both KPRA POS ID and RIMS API Key before turning Tax & KPRA ON.';
+        setFormError(msg);
+        showToast(msg, 'error');
+        return;
+      }
+      if (!kpraVerified) {
+        const msg =
+          'Please click "Test & Verify Connection" and confirm your KPRA credentials work before turning Tax & KPRA ON.';
+        setFormError(msg);
+        showToast(msg, 'error');
+        return;
+      }
+    }
+
     try {
       dispatch(setSaving(true));
       const res = await updateSettingsApi({
@@ -222,6 +284,23 @@ export default function useSettings() {
         paymentAccounts: cleanAccounts,
         phone: phone.trim(),
         whatsapp: whatsapp.trim(),
+        kpra: {
+          enabled: kpraEnabled,
+          enableLocal: kpraEnableLocal,
+          enableOnline: kpraEnableOnline,
+          mode: 'production',
+          taxMode: 'exclusive',
+          cashTaxRate: Number(kpraCashRate || 0),
+          cardTaxRate: Number(kpraCardRate || 0),
+          digitalTaxRate: Number(kpraDigitalRate || 0),
+          taxDeliveryFee: kpraTaxDelivery,
+          showTaxBreakdown: kpraShowBreakdown,
+          production: {
+            ntn: kpraProdNtn.trim(),
+            posId: kpraProdPosId.trim(),
+            ...(kpraProdKey.trim() ? { key: kpraProdKey.trim() } : {}),
+          },
+        },
       });
       dispatch(setSettings(res.data.data));
       syncFormFromData(res.data.data);
@@ -299,6 +378,32 @@ export default function useSettings() {
     }
   };
 
+  const handleTestKpra = async () => {
+    try {
+      setTestingKpra(true);
+      setFormError('');
+      const res = await testKpraConnectionApi({
+        ntn: kpraProdNtn.trim(),
+        posId: kpraProdPosId.trim(),
+        ...(kpraProdKey.trim() ? { key: kpraProdKey.trim() } : {}),
+      });
+      setKpraVerified(Boolean(res.data?.data?.verified));
+      if (kpraProdKey.trim()) {
+        setKpraProdKeyMask('••••');
+        setKpraProdKeyState('');
+      }
+      showToast(res.data?.message || 'KPRA credentials verified!');
+    } catch (err) {
+      setKpraVerified(false);
+      setKpraEnabled(false);
+      const msg = err.response?.data?.message || 'KPRA connection test failed.';
+      setFormError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setTestingKpra(false);
+    }
+  };
+
   return {
     banners: data?.banners || [],
     loading,
@@ -345,5 +450,33 @@ export default function useSettings() {
     setDeleteBannerTarget,
     handleConfirmDeleteBanner,
     handleSaveSettings,
+    kpraEnabled,
+    setKpraEnabled,
+    kpraVerified,
+    kpraEnableLocal,
+    setKpraEnableLocal,
+    kpraEnableOnline,
+    setKpraEnableOnline,
+    kpraTaxMode,
+    setKpraTaxMode,
+    kpraCashRate,
+    setKpraCashRate,
+    kpraCardRate,
+    setKpraCardRate,
+    kpraDigitalRate,
+    setKpraDigitalRate,
+    kpraTaxDelivery,
+    setKpraTaxDelivery,
+    kpraShowBreakdown,
+    setKpraShowBreakdown,
+    kpraProdNtn,
+    setKpraProdNtn,
+    kpraProdPosId,
+    setKpraProdPosId,
+    kpraProdKey,
+    setKpraProdKey,
+    kpraProdKeyMask,
+    testingKpra,
+    handleTestKpra,
   };
 }

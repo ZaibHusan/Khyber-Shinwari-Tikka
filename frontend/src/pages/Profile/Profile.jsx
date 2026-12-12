@@ -24,15 +24,21 @@ import {
   Flame,
   Bike,
   PackageCheck,
+  ShieldCheck,
+  Lock,
+  KeyRound,
 } from 'lucide-react';
 import Navbar from '../../components/Navbar/Navbar';
 import LocationModal from '../../components/LocationModal/LocationModal';
 import Footer from '../../components/Footer/Footer';
 import SeoHead from '../../components/SeoHead/SeoHead';
+import PinBoxInput from '../../components/PinBoxInput/PinBoxInput';
 import { ProfileSkeleton } from '../../components/Skeleton/Skeleton';
 import {
   getCustomerProfileApi,
   updateCustomerProfileApi,
+  setCustomerPinApi,
+  unlockCustomerWithPinApi,
   trackOrderApi,
 } from '../../api/orderApi';
 import { useMenu } from '../../hooks/useMenu';
@@ -125,12 +131,15 @@ export default function Profile() {
   const navigate = useNavigate();
   const location = useLocation();
   const highlightOrderCode = location.state?.highlightOrderCode || '';
+  const promptSetPinOnArrival = Boolean(location.state?.promptSetPin);
   const { products, deals, drinks } = useMenu();
   const { settings } = useSettings();
   const storeZones = useSelector(
     (state) => state.fulfillment?.deliveryZones || []
   );
-  const supportPhone = settings?.phone || '+92 91 5842190';
+  const supportPhone = settings?.phone || '+92 333 9585884';
+  const supportWaDigits = (settings?.whatsapp || settings?.phone || '923009351736').replace(/\D/g, '');
+  const supportWaHref = `https://wa.me/${supportWaDigits.startsWith('0') ? `92${supportWaDigits.slice(1)}` : supportWaDigits}?text=${encodeURIComponent('Assalam-o-Alaikum, please reset my 4-digit PIN on Khyber Shinwari Tikka.')}`;
 
   const deliveryZones = useMemo(
     () =>
@@ -166,6 +175,19 @@ export default function Profile() {
   const [editArea, setEditArea] = useState('');
   const [editAddress, setEditAddress] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // 4-Digit PIN setup / unlock state
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [savingPin, setSavingPin] = useState(false);
+  const [showPinModal, setShowPinModal] = useState(() => promptSetPinOnArrival);
+  const [unlockPin, setUnlockPin] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
+  const [quickTrackCode, setQuickTrackCode] = useState(highlightOrderCode || '');
+  const [quickTrackedOrder, setQuickTrackedOrder] = useState(null);
+  const [quickTrackError, setQuickTrackError] = useState('');
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -321,6 +343,88 @@ export default function Profile() {
     setOrderTab('active');
     clearSavedCustomer();
     setPhoneInput('');
+    setUnlockPin('');
+    setUnlockError('');
+    setNewPin('');
+    setConfirmPin('');
+    setPinError('');
+    setShowPinModal(false);
+    setQuickTrackedOrder(null);
+    setQuickTrackError('');
+  };
+
+  const handleSetPin = async (e) => {
+    e.preventDefault();
+    const targetPhone = customer?.phone || searchedPhone;
+    if (!/^\d{4}$/.test(newPin)) {
+      setPinError('4-digit number PIN daalein (e.g. 1234).');
+      return;
+    }
+    if (newPin !== confirmPin) {
+      setPinError('Dono PIN match nahi kar rahe.');
+      return;
+    }
+    try {
+      setSavingPin(true);
+      setPinError('');
+      await setCustomerPinApi(targetPhone, {
+        pin: newPin,
+        orderCode: highlightOrderCode || undefined,
+      });
+      const wasResetFlow = Boolean(profileData?.pinResetPending && !profileData?.deviceVerified);
+      setNewPin('');
+      setConfirmPin('');
+      setShowPinModal(false);
+      if (wasResetFlow) {
+        await fetchCustomer(targetPhone);
+        showToast('Naya 4-Digit PIN save ho gaya! Account unlocked.');
+      } else {
+        setProfileData((prev) =>
+          prev ? { ...prev, hasPin: true, deviceVerified: true, pinResetPending: false } : prev
+        );
+        showToast('4-Digit PIN save ho gaya! Ab aapka account safe hai.');
+      }
+    } catch (err) {
+      setPinError(err.response?.data?.message || 'Unable to save PIN.');
+    } finally {
+      setSavingPin(false);
+    }
+  };
+
+  const handleUnlockWithPin = async (e) => {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(unlockPin)) {
+      setUnlockError('Apna 4-digit PIN daalein.');
+      return;
+    }
+    try {
+      setUnlocking(true);
+      setUnlockError('');
+      const res = await unlockCustomerWithPinApi(searchedPhone, unlockPin);
+      const data = res.data?.data || null;
+      setProfileData(data);
+      setUnlockPin('');
+      syncLocalAndForm(data, searchedPhone);
+      showToast('Account unlocked on this device!');
+    } catch (err) {
+      setUnlockError(err.response?.data?.message || 'Galat PIN. Dobara try karein.');
+    } finally {
+      setUnlocking(false);
+    }
+  };
+
+  const handleQuickTrack = async (e) => {
+    e.preventDefault();
+    const code = quickTrackCode.trim().toUpperCase();
+    if (!code) return;
+    try {
+      setQuickTrackError('');
+      const res = await trackOrderApi(code);
+      setQuickTrackedOrder(res.data?.data || null);
+    } catch (err) {
+      setQuickTrackedOrder(null);
+      setQuickTrackError(err.response?.data?.message || 'Order not found.');
+    }
   };
 
   const handleSaveProfile = async (e) => {
@@ -635,6 +739,25 @@ export default function Profile() {
                 : `Rs. ${Number(order.deliveryFee).toLocaleString()}`}
             </span>
           </div>
+          {Number(order.taxAmount || 0) > 0 && (
+            <div>
+              <span>
+                Tax ({order.taxRate || 0}%
+                {order.taxMode === 'inclusive' ? ' incl.' : ''})
+              </span>
+              <span>Rs. {Number(order.taxAmount).toLocaleString()}</span>
+            </div>
+          )}
+          {order.refundStatus && order.refundStatus !== 'none' && (
+            <div>
+              <span>Refund Status</span>
+              <span>
+                {order.refundStatus === 'refund_pending'
+                  ? 'Refund Pending'
+                  : 'Refunded'}
+              </span>
+            </div>
+          )}
           <div className="order_detail_bill_total">
             <strong>
               Total ({String(order.paymentMethod || 'cod').toUpperCase()})
@@ -716,8 +839,181 @@ export default function Profile() {
           </div>
         )}
 
-        {/* Clean Visual Profile & Orders */}
-        {profileData && (
+        {/* Account Not Found Yet */}
+        {profileData && profileData.exists === false && (
+          <div className="profile_lookup_card">
+            <div className="profile_lookup_icon">
+              <Package size={26} />
+            </div>
+            <h1>No Orders Yet</h1>
+            <p>
+              Is number (<strong>{searchedPhone}</strong>) par abhi tak koi order
+              nahi mila. Pehla order place karne ke baad aap apna 4-digit PIN set
+              kar sakenge.
+            </p>
+            <div className="profile_lock_actions">
+              <Link to="/" className="profile_save_btn">
+                <span>Menu Dekhein &amp; Order Karein</span>
+                <ArrowRight size={15} />
+              </Link>
+              <button
+                type="button"
+                className="profile_cancel_btn"
+                onClick={handleSwitchPhone}
+              >
+                Use Another Number
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Privacy Lock Card when accessed from a different / unverified device */}
+        {profileData && profileData.exists && !profileData.deviceVerified && (
+          <div className="profile_lookup_card">
+            <div className="profile_lookup_icon is-lock">
+              <Lock size={26} />
+            </div>
+            <h1>
+              {profileData.pinResetPending
+                ? 'Set New 4-Digit PIN'
+                : profileData.hasPin
+                  ? 'Enter 4-Digit PIN to Unlock'
+                  : 'Account Locked on New Device'}
+            </h1>
+            {profileData.pinResetPending ? (
+              <>
+                <p>
+                  Counter se <strong>{searchedPhone}</strong> ka purana PIN reset
+                  ho gaya hai. Apna naya <strong>4-digit PIN</strong> set karein
+                  aur apne orders kholen.
+                </p>
+                <form className="profile_pin_unlock_form" onSubmit={handleSetPin}>
+                  <div className="profile_pin_box_col">
+                    <span>New 4-Digit PIN</span>
+                    <PinBoxInput
+                      value={newPin}
+                      onChange={(val) => {
+                        setNewPin(val);
+                        if (pinError) setPinError('');
+                      }}
+                      disabled={savingPin}
+                      autoFocus
+                      ariaLabel="Reset new 4-digit PIN"
+                    />
+                  </div>
+                  <div className="profile_pin_box_col">
+                    <span>Confirm PIN</span>
+                    <PinBoxInput
+                      value={confirmPin}
+                      onChange={(val) => {
+                        setConfirmPin(val);
+                        if (pinError) setPinError('');
+                      }}
+                      disabled={savingPin}
+                      ariaLabel="Reset confirm 4-digit PIN"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={savingPin || newPin.length < 4 || confirmPin.length < 4}
+                  >
+                    {savingPin ? <Loader2 size={18} className="spin" /> : 'Save New PIN & Unlock'}
+                  </button>
+                </form>
+                {pinError && (
+                  <p className="profile_error" role="alert">
+                    {pinError}
+                  </p>
+                )}
+              </>
+            ) : profileData.hasPin ? (
+              <>
+                <p>
+                  Number <strong>{searchedPhone}</strong> doosre phone par
+                  registered hai. Apna <strong>4-digit PIN</strong> daal kar
+                  purane orders aur saved address kholen.
+                </p>
+                <form className="profile_pin_unlock_form" onSubmit={handleUnlockWithPin}>
+                  <PinBoxInput
+                    value={unlockPin}
+                    onChange={(val) => {
+                      setUnlockPin(val);
+                      if (unlockError) setUnlockError('');
+                    }}
+                    disabled={unlocking}
+                    autoFocus
+                    ariaLabel="Unlock 4-digit PIN"
+                  />
+                  <button type="submit" disabled={unlocking || unlockPin.length < 4}>
+                    {unlocking ? <Loader2 size={18} className="spin" /> : 'Unlock Account'}
+                  </button>
+                </form>
+                {unlockError && (
+                  <p className="profile_error" role="alert">
+                    {unlockError}
+                  </p>
+                )}
+                <div className="profile_forgot_pin_box">
+                  <span>PIN bhool gaye?</span>
+                  <a href={supportWaHref} target="_blank" rel="noopener noreferrer">
+                    WhatsApp Counter
+                  </a>
+                  <span>·</span>
+                  <a href={`tel:${supportPhone}`}>Call {supportPhone}</a>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
+                  Security wajah se <strong>{searchedPhone}</strong> ki purani
+                  history is naye device par band hai kyunki is par abhi{' '}
+                  <strong>4-digit PIN</strong> set nahi hua. Agar aapne order
+                  place kiya hai to Order Code se track karein:
+                </p>
+                <form className="profile_lookup_form" onSubmit={handleQuickTrack}>
+                  <div className="profile_phone_input_wrap">
+                    <Package size={18} className="phone_icon" />
+                    <input
+                      type="text"
+                      value={quickTrackCode}
+                      onChange={(e) => setQuickTrackCode(e.target.value)}
+                      placeholder="Order Code (e.g. KST-1001)"
+                      required
+                    />
+                  </div>
+                  <button type="submit">Track</button>
+                </form>
+                {quickTrackError && (
+                  <p className="profile_error" role="alert">
+                    {quickTrackError}
+                  </p>
+                )}
+                {quickTrackedOrder && (
+                  <div className="profile_quick_track_box">
+                    <strong>
+                      #{quickTrackedOrder.orderCode} ·{' '}
+                      {STATUS_LABELS[quickTrackedOrder.status] || quickTrackedOrder.status}
+                    </strong>
+                    <span>
+                      Total: Rs. {Number(quickTrackedOrder.totalAmount || 0).toLocaleString()}
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+
+            <button
+              type="button"
+              className="profile_switch_link"
+              onClick={handleSwitchPhone}
+            >
+              Use a different phone number
+            </button>
+          </div>
+        )}
+
+        {/* Clean Visual Profile & Orders (Verified Device Only) */}
+        {profileData && profileData.deviceVerified && (
           <div className="profile_dashboard">
             {/* Compact Blurred Banner with Name, Phone & Saved Address */}
             <header className="profile_ph_banner">
@@ -746,6 +1042,11 @@ export default function Profile() {
                       {addressLine && (
                         <span>
                           <MapPin size={12} /> {addressLine}
+                        </span>
+                      )}
+                      {profileData?.hasPin && (
+                        <span className="profile_pin_ok_pill">
+                          <ShieldCheck size={12} /> 4-Digit PIN Active
                         </span>
                       )}
                     </div>
@@ -842,6 +1143,69 @@ export default function Profile() {
                     <span>Save</span>
                   </button>
                 </div>
+              </form>
+            )}
+
+            {/* Mandatory 4-Digit PIN Setup Prompt when no PIN is set yet */}
+            {!profileData.hasPin && (
+              <form className="profile_pin_setup_card" onSubmit={handleSetPin}>
+                <div className="profile_pin_setup_head">
+                  <div className="profile_pin_setup_icon">
+                    <KeyRound size={20} />
+                  </div>
+                  <div>
+                    <h3>Apna 4-Digit PIN Set Karein (Zaroori)</h3>
+                    <p>
+                      Agar aapka phone change ya gum ho jaye, to sirf is{' '}
+                      <strong>4-digit PIN</strong> se aap apna number aur purane
+                      orders doosre phone par khol sakenge. Bina PIN ke aapka
+                      account doosre device par nahi khulega!
+                    </p>
+                  </div>
+                </div>
+
+                <div className="profile_pin_boxes_wrap">
+                  <div className="profile_pin_box_col">
+                    <span>New 4-Digit PIN</span>
+                    <PinBoxInput
+                      value={newPin}
+                      onChange={(val) => {
+                        setNewPin(val);
+                        if (pinError) setPinError('');
+                      }}
+                      disabled={savingPin}
+                      ariaLabel="New 4-digit PIN"
+                    />
+                  </div>
+                  <div className="profile_pin_box_col">
+                    <span>Confirm PIN</span>
+                    <PinBoxInput
+                      value={confirmPin}
+                      onChange={(val) => {
+                        setConfirmPin(val);
+                        if (pinError) setPinError('');
+                      }}
+                      disabled={savingPin}
+                      ariaLabel="Confirm 4-digit PIN"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="profile_pin_save_btn"
+                    disabled={savingPin || newPin.length < 4 || confirmPin.length < 4}
+                  >
+                    {savingPin ? (
+                      <Loader2 size={16} className="spin" />
+                    ) : (
+                      'Save PIN'
+                    )}
+                  </button>
+                </div>
+                {pinError && (
+                  <p className="profile_error" role="alert">
+                    {pinError}
+                  </p>
+                )}
               </form>
             )}
 
@@ -1064,6 +1428,88 @@ export default function Profile() {
       </main>
 
       <LocationModal />
+      {/* Instant Post-Order 4-Digit PIN Setup Modal */}
+      {showPinModal && profileData?.deviceVerified && !profileData?.hasPin && (
+        <div
+          className="profile_pin_modal_backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Set 4-Digit PIN"
+        >
+          <form className="profile_pin_modal" onSubmit={handleSetPin}>
+            <button
+              type="button"
+              className="profile_pin_modal_close"
+              onClick={() => setShowPinModal(false)}
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+            <div className="profile_pin_setup_icon">
+              <KeyRound size={22} />
+            </div>
+            <h2>Order Placed! Apna 4-Digit PIN Set Karein</h2>
+            <p>
+              Agar aap future mein phone change karein ya phone gum ho jaye, to is{' '}
+              <strong>4-digit PIN</strong> se aap apne purane orders aur address
+              wapas khol sakenge.
+            </p>
+
+            <div className="profile_pin_modal_fields">
+              <div className="profile_pin_box_col">
+                <span>4-Digit PIN Chunein</span>
+                <PinBoxInput
+                  value={newPin}
+                  onChange={(val) => {
+                    setNewPin(val);
+                    if (pinError) setPinError('');
+                  }}
+                  disabled={savingPin}
+                  autoFocus
+                  ariaLabel="Modal 4-digit PIN"
+                />
+              </div>
+              <div className="profile_pin_box_col">
+                <span>Dobara Confirm Karein</span>
+                <PinBoxInput
+                  value={confirmPin}
+                  onChange={(val) => {
+                    setConfirmPin(val);
+                    if (pinError) setPinError('');
+                  }}
+                  disabled={savingPin}
+                  ariaLabel="Modal confirm 4-digit PIN"
+                />
+              </div>
+            </div>
+
+            {pinError && (
+              <p className="profile_error" role="alert">
+                {pinError}
+              </p>
+            )}
+
+            <div className="profile_pin_modal_actions">
+              <button
+                type="button"
+                className="profile_cancel_btn"
+                onClick={() => setShowPinModal(false)}
+                disabled={savingPin}
+              >
+                Baad Mein
+              </button>
+              <button
+                type="submit"
+                className="profile_save_btn"
+                disabled={savingPin || newPin.length < 4 || confirmPin.length < 4}
+              >
+                {savingPin ? <Loader2 size={16} className="spin" /> : 'Save 4-Digit PIN'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       <Footer />
     </div>
   );

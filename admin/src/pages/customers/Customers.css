@@ -503,3 +503,25 @@
     width: 100%;
   }
 }
+
+.cust-reset-pin-btn {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #c2410c;
+}
+
+.cust-reset-pin-btn:hover:not(:disabled) {
+  background: #ffedd5;
+}
+
+.cust-delete-btn {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.cust-delete-btn:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}

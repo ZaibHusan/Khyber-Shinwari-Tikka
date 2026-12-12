@@ -186,6 +186,37 @@ const storeSettingsSchema = new mongoose.Schema(
       type: [diningTableSchema],
       default: [],
     },
+
+    // 7. KPRA RIMS Tax & Invoice Integration
+    kpra: {
+      enabled: { type: Boolean, default: false },
+      verified: { type: Boolean, default: false },
+      enableLocal: { type: Boolean, default: true },
+      enableOnline: { type: Boolean, default: true },
+      mode: { type: String, enum: ['sandbox', 'production'], default: 'production' },
+      taxMode: { type: String, enum: ['exclusive', 'inclusive'], default: 'exclusive' },
+      cashTaxRate: { type: Number, min: 0, max: 100, default: 15 },
+      cardTaxRate: { type: Number, min: 0, max: 100, default: 5 },
+      digitalTaxRate: { type: Number, min: 0, max: 100, default: 5 },
+      taxDeliveryFee: { type: Boolean, default: false },
+      showTaxBreakdown: { type: Boolean, default: true },
+      sandbox: {
+        ntn: { type: String, trim: true, default: '' },
+        posId: { type: String, trim: true, default: '' },
+        keyEncrypted: { type: String, default: '' },
+      },
+      production: {
+        ntn: { type: String, trim: true, default: '' },
+        posId: { type: String, trim: true, default: '' },
+        keyEncrypted: { type: String, default: '' },
+      },
+      auditLog: [
+        {
+          at: { type: Date, default: Date.now },
+          summary: { type: String, trim: true, maxlength: 240 },
+        },
+      ],
+    },
   },
   { timestamps: true }
 );

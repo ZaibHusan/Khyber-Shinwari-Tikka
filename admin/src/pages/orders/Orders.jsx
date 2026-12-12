@@ -19,6 +19,7 @@ import {
   ShoppingBag,
   AlertCircle,
   Lock,
+  Trash2,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
@@ -81,6 +82,9 @@ export default function Orders() {
     blockTarget,
     setBlockTarget,
     handleConfirmToggleBlock,
+    deleteTarget,
+    setDeleteTarget,
+    handleConfirmDeleteOrder,
     codConfirmTarget,
     setCodConfirmTarget,
     handleConfirmNewCod,
@@ -93,6 +97,8 @@ export default function Orders() {
     handleVerifyPayment,
     handlePrintKitchen,
     handlePrintBill,
+    handleMarkRefunded,
+    handleRetryKpra,
   } = useOrders();
 
   const pendingCount = statusCounts.pending || 0;
@@ -294,9 +300,18 @@ export default function Orders() {
                       <span className="ord-mini-badge new-cust">
                         <AlertTriangle size={11} /> New COD
                       </span>
+                    ) : order.orderChannel !== 'local' && order.deviceVerified === false ? (
+                      <span className="ord-mini-badge new-cust" title="Returning phone ordered from a new/unverified device — call to confirm">
+                        <AlertTriangle size={11} /> New Device · Call
+                      </span>
                     ) : (
                       <span className="ord-mini-badge trusted">
                         <ShieldCheck size={11} /> Trusted
+                      </span>
+                    )}
+                    {order.addressChanged && (
+                      <span className="ord-mini-badge new-cust">
+                        <AlertTriangle size={11} /> Address Changed
                       </span>
                     )}
 
@@ -314,6 +329,48 @@ export default function Orders() {
                     {order.paymentProof?.transactionId && (
                       <span className="ord-mini-badge tid">
                         TID: {order.paymentProof.transactionId}
+                      </span>
+                    )}
+
+                    {order.kpra?.syncStatus === 'synced' && (
+                      <span className="ord-mini-badge kpra-ok">
+                        Tax Rs. {Number(order.taxAmount || 0).toLocaleString()} · KPRA{' '}
+                        {order.kpra.transactionId || order.kpra.invoiceNo}
+                        {order.kpra.creditNoteStatus === 'synced' ? ' · CN' : ''}
+                      </span>
+                    )}
+
+                    {order.kpra?.applicable &&
+                      order.kpra?.syncStatus === 'pending' && (
+                        <span className="ord-mini-badge kpra-none">
+                          Tax Rs. {Number(order.taxAmount || 0).toLocaleString()} · KPRA Pending
+                        </span>
+                      )}
+
+                    {order.status === 'delivered' &&
+                      !order.kpra?.applicable &&
+                      !(order.taxAmount > 0) && (
+                        <span className="ord-mini-badge kpra-none">
+                          Tax Paid: External Software
+                        </span>
+                      )}
+
+                    {(order.kpra?.syncStatus === 'failed' ||
+                      order.kpra?.creditNoteStatus === 'failed') && (
+                      <span className="ord-mini-badge kpra-fail">
+                        KPRA Sync Failed
+                      </span>
+                    )}
+
+                    {order.refundStatus === 'refund_pending' && (
+                      <span className="ord-mini-badge refund-pend">
+                        Refund Pending
+                      </span>
+                    )}
+
+                    {order.refundStatus === 'refunded' && (
+                      <span className="ord-mini-badge refund-done">
+                        Refunded
                       </span>
                     )}
                   </div>
@@ -412,6 +469,18 @@ export default function Orders() {
                       <Eye size={15} />
                       <span>Details</span>
                     </button>
+                    {(order.status === 'delivered' || order.status === 'cancelled') && (
+                      <button
+                        type="button"
+                        className="ord-icon-btn delete"
+                        disabled={isBusy}
+                        onClick={() => setDeleteTarget(order)}
+                        title="Delete order permanently"
+                      >
+                        <Trash2 size={15} />
+                        <span>Delete</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -459,9 +528,13 @@ export default function Orders() {
                     <span className="ord-mini-badge new-cust">
                       New Customer
                     </span>
+                  ) : selectedOrder.orderChannel !== 'local' && selectedOrder.deviceVerified === false ? (
+                    <span className="ord-mini-badge new-cust">
+                      New / Unverified Device — Call to Confirm
+                    </span>
                   ) : (
                     <span className="ord-mini-badge trusted">
-                      Trusted Repeat Customer
+                      Trusted (Verified Device)
                     </span>
                   )}
                 </div>
@@ -593,7 +666,8 @@ export default function Orders() {
                   </div>
                 )}
 
-                {selectedOrder.paymentMethod !== 'cod' &&
+                {selectedOrder.orderChannel !== 'local' &&
+                  selectedOrder.paymentMethod !== 'cod' &&
                   selectedOrder.paymentStatus !== 'paid' && (
                     <div className="ord-verify-row">
                       <button
@@ -668,6 +742,17 @@ export default function Orders() {
                       </span>
                     </div>
                   )}
+                  {selectedOrder.taxAmount > 0 && (
+                    <div>
+                      <span>
+                        Tax ({selectedOrder.taxRate || 0}%
+                        {selectedOrder.taxMode === 'inclusive' ? ' incl.' : ''})
+                      </span>
+                      <span>
+                        Rs. {Number(selectedOrder.taxAmount).toLocaleString()}
+                      </span>
+                    </div>
+                  )}
                   {selectedOrder.discount > 0 && (
                     <div className="ord-discount-line">
                       <span>Discount</span>
@@ -685,6 +770,142 @@ export default function Orders() {
                   </div>
                 </div>
               </div>
+
+              {/* KPRA Fiscal & Refund Status */}
+              {(selectedOrder.status === 'delivered' ||
+                selectedOrder.taxAmount > 0 ||
+                (selectedOrder.kpra?.syncStatus &&
+                  selectedOrder.kpra.syncStatus !== 'not_applicable') ||
+                (selectedOrder.refundStatus &&
+                  selectedOrder.refundStatus !== 'none')) && (
+                <div className="ord-detail-section ord-kpra-box">
+                  <strong>Tax &amp; KPRA Details</strong>
+                  {selectedOrder.kpra?.applicable ||
+                  selectedOrder.taxAmount > 0 ||
+                  (selectedOrder.kpra?.syncStatus &&
+                    selectedOrder.kpra.syncStatus !== 'not_applicable') ? (
+                    <div className="ord-kpra-meta">
+                      <div>
+                        <span>Tax Paid:</span>{' '}
+                        <b>
+                          Rs. {Number(selectedOrder.taxAmount || 0).toLocaleString()} (
+                          {selectedOrder.taxRate || 0}%)
+                        </b>
+                        {selectedOrder.taxableAmount > 0 &&
+                          ` on Taxable Rs. ${Number(selectedOrder.taxableAmount).toLocaleString()}`}
+                      </div>
+                      <div>
+                        <span>KPRA Status:</span>{' '}
+                        <b className={`ord-kpra-state ${selectedOrder.kpra?.syncStatus || 'pending'}`}>
+                          {(selectedOrder.kpra?.syncStatus || 'pending').toUpperCase()}
+                        </b>
+                        {selectedOrder.kpra?.posId ? ` · POS: ${selectedOrder.kpra.posId}` : ''}
+                      </div>
+                      {selectedOrder.kpra?.invoiceNo && (
+                        <div>
+                          <span>KPRA Invoice #:</span> <code>{selectedOrder.kpra.invoiceNo}</code>
+                        </div>
+                      )}
+                      {selectedOrder.kpra?.transactionId && (
+                        <div>
+                          <span>KPRA Tax / Tx ID:</span>{' '}
+                          <code>{selectedOrder.kpra.transactionId}</code>
+                        </div>
+                      )}
+                      {selectedOrder.kpra?.syncedAt && (
+                        <div>
+                          <span>Synced At:</span>{' '}
+                          <span>{formatOrderTime(selectedOrder.kpra.syncedAt)}</span>
+                        </div>
+                      )}
+                      {selectedOrder.kpra?.qrUrl && (
+                        <div>
+                          <span>Verification:</span>{' '}
+                          <a
+                            href={selectedOrder.kpra.qrUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ color: '#C83D2D', fontWeight: 700 }}
+                          >
+                            Verify on KPRA
+                          </a>
+                        </div>
+                      )}
+                      {selectedOrder.kpra?.creditNoteStatus &&
+                        selectedOrder.kpra.creditNoteStatus !== 'none' && (
+                            <div>
+                              <span>Credit Note:</span>{' '}
+                              <b>{selectedOrder.kpra.creditNoteStatus.toUpperCase()}</b>
+                              {selectedOrder.kpra.creditNoteNo
+                                ? ` (${selectedOrder.kpra.creditNoteNo})`
+                                : ''}
+                            </div>
+                          )}
+                        {selectedOrder.kpra.lastError && (
+                          <div className="ord-kpra-err">
+                            Error: {selectedOrder.kpra.lastError}
+                          </div>
+                        )}
+                        {(selectedOrder.kpra.syncStatus === 'failed' ||
+                          selectedOrder.kpra.creditNoteStatus === 'failed') && (
+                          <button
+                            type="button"
+                            className="ord-kpra-retry-btn"
+                            disabled={updatingId === selectedOrder._id}
+                            onClick={() => handleRetryKpra(selectedOrder)}
+                          >
+                            <RefreshCw size={14} />
+                            <span>
+                              {updatingId === selectedOrder._id ? 'Retrying...' : 'Retry KPRA Sync'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="ord-kpra-meta">
+                        <div>
+                          <span>Tax Status:</span>{' '}
+                          <b>Tax Paid Through External Software</b>
+                        </div>
+                        <div style={{ fontSize: 11.5, color: '#77716A' }}>
+                          In-app KPRA system was OFF for this order, so tax is recorded in the restaurant&apos;s external tax software.
+                        </div>
+                      </div>
+                    )}
+
+                  {selectedOrder.refundStatus &&
+                    selectedOrder.refundStatus !== 'none' && (
+                      <div className="ord-refund-meta">
+                        <div>
+                          <span>Refund Status:</span>{' '}
+                          <b className={`ord-refund-state ${selectedOrder.refundStatus}`}>
+                            {selectedOrder.refundStatus === 'refund_pending'
+                              ? 'Refund Pending'
+                              : 'Refunded'}
+                          </b>
+                          {selectedOrder.refundAmount > 0 &&
+                            ` · Rs. ${Number(selectedOrder.refundAmount).toLocaleString()}`}
+                        </div>
+                        {selectedOrder.status === 'cancelled' &&
+                          selectedOrder.refundStatus === 'refund_pending' && (
+                            <button
+                              type="button"
+                              className="ord-refund-btn"
+                              disabled={updatingId === selectedOrder._id}
+                              onClick={() => handleMarkRefunded(selectedOrder)}
+                            >
+                              <CheckCircle2 size={14} />
+                              <span>
+                                {updatingId === selectedOrder._id
+                                  ? 'Updating...'
+                                  : 'Mark as Refunded'}
+                              </span>
+                            </button>
+                          )}
+                      </div>
+                    )}
+                </div>
+              )}
 
               {/* Print Actions (80mm Thermal Receipts) */}
               <div className="ord-print-row">
@@ -728,6 +949,19 @@ export default function Orders() {
 
             {/* Sticky Modal Footer */}
             <div className="ord-modal-footer">
+              {(selectedOrder.status === 'delivered' ||
+                selectedOrder.status === 'cancelled') && (
+                <button
+                  type="button"
+                  className="ord-footer-delete-btn"
+                  disabled={updatingId === selectedOrder._id}
+                  onClick={() => setDeleteTarget(selectedOrder)}
+                  title="Delete order permanently"
+                >
+                  <Trash2 size={15} />
+                  <span>Delete</span>
+                </button>
+              )}
               {selectedOrder.status !== 'delivered' &&
                 selectedOrder.status !== 'cancelled' && (
                   <button
@@ -901,6 +1135,23 @@ export default function Orders() {
         loading={updatingId === blockTarget?._id}
         onCancel={() => setBlockTarget(null)}
         onConfirm={handleConfirmToggleBlock}
+      />
+
+      {/* Delete Order Confirmation */}
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Permanently Delete Order?"
+        message={
+          deleteTarget
+            ? `Delete #${deleteTarget.orderCode} (Rs. ${Number(
+                deleteTarget.totalAmount || 0
+              ).toLocaleString()})? Its amount will be subtracted from Dashboard totals and the customer's completed order count will be adjusted.`
+            : ''
+        }
+        confirmLabel="Yes, Delete Order"
+        loading={updatingId === deleteTarget?._id}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDeleteOrder}
       />
 
       {/* Fullscreen Payment Proof Lightbox */}

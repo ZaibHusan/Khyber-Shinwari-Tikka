@@ -8,8 +8,10 @@ import {
   MapPin,
   Clock,
   Phone,
+  Mail,
   ArrowLeft,
   ArrowRight,
+  ExternalLink,
 } from 'lucide-react';
 import Navbar from '../../components/Navbar/Navbar';
 import LocationModal from '../../components/LocationModal/LocationModal';
@@ -23,30 +25,38 @@ import {
 } from '../../utils/seo';
 import './About.css';
 
-const DEFAULT_ADDRESS = 'Main University Road / Ring Road Kitchen, Peshawar';
-const DEFAULT_PHONE = '+92 91 5842190';
-const DEFAULT_HOURS = 'Daily · 12:00 PM – 02:00 AM';
+const EXACT_ADDRESS =
+  'Shakeel Plaza, University Rd, Opposite Islamia College, Wahidabad, Rahat Abad, Peshawar, 25000';
+const GOOGLE_MAPS_URL =
+  'https://maps.google.com/maps/search/shakeel%20plaza%2C%20University%20Rd%2C%20opposite%20to%20islamia%20college%2C%20Wahidabad%20Rahat%20Abad%2C%20Peshawar%2C%2025000%2C%20Pakistan/@33.9969,71.4762,17z?hl=en';
+const GOOGLE_MAPS_EMBED =
+  'https://maps.google.com/maps?q=33.9969,71.4762&z=17&output=embed';
+const DEFAULT_PHONE = '0333 9585884';
+const DEFAULT_LANDLINE = '091-5844564';
+const DEFAULT_WHATSAPP = '+92 300 9351736';
+const DEFAULT_EMAIL = 'shinwaritikka26@gmail.com';
+const DEFAULT_HOURS = 'Daily · 10:00 AM – 11:50 PM';
 
 const CRAFT_PILLARS = [
   {
     icon: Flame,
-    title: 'Pure Dumba Fat & Pink Salt',
-    body: 'True Shinwari craft avoids heavy artificial masala. Our iron karahis shimmer strictly with natural Dumba fat, Himalayan salt, green chilies, and fresh tomato pulp.',
+    title: 'Khalis Dumba Karahi',
+    body: 'Koi heavy masala nahi — sirf khalis Dumba charbi, namak, taaza tamatar aur hari mirch ka asli zaiqa.',
   },
   {
     icon: UtensilsCrossed,
-    title: 'Open-Pit Acacia Charcoal',
-    body: 'Every skewer of Charsi Tikka, Mutton Chops, and Reshmi Kabab is hand-turned over seasoned acacia embers for an unmistakable smoky crust.',
+    title: 'Taaza Koylay Ka Tikka',
+    body: 'Mutton Tikka, Chops aur Kabab har order par taaza koylay (charcoal) par garam-garam tayyar hotay hain.',
   },
   {
     icon: Coffee,
-    title: 'Hujra & Family Dera Hospitality',
-    body: 'Traditional Peshawari family cabins paired with hot clay-oven Roghani Naan and aromatic Peshawari Green Qehwa after dinner.',
+    title: 'Dine-In & Outdoor Seating',
+    body: 'University Road, Shakeel Plaza mein sukoon wala mahol, family seating aur garam Roghani Naan & Qehwa.',
   },
   {
     icon: ShieldCheck,
-    title: 'Daily Fresh Zabiha Halal',
-    body: 'Fresh cuts sourced daily and cooked strictly to order when your online ticket reaches our charcoal station.',
+    title: '100% Fresh Zabiha Halal',
+    body: 'Rozana fresh gosht aur safai ka mukammal khayal — har bite mein bharosa aur zaiqa.',
   },
 ];
 
@@ -55,6 +65,8 @@ export default function About() {
   const navigate = useNavigate();
   const settings = useSelector((state) => state.settings?.data);
   const phone = settings?.phone || DEFAULT_PHONE;
+  const whatsappRaw = (settings?.whatsapp || DEFAULT_WHATSAPP).replace(/\D/g, '');
+  const waHref = `https://wa.me/${whatsappRaw.startsWith('0') ? `92${whatsappRaw.slice(1)}` : whatsappRaw}`;
   const hours = settings?.businessHours
     ? formatBusinessHours(settings.businessHours)
     : DEFAULT_HOURS;
@@ -73,14 +85,14 @@ export default function About() {
   return (
     <div className="kst_ab_page">
       <SeoHead
-        title="Our Story, Heritage & Kitchen Hours Peshawar"
-        description="Learn about Khyber Shinwari Tikka Peshawar: pure Dumba Karahi, open-pit acacia charcoal Charsi Tikka, Zabiha Halal cuts, and business hours."
+        title="Hamari Kahani, Location & Timings | Khyber Shinwari Tikka Peshawar"
+        description="Raees Khan Khyber Shinwari Tikka — Shakeel Plaza, University Road, Opposite Islamia College, Peshawar. Fresh Dumba Karahi, Mutton Tikka, Dine-In, Pick-Up aur Home Delivery."
         canonicalPath="/about"
         schemas={[
           buildRestaurantSchema(settings),
           buildBreadcrumbSchema([
             { name: 'Home', path: '/' },
-            { name: 'Our Story & Hours', path: '/about' },
+            { name: 'Our Story & Location', path: '/about' },
           ]),
         ]}
       />
@@ -89,18 +101,20 @@ export default function About() {
       <section className="kst_ab_hero">
         <img
           src="/images/shinwari-karahi-feast.jpg"
-          alt="Authentic Peshawari Khyber Shinwari Feast"
+          alt="Khyber Shinwari Tikka Peshawar — Karahi & BBQ"
           className="kst_ab_hero_img"
         />
         <div className="kst_ab_hero_overlay" />
         <div className="kst_ab_hero_inner">
           <Link to="/" className="kst_ab_back">
-            <ArrowLeft size={15} /> Back to Menu
+            <ArrowLeft size={15} /> Menu Par Wapas Jayein
           </Link>
-          <span className="kst_ab_tag">Our Heritage · Peshawar, Khyber Pakhtunkhwa</span>
-          <h1>Traditional Shinwari Craft, Cooked Fresh Over Charcoal</h1>
+          <span className="kst_ab_tag">
+            Raees Khan · Khyber Shinwari Tikka (KST) · Peshawar
+          </span>
+          <h1>Peshawar Ka Asli Shinwari Zaiqa, Ab Ghar Baithe</h1>
           <p>
-            Khyber Shinwari Tikka brings authentic Pashtun flavors—sizzling salt-roasted Dumba Karahi, smoky tikka skewers, and warm Peshawari hospitality—straight to your table.
+            Hamara maqsad hai ke aapko behtareen khana, saaf mahol aur tez service mile — chahe aap restaurant aayein ya ghar se order karein.
           </p>
         </div>
       </section>
@@ -109,42 +123,97 @@ export default function About() {
         <section className="kst_ab_story">
           <div className="kst_ab_story_img_wrap">
             <img
-              src="/images/shinwari-dera-banner.jpg"
-              alt="Traditional Khyber Shinwari Kitchen"
+              src="/images/restaurant-owner.png"
+              alt="Raees Khan — Khyber Shinwari Tikka Peshawar"
+              className="kst_ab_owner_img"
             />
           </div>
+
           <div className="kst_ab_story_copy">
-            <span className="kst_ab_eyebrow">The Shinwari Promise</span>
-            <h2>Salt, Fresh Tomatoes &amp; Open Fire</h2>
+            <span className="kst_ab_eyebrow">Hamari Pehchan</span>
+            <h2>Asli Taste, Saaf Mahol &amp; Dil Se Service</h2>
             <p>
-              Every Karahi and Tikka order is prepared individually in seasoned iron woks and open charcoal pits—packed piping hot in insulated delivery boxes or served fresh for Dine-In &amp; Self Pick-Up in Peshawar.
+              <strong>Khyber Shinwari Tikka (KST)</strong> Peshawar mein apni
+              namkeen Dumba Karahi aur charcoal Mutton Tikka ki wajah se mashhoor
+              hai. Har order fresh tayyar hota hai — bilkul wahi traditional
+              zaiqa jo aap hamare restaurant par pasand karte hain.
             </p>
+
             <div className="kst_ab_visit_meta">
-              <span><MapPin size={15} /> {DEFAULT_ADDRESS}</span>
-              <span><Clock size={15} /> {hours}</span>
-              <a href={`tel:${phone}`}>
-                <Phone size={15} /> {phone}
+              <span>
+                <MapPin size={15} /> {EXACT_ADDRESS}
+              </span>
+              <span>
+                <Clock size={15} /> {hours}
+              </span>
+              <span>
+                <Phone size={15} />
+                <a href={`tel:${phone}`}>{phone}</a> ·{' '}
+                <a href={`tel:${DEFAULT_LANDLINE}`}>{DEFAULT_LANDLINE}</a> ·{' '}
+                <a href={waHref} target="_blank" rel="noopener noreferrer">
+                  WhatsApp
+                </a>
+              </span>
+              <a href={`mailto:${DEFAULT_EMAIL}`}>
+                <Mail size={15} /> {DEFAULT_EMAIL}
               </a>
             </div>
+
             <div className="kst_ab_story_ctas">
               <Link to="/" className="kst_ab_primary_btn">
-                Order from Menu <ArrowRight size={16} />
+                Abhi Order Karein <ArrowRight size={16} />
               </Link>
+              <a
+                href={GOOGLE_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="kst_ab_secondary_btn"
+              >
+                <MapPin size={15} /> Google Maps Par Dekhein
+              </a>
               <button
                 type="button"
                 className="kst_ab_secondary_btn"
                 onClick={handleOrderPickUp}
               >
-                Order Self Pick-Up
+                Self Pick-Up Order
               </button>
             </div>
           </div>
         </section>
 
+        {/* Exact Google Map & Directions */}
+        <section className="kst_ab_map_card" aria-label="Restaurant Location Map">
+          <div className="kst_ab_map_head">
+            <div>
+              <span className="kst_ab_eyebrow">Hamara Pata (Location)</span>
+              <h2>Shakeel Plaza, Opposite Islamia College</h2>
+              <p>{EXACT_ADDRESS}</p>
+            </div>
+            <a
+              href={GOOGLE_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="kst_ab_primary_btn"
+            >
+              Directions Kholen <ExternalLink size={15} />
+            </a>
+          </div>
+          <div className="kst_ab_map_frame_wrap">
+            <iframe
+              title="Khyber Shinwari Tikka — Shakeel Plaza, University Rd, Peshawar"
+              src={GOOGLE_MAPS_EMBED}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
+        </section>
+
         <section className="kst_ab_pillars_sec">
           <div className="kst_ab_sec_head">
-            <h2>What Defines Our Kitchen</h2>
-            <p>Simple ingredients, authentic fire, zero shortcuts.</p>
+            <h2>Khyber Shinwari Kyun Khaas Hai?</h2>
+            <p>Saaf niyat, taaza gosht aur asli koylay ki aag.</p>
           </div>
           <div className="kst_ab_pillars_grid">
             {CRAFT_PILLARS.map(({ icon: Icon, title, body }) => (

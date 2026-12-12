@@ -24,6 +24,18 @@ export const updateOrderStatusApi = (id, payload) => {
   return api.patch(`/orders/${id}/status`, payload);
 };
 
+export const deleteOrderApi = (id) => {
+  return api.delete(`/orders/${id}`);
+};
+
+export const markOrderRefundedApi = (id, refundNote = '') => {
+  return api.patch(`/orders/${id}/refund`, { refundNote });
+};
+
+export const retryOrderKpraApi = (id) => {
+  return api.post(`/orders/${id}/kpra-retry`);
+};
+
 export const verifyOrderPaymentApi = (id, paymentStatusOrPayload) => {
   const body =
     typeof paymentStatusOrPayload === 'string'
@@ -36,4 +48,12 @@ export const toggleBlockCustomerApi = (phone, isBlocked) => {
   return api.patch(`/orders/customer/${encodeURIComponent(phone)}/block`, {
     isBlocked,
   });
+};
+
+export const resetCustomerPinApi = (phone) => {
+  return api.delete(`/orders/customer/${encodeURIComponent(phone)}/pin`);
+};
+
+export const deleteCustomerApi = (phone) => {
+  return api.delete(`/orders/customer/${encodeURIComponent(phone)}`);
 };

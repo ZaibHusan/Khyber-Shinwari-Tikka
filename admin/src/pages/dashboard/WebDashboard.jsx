@@ -10,6 +10,7 @@ import {
   Smartphone,
   Landmark,
   Banknote,
+  CreditCard,
 } from 'lucide-react';
 import {
   ORDER_TYPE_LABELS,
@@ -164,13 +165,19 @@ export default function WebDashboard({ dash }) {
             </div>
           </section>
 
-          {/* 4 Payment Channel Boxes */}
+          {/* 5 Payment Channel Boxes */}
           <section className="dash-pay-grid" aria-label="Payment breakdown">
             <div className="dash-pay-box">
               <span>
                 <Banknote size={14} /> Cash / COD
               </span>
               <strong>Rs. {Number(activeStats.cashSales || 0).toLocaleString()}</strong>
+            </div>
+            <div className="dash-pay-box">
+              <span>
+                <CreditCard size={14} /> Card
+              </span>
+              <strong>Rs. {Number(activeStats.cardSales || 0).toLocaleString()}</strong>
             </div>
             <div className="dash-pay-box">
               <span>

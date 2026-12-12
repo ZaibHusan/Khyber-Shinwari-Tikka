@@ -15,6 +15,7 @@ export const ORDER_TYPE_LABELS = {
 
 export const PAYMENT_METHOD_LABELS = {
   cod: 'Cash on Delivery',
+  card: 'Card',
   easypaisa: 'Easypaisa',
   jazzcash: 'JazzCash',
   bank: 'Bank Transfer',
@@ -121,6 +122,7 @@ export const formatOrderTime = (isoDate) => {
 export const needsPaymentVerification = (order) => {
   if (!order) return false;
   return (
+    order.orderChannel !== 'local' &&
     order.status !== 'cancelled' &&
     order.status !== 'delivered' &&
     order.paymentMethod !== 'cod' &&

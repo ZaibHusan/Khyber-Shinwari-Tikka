@@ -2,8 +2,9 @@ export const SITE_NAME = 'Khyber Shinwari Tikka';
 export const DEFAULT_CITY = 'Peshawar';
 export const DEFAULT_REGION = 'Khyber Pakhtunkhwa';
 export const DEFAULT_COUNTRY = 'PK';
-export const DEFAULT_ADDRESS = 'Main University Road / Ring Road Kitchen, Peshawar';
-export const DEFAULT_PHONE = '+92 91 5842190';
+export const DEFAULT_ADDRESS =
+  'Shakeel Plaza, University Rd, Opposite Islamia College, Wahidabad, Rahat Abad, Peshawar, 25000';
+export const DEFAULT_PHONE = '+92 333 9585884';
 export const DEFAULT_IMAGE = '/images/shinwari-karahi-feast.jpg';
 
 export function getSiteOrigin() {
@@ -112,11 +113,24 @@ export function buildRestaurantSchema(settings) {
       streetAddress: DEFAULT_ADDRESS,
       addressLocality: DEFAULT_CITY,
       addressRegion: DEFAULT_REGION,
+      postalCode: '25000',
       addressCountry: DEFAULT_COUNTRY,
     },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: 33.9969,
+      longitude: 71.4762,
+    },
+    hasMap:
+      'https://maps.google.com/maps/search/shakeel%20plaza%2C%20University%20Rd%2C%20opposite%20to%20islamia%20college%2C%20Wahidabad%20Rahat%20Abad%2C%20Peshawar%2C%2025000%2C%20Pakistan/@33.9969,71.4762,17z?hl=en',
     openingHoursSpecification: buildOpeningHoursSpec(settings?.businessHours),
     hasMenu: `${origin}/#menu`,
     acceptsReservations: false,
+    sameAs: [
+      'https://web.facebook.com/profile.php?id=100095228325786',
+      'https://www.tiktok.com/@khybershinwaritikka1',
+      'https://www.instagram.com/khybershinwaritikka1',
+    ],
   };
 
   if (activeZones.length > 0) {

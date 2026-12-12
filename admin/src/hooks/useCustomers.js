@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   getAdminCustomersApi,
   toggleBlockCustomerApi,
+  resetCustomerPinApi,
+  deleteCustomerApi,
 } from '../api/orderApi';
 import {
   setLoading,
@@ -10,8 +12,10 @@ import {
   setError,
   setCustomersData,
   updateCustomerBlockInStore,
+  clearCustomerPinInStore,
+  removeCustomerFromStore,
 } from '../redux/customerSlice';
-import { setCustomerBlockInStore } from '../redux/orderSlice';
+import { setCustomerBlockInStore, removeOrderFromStore } from '../redux/orderSlice';
 
 export default function useCustomers() {
   const dispatch = useDispatch();
@@ -27,6 +31,8 @@ export default function useCustomers() {
   const [filterTab, setFilterTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [blockTarget, setBlockTarget] = useState(null);
+  const [resetPinTarget, setResetPinTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [toast, setToast] = useState(null);
   const showToast = useCallback((message, type = 'success') => {
@@ -112,6 +118,51 @@ export default function useCustomers() {
     }
   };
 
+  // 4. Reset forgotten 4-digit PIN
+  const handleConfirmResetPin = async () => {
+    if (!resetPinTarget) return;
+    dispatch(setUpdatingPhone(resetPinTarget.phone));
+    try {
+      await resetCustomerPinApi(resetPinTarget.phone);
+      dispatch(clearCustomerPinInStore(resetPinTarget.phone));
+      showToast(`PIN cleared for ${resetPinTarget.phone}.`);
+      setResetPinTarget(null);
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || 'Could not reset PIN.',
+        'error'
+      );
+    } finally {
+      dispatch(setUpdatingPhone(null));
+    }
+  };
+
+  // 5. Permanently delete customer & all associated order/profile details
+  const handleConfirmDeleteCustomer = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    dispatch(setUpdatingPhone(target.phone));
+    try {
+      const res = await deleteCustomerApi(target.phone);
+      const deletedIds = res.data?.data?.deletedOrderIds || [];
+      for (const ordId of deletedIds) {
+        dispatch(removeOrderFromStore(ordId));
+      }
+      dispatch(removeCustomerFromStore(target.phone));
+      showToast(
+        res.data?.message || `Customer ${target.name || target.phone} deleted permanently.`
+      );
+      setDeleteTarget(null);
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || 'Could not delete customer.',
+        'error'
+      );
+    } finally {
+      dispatch(setUpdatingPhone(null));
+    }
+  };
+
   return {
     customers: filteredCustomers,
     allCount: counts.all || customers.length,
@@ -126,9 +177,15 @@ export default function useCustomers() {
     setSearchQuery,
     blockTarget,
     setBlockTarget,
+    resetPinTarget,
+    setResetPinTarget,
+    deleteTarget,
+    setDeleteTarget,
     toast,
     clearToast,
     fetchCustomers,
     handleConfirmToggleBlock,
+    handleConfirmResetPin,
+    handleConfirmDeleteCustomer,
   };
 }

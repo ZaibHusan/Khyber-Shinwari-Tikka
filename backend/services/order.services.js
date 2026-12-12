@@ -4,8 +4,17 @@ import Product from '../models/Product.model.js';
 import Deal from '../models/Deal.model.js';
 import Drink from '../models/Drink.model.js';
 import { getOrCreateSettings, isStoreCurrentlyOpen } from './settings.services.js';
-import { uploadToCloudinary } from '../utils/cloudinary.util.js';
-import { emitNewWebOrder, emitOrderUpdated } from '../config/socket.js';
+import { uploadToCloudinary, deleteFromCloudinary } from '../utils/cloudinary.util.js';
+import { emitNewWebOrder, emitOrderUpdated, emitOrderDeleted } from '../config/socket.js';
+import { calculateOrderTax } from '../utils/kpra.util.js';
+import { syncOrderToKpra, sendCreditNoteForOrder } from './kpra.services.js';
+import {
+  hashDeviceToken,
+  generateRawDeviceToken,
+  hashCustomerPin,
+  verifyCustomerPin,
+  appendDeviceToken,
+} from '../utils/customerAuth.util.js';
 
 const PAYMENT_PROOF_FOLDER = 'khyber-shinwari/payment-proofs';
 
@@ -209,7 +218,7 @@ const resolveVerifiedItems = async (cartItems, { allowCustom = false } = {}) => 
 // ============================================================================
 // 1. PUBLIC: PLACE NEW ORDER (Server-Side Verification & Pricing)
 // ============================================================================
-export const placeOrderService = async (data, file) => {
+export const placeOrderService = async (data, file, rawDeviceToken = '') => {
   const cleanPhone = normalizePhone(data.customer.phone);
 
   // STEP 1: Load Store Settings & Check if Store Gate / Business Hours allow orders
@@ -278,10 +287,18 @@ export const placeOrderService = async (data, file) => {
     throw createError('Table number is required for Dine-In orders.', 400);
   }
 
-  // STEP 5: Server-Side Price Calculation (NEVER trust prices from browser!)
+  // STEP 5: Server-Side Price & Tax Calculation (NEVER trust prices from browser!)
   const { verifiedItems, subtotal } = await resolveVerifiedItems(data.items);
+  const tax = calculateOrderTax({
+    subtotal,
+    discount: 0,
+    deliveryFee,
+    paymentMethod: data.paymentMethod,
+    orderChannel: 'web',
+    settings,
+  });
 
-  const totalAmount = subtotal + deliveryFee;
+  const totalAmount = tax.totalAmount;
 
   // STEP 6: Payment & Max COD Rules
   let paymentStatus = 'unpaid';
@@ -317,22 +334,63 @@ export const placeOrderService = async (data, file) => {
     paymentStatus = 'pending_verification';
   }
 
-  // STEP 7: Save or Update Customer Profile (Personal Recognition + Trust Status)
-  const isNewCustomer = !customerRecord || customerRecord.completedOrders === 0;
+  // STEP 7: Save or Update Customer Profile (Device-Verified Trust + Anti-Hijack)
+  const tokenHash = hashDeviceToken(rawDeviceToken);
+  const existingHasTokens = Boolean(customerRecord?.deviceTokens?.length);
+  const isKnownDevice = Boolean(
+    tokenHash && customerRecord?.deviceTokens?.includes(tokenHash)
+  );
+  const isReturningCustomer = Boolean(
+    customerRecord && customerRecord.completedOrders > 0
+  );
+  const isNewCustomer = !isReturningCustomer;
+  const deviceVerified = Boolean(isReturningCustomer && isKnownDevice);
+  const addressChanged = Boolean(
+    isReturningCustomer &&
+      !isKnownDevice &&
+      data.orderType === 'delivery' &&
+      customerRecord?.lastAddress &&
+      customerRecord.lastAddress.trim().toLowerCase() !==
+        (data.customer.address || '').trim().toLowerCase()
+  );
 
-  await Customer.findOneAndUpdate(
+  const issuedRawToken = rawDeviceToken || generateRawDeviceToken();
+  const issuedTokenHash = hashDeviceToken(issuedRawToken);
+  const shouldUpdateSavedInfo = !customerRecord || isKnownDevice || !existingHasTokens;
+
+  const customerSet = {};
+  if (shouldUpdateSavedInfo) {
+    customerSet.name = data.customer.name;
+    if (data.orderType === 'delivery') {
+      customerSet.lastArea = data.customer.area;
+      customerSet.lastAddress = data.customer.address;
+    }
+  }
+  if (!customerRecord || !existingHasTokens || isKnownDevice) {
+    customerSet.deviceTokens = appendDeviceToken(
+      customerRecord?.deviceTokens || [],
+      issuedTokenHash
+    );
+  }
+
+  const updatedCustomer = await Customer.findOneAndUpdate(
     { phone: cleanPhone },
     {
-      $set: {
-        name: data.customer.name,
-        ...(data.orderType === 'delivery'
-          ? { lastArea: data.customer.area, lastAddress: data.customer.address }
+      ...(Object.keys(customerSet).length > 0 ? { $set: customerSet } : {}),
+      $setOnInsert: {
+        ...(!shouldUpdateSavedInfo
+          ? {
+              name: data.customer.name,
+              lastArea: data.orderType === 'delivery' ? data.customer.area : '',
+              lastAddress: data.orderType === 'delivery' ? data.customer.address : '',
+            }
           : {}),
+        completedOrders: 0,
+        isBlocked: false,
       },
-      $setOnInsert: { completedOrders: 0, isBlocked: false },
     },
     { upsert: true, returnDocument: 'after' }
-  );
+  ).lean();
 
   // STEP 8: Create Order with unique orderCode (retry-safe under concurrent requests)
   const order = await createOrderWithUniqueCode({
@@ -347,11 +405,23 @@ export const placeOrderService = async (data, file) => {
       notes: data.customer.notes || '',
     },
     isNewCustomer,
+    deviceVerified,
+    addressChanged,
     items: verifiedItems,
     subtotal,
     deliveryFee,
     discount: 0,
+    taxableAmount: tax.taxableAmount,
+    taxRate: tax.taxRate,
+    taxAmount: tax.taxAmount,
+    taxMode: tax.taxMode,
     totalAmount,
+    kpra: {
+      applicable: tax.applicable,
+      mode: tax.applicable ? 'production' : '',
+      paymentMode: tax.paymentMode,
+      syncStatus: tax.applicable ? 'pending' : 'not_applicable',
+    },
     paymentMethod: data.paymentMethod,
     paymentStatus,
     paymentProof,
@@ -359,8 +429,13 @@ export const placeOrderService = async (data, file) => {
     statusHistory: [{ status: 'pending', at: new Date() }],
   });
 
-  emitNewWebOrder(order.toObject ? order.toObject() : order);
-  return order;
+  const orderObj = order.toObject ? order.toObject() : order;
+  emitNewWebOrder(orderObj);
+  return {
+    order: orderObj,
+    hasPin: Boolean(updatedCustomer?.pinHash),
+    issuedDeviceToken: rawDeviceToken ? '' : issuedRawToken,
+  };
 };
 
 // ============================================================================
@@ -370,47 +445,59 @@ export const trackOrderService = async (orderCode) => {
   // Use .select() so we only expose safe tracking details (not internal flags/publicId)
   return await Order.findOne({ orderCode: orderCode.trim().toUpperCase() })
     .select(
-      'orderCode orderType tableNumber customer.name customer.area items subtotal deliveryFee discount totalAmount paymentMethod paymentStatus status statusHistory cancelReason createdAt'
+      'orderCode orderType tableNumber customer.name customer.area items subtotal deliveryFee discount taxAmount taxRate taxMode refundStatus totalAmount paymentMethod paymentStatus status statusHistory cancelReason createdAt'
     )
     .lean();
 };
 
 // ============================================================================
-// 3. PUBLIC: PERSONAL RECOGNITION & STATS BY PHONE (No Password Needed)
+// 3. PUBLIC: DEVICE-LOCKED PROFILE & PIN AUTHENTICATION (No Password Needed)
 // ============================================================================
-export const getCustomerProfileService = async (phone) => {
+export const getCustomerProfileService = async (phone, rawDeviceToken = '') => {
   const cleanPhone = normalizePhone(phone);
   if (!cleanPhone || !/^03\d{9}$/.test(cleanPhone)) {
     throw createError('Enter a valid Pakistani mobile number (e.g., 03001234567).', 400);
   }
 
-  let customer = await Customer.findOne({ phone: cleanPhone })
-    .select('name phone lastArea lastAddress completedOrders')
+  const customer = await Customer.findOne({ phone: cleanPhone })
+    .select('name phone lastArea lastAddress completedOrders pinHash pinResetPending deviceTokens')
     .lean();
 
   if (!customer) {
-    const created = await Customer.create({
-      phone: cleanPhone,
-      name: 'Guest',
-      lastArea: '',
-      lastAddress: '',
-      completedOrders: 0,
-      isBlocked: false,
-    });
-    customer = {
-      _id: created._id,
-      name: created.name,
-      phone: created.phone,
-      lastArea: created.lastArea,
-      lastAddress: created.lastAddress,
-      completedOrders: created.completedOrders,
+    return {
+      exists: false,
+      deviceVerified: false,
+      hasPin: false,
+      pinResetPending: false,
+      customer: null,
+      stats: null,
+      recentOrders: [],
+    };
+  }
+
+  const tokenHash = hashDeviceToken(rawDeviceToken);
+  const isKnownDevice = Boolean(
+    tokenHash && customer.deviceTokens?.includes(tokenHash)
+  );
+  const hasPin = Boolean(customer.pinHash);
+  const pinResetPending = Boolean(customer.pinResetPending && !hasPin);
+
+  if (!isKnownDevice) {
+    return {
+      exists: true,
+      deviceVerified: false,
+      hasPin,
+      pinResetPending,
+      customer: null,
+      stats: null,
+      recentOrders: [],
     };
   }
 
   const [recentOrders, orderStats] = await Promise.all([
     Order.find({ 'customer.phone': cleanPhone })
       .select(
-        'orderCode orderType tableNumber subtotal deliveryFee totalAmount paymentMethod paymentStatus status cancelReason createdAt items'
+        'orderCode orderType tableNumber subtotal deliveryFee discount taxAmount taxRate taxMode refundStatus totalAmount paymentMethod paymentStatus status cancelReason createdAt items'
       )
       .sort({ createdAt: -1 })
       .limit(25)
@@ -459,21 +546,135 @@ export const getCustomerProfileService = async (phone) => {
     totalSpent: 0,
   };
 
-  return { customer, stats, recentOrders };
+  return {
+    exists: true,
+    deviceVerified: true,
+    hasPin,
+    customer: {
+      _id: customer._id,
+      name: customer.name,
+      phone: customer.phone,
+      lastArea: customer.lastArea,
+      lastAddress: customer.lastAddress,
+      completedOrders: customer.completedOrders,
+    },
+    stats,
+    recentOrders,
+  };
+};
+
+export const setCustomerPinService = async (
+  phone,
+  { pin, currentPin, orderCode },
+  rawDeviceToken = ''
+) => {
+  const cleanPhone = normalizePhone(phone);
+  if (!cleanPhone || !/^03\d{9}$/.test(cleanPhone)) {
+    throw createError('Enter a valid Pakistani mobile number.', 400);
+  }
+
+  const customer = await Customer.findOne({ phone: cleanPhone });
+  if (!customer) {
+    throw createError('No account found for this phone number yet. Place an order first.', 404);
+  }
+  if (customer.isBlocked) {
+    throw createError('This phone number is restricted. Please contact the restaurant.', 403);
+  }
+
+  const tokenHash = hashDeviceToken(rawDeviceToken);
+  const isKnownDevice = Boolean(
+    tokenHash && customer.deviceTokens?.includes(tokenHash)
+  );
+
+  if (customer.pinHash) {
+    if (!isKnownDevice) {
+      throw createError('Please unlock your device with your current PIN first.', 403);
+    }
+    if (!currentPin || !verifyCustomerPin(currentPin, customer.pinHash)) {
+      throw createError('Current 4-digit PIN is incorrect.', 401);
+    }
+  } else if (!isKnownDevice && !customer.pinResetPending) {
+    const cleanCode = String(orderCode || '').trim().toUpperCase();
+    const matchingOrder = cleanCode
+      ? await Order.exists({ orderCode: cleanCode, 'customer.phone': cleanPhone })
+      : null;
+    if (!matchingOrder) {
+      throw createError(
+        'Please set your PIN from the phone you used to order, or enter your Order Code.',
+        403
+      );
+    }
+  }
+
+  const issuedRawToken = rawDeviceToken || generateRawDeviceToken();
+  const issuedTokenHash = hashDeviceToken(issuedRawToken);
+  customer.pinHash = hashCustomerPin(pin);
+  customer.pinResetPending = false;
+  customer.deviceTokens = appendDeviceToken(customer.deviceTokens, issuedTokenHash);
+  await customer.save();
+
+  return {
+    hasPin: true,
+    deviceVerified: true,
+    issuedDeviceToken: rawDeviceToken ? '' : issuedRawToken,
+  };
+};
+
+export const unlockCustomerWithPinService = async (phone, pin, rawDeviceToken = '') => {
+  const cleanPhone = normalizePhone(phone);
+  if (!cleanPhone || !/^03\d{9}$/.test(cleanPhone)) {
+    throw createError('Enter a valid Pakistani mobile number.', 400);
+  }
+
+  const customer = await Customer.findOne({ phone: cleanPhone });
+  if (!customer) {
+    throw createError('No account found for this phone number.', 404);
+  }
+  if (customer.isBlocked) {
+    throw createError('This phone number is restricted. Please contact the restaurant.', 403);
+  }
+  if (!customer.pinHash) {
+    throw createError('No 4-digit PIN has been set for this number yet.', 400);
+  }
+  if (!verifyCustomerPin(pin, customer.pinHash)) {
+    throw createError('Incorrect 4-digit PIN. Please try again.', 401);
+  }
+
+  const issuedRawToken = rawDeviceToken || generateRawDeviceToken();
+  const issuedTokenHash = hashDeviceToken(issuedRawToken);
+  customer.deviceTokens = appendDeviceToken(customer.deviceTokens, issuedTokenHash);
+  await customer.save();
+
+  const profile = await getCustomerProfileService(cleanPhone, issuedRawToken);
+  return {
+    ...profile,
+    issuedDeviceToken: rawDeviceToken ? '' : issuedRawToken,
+  };
 };
 
 // ============================================================================
-// 3B. PUBLIC: UPDATE CUSTOMER NAME / SAVED ADDRESS BY PHONE
+// 3B. PUBLIC: UPDATE CUSTOMER NAME / SAVED ADDRESS BY PHONE (Device-Verified)
 // ============================================================================
-export const updateCustomerProfileService = async (phone, data) => {
+export const updateCustomerProfileService = async (phone, data, rawDeviceToken = '') => {
   const cleanPhone = normalizePhone(phone);
   if (!cleanPhone || !/^03\d{9}$/.test(cleanPhone)) {
     throw createError('Enter a valid Pakistani mobile number (e.g., 03001234567).', 400);
   }
 
   const existing = await Customer.findOne({ phone: cleanPhone }).lean();
-  if (existing?.isBlocked) {
+  if (!existing) {
+    throw createError('Customer profile not found.', 404);
+  }
+  if (existing.isBlocked) {
     throw createError('This phone number is restricted. Please contact the restaurant.', 403);
+  }
+
+  const tokenHash = hashDeviceToken(rawDeviceToken);
+  const isKnownDevice = Boolean(
+    tokenHash && existing.deviceTokens?.includes(tokenHash)
+  );
+  if (!isKnownDevice) {
+    throw createError('Please unlock this device with your 4-digit PIN before editing.', 403);
   }
 
   const updateSet = {};
@@ -571,6 +772,32 @@ export const getAdminOrdersService = async (filters = {}) => {
 // ============================================================================
 // 5. ADMIN: UPDATE ORDER STATUS (+ Mark Customer Trusted on Delivery)
 // ============================================================================
+// Recalculate & store tax snapshot on an order (used when payment method changes at settle time)
+const applyTaxSnapshot = (order, settings) => {
+  const tax = calculateOrderTax({
+    subtotal: order.subtotal,
+    discount: order.discount || 0,
+    deliveryFee: order.deliveryFee || 0,
+    paymentMethod: order.paymentMethod,
+    orderChannel: order.orderChannel || 'web',
+    settings,
+  });
+  order.taxableAmount = tax.taxableAmount;
+  order.taxRate = tax.taxRate;
+  order.taxAmount = tax.taxAmount;
+  order.taxMode = tax.taxMode;
+  order.totalAmount = tax.totalAmount;
+  if (!order.kpra) order.kpra = {};
+  order.kpra.applicable = tax.applicable;
+  order.kpra.mode = tax.applicable ? 'production' : '';
+  order.kpra.paymentMode = tax.paymentMode;
+  if (tax.applicable && (!order.kpra.syncStatus || order.kpra.syncStatus === 'not_applicable')) {
+    order.kpra.syncStatus = 'pending';
+  } else if (!tax.applicable && order.kpra.syncStatus !== 'synced') {
+    order.kpra.syncStatus = 'not_applicable';
+  }
+};
+
 export const updateOrderStatusService = async (
   orderId,
   { status, cancelReason, markPaid = false, paymentMethod, transactionId }
@@ -582,8 +809,13 @@ export const updateOrderStatusService = async (
     throw createError(`Order is already ${order.status} and cannot be changed.`, 400);
   }
 
-  if (paymentMethod) {
-    order.paymentMethod = paymentMethod;
+  if (
+    order.kpra?.syncStatus !== 'synced' &&
+    ((paymentMethod && paymentMethod !== order.paymentMethod) || markPaid)
+  ) {
+    if (paymentMethod) order.paymentMethod = paymentMethod;
+    const settings = await getOrCreateSettings();
+    applyTaxSnapshot(order, settings);
   }
   if (transactionId !== undefined && transactionId.trim()) {
     order.paymentProof = {
@@ -612,8 +844,13 @@ export const updateOrderStatusService = async (
   order.status = status;
   order.statusHistory.push({ status, at: new Date() });
 
-  if (status === 'cancelled' && cancelReason) {
-    order.cancelReason = cancelReason;
+  if (status === 'cancelled') {
+    if (cancelReason) order.cancelReason = cancelReason;
+    if (order.paymentStatus === 'paid') {
+      order.refundStatus = 'refund_pending';
+      order.refundAmount = order.totalAmount;
+      order.refundNote = cancelReason || 'Order cancelled after payment';
+    }
   }
 
   // When delivered: settle payment & upgrade Customer completedOrders if phone present
@@ -631,6 +868,73 @@ export const updateOrderStatusService = async (
 
   await order.save();
   emitOrderUpdated(order.toObject ? order.toObject() : order);
+
+  // Trigger KPRA Invoice or Credit Note asynchronously (never block counter/checkout)
+  if (status === 'cancelled' && order.kpra?.syncStatus === 'synced') {
+    sendCreditNoteForOrder(order._id, cancelReason || 'Order cancelled').catch(() => {});
+  } else if (
+    order.kpra?.applicable &&
+    order.kpra?.syncStatus === 'pending' &&
+    order.paymentStatus === 'paid' &&
+    ['confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(status)
+  ) {
+    syncOrderToKpra(order._id).catch(() => {});
+  }
+
+  return order;
+};
+
+export const markOrderRefundedService = async (orderId, refundNote = '') => {
+  const order = await Order.findById(orderId);
+  if (!order) throw createError('Order not found', 404);
+  if (order.status !== 'cancelled') {
+    throw createError('Only cancelled orders can be marked as refunded.', 400);
+  }
+  order.refundStatus = 'refunded';
+  order.refundedAt = new Date();
+  if (refundNote && refundNote.trim()) {
+    order.refundNote = refundNote.trim();
+  }
+  await order.save();
+  emitOrderUpdated(order.toObject ? order.toObject() : order);
+  return order;
+};
+
+// ============================================================================
+// 5B. ADMIN: DELETE ORDER (Removes from Earnings & Recalculates Customer Trust)
+// ============================================================================
+export const deleteOrderService = async (orderId) => {
+  const existing = await Order.findById(orderId).lean();
+  if (!existing) throw createError('Order not found', 404);
+  if (existing.status !== 'delivered' && existing.status !== 'cancelled') {
+    throw createError('Only Delivered or Cancelled orders can be deleted. Please cancel active orders first.', 400);
+  }
+  if (existing.kpra?.syncStatus === 'synced' && existing.kpra?.creditNoteStatus !== 'synced') {
+    throw createError(
+      'This invoice is synced with KPRA. Cancel it and ensure the KPRA Credit Note is synced before deleting.',
+      400
+    );
+  }
+
+  const order = await Order.findByIdAndDelete(orderId).lean();
+  if (!order) throw createError('Order not found', 404);
+
+  if (order.paymentProof?.publicId) {
+    await deleteFromCloudinary(order.paymentProof.publicId);
+  }
+
+  if (order.status === 'delivered' && order.customer?.phone) {
+    const remainingDelivered = await Order.countDocuments({
+      'customer.phone': order.customer.phone,
+      status: 'delivered',
+    });
+    await Customer.findOneAndUpdate(
+      { phone: order.customer.phone },
+      { $set: { completedOrders: remainingDelivered } }
+    );
+  }
+
+  emitOrderDeleted(order._id);
   return order;
 };
 
@@ -643,7 +947,15 @@ export const verifyOrderPaymentService = async (orderId, data) => {
 
   const payload = typeof data === 'string' ? { paymentStatus: data } : data || {};
   order.paymentStatus = payload.paymentStatus;
-  if (payload.paymentMethod) {
+  if (
+    payload.paymentMethod &&
+    payload.paymentMethod !== order.paymentMethod &&
+    order.kpra?.syncStatus !== 'synced'
+  ) {
+    order.paymentMethod = payload.paymentMethod;
+    const settings = await getOrCreateSettings();
+    applyTaxSnapshot(order, settings);
+  } else if (payload.paymentMethod) {
     order.paymentMethod = payload.paymentMethod;
   }
   if (payload.transactionId !== undefined && String(payload.transactionId).trim()) {
@@ -656,6 +968,14 @@ export const verifyOrderPaymentService = async (orderId, data) => {
   }
   await order.save();
   emitOrderUpdated(order.toObject ? order.toObject() : order);
+  if (
+    order.paymentStatus === 'paid' &&
+    ['confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(order.status) &&
+    order.kpra?.applicable &&
+    order.kpra?.syncStatus === 'pending'
+  ) {
+    syncOrderToKpra(order._id).catch(() => {});
+  }
   return order;
 };
 
@@ -673,6 +993,81 @@ export const toggleBlockCustomerService = async (phone, isBlocked) => {
     { upsert: true, returnDocument: 'after' }
   );
   return customer;
+};
+
+export const resetCustomerPinService = async (phone) => {
+  const cleanPhone = normalizePhone(phone);
+  if (!cleanPhone || cleanPhone.length < 10) {
+    throw createError('Invalid phone number.', 400);
+  }
+  const customer = await Customer.findOneAndUpdate(
+    { phone: cleanPhone },
+    { $set: { pinHash: '', pinResetPending: true, deviceTokens: [] } },
+    { returnDocument: 'after' }
+  );
+  if (!customer) {
+    throw createError('Customer not found.', 404);
+  }
+  return customer;
+};
+
+export const deleteCustomerService = async (phone) => {
+  const cleanPhone = normalizePhone(phone);
+  if (!cleanPhone || cleanPhone.length < 10) {
+    throw createError('Invalid phone number.', 400);
+  }
+
+  const [customer, customerOrders] = await Promise.all([
+    Customer.findOne({ phone: cleanPhone }).lean(),
+    Order.find({ 'customer.phone': cleanPhone }).lean(),
+  ]);
+
+  if (!customer && customerOrders.length === 0) {
+    throw createError('Customer not found.', 404);
+  }
+
+  const hasActiveOrder = customerOrders.some((o) =>
+    ['pending', 'confirmed', 'preparing', 'out_for_delivery'].includes(o.status)
+  );
+  if (hasActiveOrder) {
+    throw createError(
+      'This customer has active orders in progress. Please complete or cancel them before deleting the customer.',
+      400
+    );
+  }
+
+  const hasUnsyncedKpraInvoice = customerOrders.some(
+    (o) => o.kpra?.syncStatus === 'synced' && o.kpra?.creditNoteStatus !== 'synced'
+  );
+  if (hasUnsyncedKpraInvoice) {
+    throw createError(
+      'This customer has a KPRA-synced invoice. Cancel that order first so its KPRA Credit Note is issued before deleting.',
+      400
+    );
+  }
+
+  for (const ord of customerOrders) {
+    if (ord.paymentProof?.publicId) {
+      await deleteFromCloudinary(ord.paymentProof.publicId);
+    }
+  }
+
+  const deletedOrderIds = customerOrders.map((o) => String(o._id));
+  if (customerOrders.length > 0) {
+    await Order.deleteMany({ 'customer.phone': cleanPhone });
+    for (const id of deletedOrderIds) {
+      emitOrderDeleted(id);
+    }
+  }
+
+  await Customer.findOneAndDelete({ phone: cleanPhone });
+
+  return {
+    phone: cleanPhone,
+    name: customer?.name || 'Customer',
+    deletedOrdersCount: deletedOrderIds.length,
+    deletedOrderIds,
+  };
 };
 
 // ============================================================================
@@ -742,6 +1137,7 @@ export const getAdminCustomersService = async (filters = {}) => {
       lastArea: cust.lastArea || '',
       lastAddress: cust.lastAddress || '',
       isBlocked: Boolean(cust.isBlocked),
+      hasPin: Boolean(cust.pinHash),
       totalOrders: s.totalOrders || 0,
       activeOrders: s.activeOrders || 0,
       completedOrders: s.deliveredOrders ?? cust.completedOrders ?? 0,
@@ -793,9 +1189,18 @@ export const createLocalOrderService = async (data) => {
     }
   }
 
+  const settings = await getOrCreateSettings();
   const { verifiedItems, subtotal } = await resolveVerifiedItems(data.items, { allowCustom: true });
   const discount = Math.min(Number(data.discount || 0), subtotal);
-  const totalAmount = Math.max(0, subtotal - discount);
+  const tax = calculateOrderTax({
+    subtotal,
+    discount,
+    deliveryFee: 0,
+    paymentMethod: data.paymentMethod || 'cod',
+    orderChannel: 'local',
+    settings,
+  });
+  const totalAmount = tax.totalAmount;
 
   const rawPhone = data.customer?.phone || '';
   const cleanPhone = rawPhone ? normalizePhone(rawPhone) : '';
@@ -834,11 +1239,23 @@ export const createLocalOrderService = async (data) => {
       notes: data.customer?.notes?.trim() || '',
     },
     isNewCustomer,
+    deviceVerified: true,
+    addressChanged: false,
     items: verifiedItems,
     subtotal,
     deliveryFee: 0,
     discount,
+    taxableAmount: tax.taxableAmount,
+    taxRate: tax.taxRate,
+    taxAmount: tax.taxAmount,
+    taxMode: tax.taxMode,
     totalAmount,
+    kpra: {
+      applicable: tax.applicable,
+      mode: tax.applicable ? 'production' : '',
+      paymentMode: tax.paymentMode,
+      syncStatus: tax.applicable ? 'pending' : 'not_applicable',
+    },
     paymentMethod: data.paymentMethod || 'cod',
     paymentStatus: finalPaymentStatus,
     billQrType: data.billQrType !== undefined ? data.billQrType : 'easypaisa',
@@ -853,6 +1270,14 @@ export const createLocalOrderService = async (data) => {
   });
 
   emitOrderUpdated(order.toObject ? order.toObject() : order);
+  if (
+    initialStatus === 'delivered' &&
+    finalPaymentStatus === 'paid' &&
+    order.kpra?.applicable &&
+    order.kpra?.syncStatus === 'pending'
+  ) {
+    syncOrderToKpra(order._id).catch(() => {});
+  }
   return order;
 };
 
@@ -887,12 +1312,27 @@ export const appendOrderItemsService = async (orderId, { items, notes }) => {
     }
   }
 
+  const settings = await getOrCreateSettings();
   const nextSubtotal = order.items.reduce((sum, row) => sum + Number(row.lineTotal || 0), 0);
+  const tax = calculateOrderTax({
+    subtotal: nextSubtotal,
+    discount: order.discount || 0,
+    deliveryFee: order.deliveryFee || 0,
+    paymentMethod: order.paymentMethod || 'cod',
+    orderChannel: order.orderChannel || 'local',
+    settings,
+  });
   order.subtotal = nextSubtotal;
-  order.totalAmount = Math.max(
-    0,
-    nextSubtotal + Number(order.deliveryFee || 0) - Number(order.discount || 0)
-  );
+  order.taxableAmount = tax.taxableAmount;
+  order.taxRate = tax.taxRate;
+  order.taxAmount = tax.taxAmount;
+  order.taxMode = tax.taxMode;
+  order.totalAmount = tax.totalAmount;
+  if (order.kpra) {
+    order.kpra.applicable = tax.applicable;
+    order.kpra.paymentMode = tax.paymentMode;
+    order.kpra.syncStatus = tax.applicable ? 'pending' : 'not_applicable';
+  }
 
   if (notes && notes.trim()) {
     const combined = [order.customer?.notes, notes.trim()].filter(Boolean).join(' · ');
@@ -934,6 +1374,9 @@ const buildPeriodGroupPipeline = (matchStage) => [
       cashSales: {
         $sum: { $cond: [{ $eq: ['$paymentMethod', 'cod'] }, '$totalAmount', 0] },
       },
+      cardSales: {
+        $sum: { $cond: [{ $eq: ['$paymentMethod', 'card'] }, '$totalAmount', 0] },
+      },
       easypaisaSales: {
         $sum: { $cond: [{ $eq: ['$paymentMethod', 'easypaisa'] }, '$totalAmount', 0] },
       },
@@ -968,6 +1411,7 @@ const EMPTY_BUCKET = {
   webSales: 0,
   webOrders: 0,
   cashSales: 0,
+  cardSales: 0,
   easypaisaSales: 0,
   jazzcashSales: 0,
   bankSales: 0,

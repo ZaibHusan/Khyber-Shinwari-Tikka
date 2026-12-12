@@ -5,6 +5,7 @@ import {
   addBannerService,
   deleteBannerService,
 } from '../services/settings.services.js';
+import { testKpraConnectionService } from '../services/kpra.services.js';
 
 // GET /api/settings (Public)
 export const getPublicSettings = async (req, res) => {
@@ -79,5 +80,20 @@ export const deleteBanner = async (req, res) => {
       success: false,
       message: error.message || 'Server error deleting banner',
     });
+  }
+};
+
+// POST /api/settings/kpra/test (Protected)
+export const testKpraConnection = async (req, res) => {
+  try {
+    const result = await testKpraConnectionService(req.body || {});
+    return res.status(result.ok ? 200 : 400).json({
+      success: result.ok,
+      message: result.message,
+      data: result,
+    });
+  } catch (error) {
+    console.error('Test KPRA Connection Error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to test KPRA connection' });
   }
 };

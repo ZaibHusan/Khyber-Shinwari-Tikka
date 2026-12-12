@@ -54,7 +54,7 @@ export default function Home() {
       },
       {
         q: 'What are the opening and closing hours of Khyber Shinwari Tikka?',
-        a: `Our kitchen operates ${hoursLabel} (Asia/Karachi time).`,
+        a: `Our kitchen operates ${hoursLabel} (Pakistan Standard Time).`,
       },
       {
         q: 'Is all meat served at Khyber Shinwari Tikka 100% Halal?',

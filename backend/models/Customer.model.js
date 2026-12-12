@@ -31,6 +31,18 @@ const customerSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    pinHash: {
+      type: String,
+      default: '',
+    },
+    pinResetPending: {
+      type: Boolean,
+      default: false,
+    },
+    deviceTokens: {
+      type: [String],
+      default: [],
+    },
   },
   { timestamps: true }
 );

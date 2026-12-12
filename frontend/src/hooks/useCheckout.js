@@ -6,6 +6,7 @@ import { useSettings } from './useSettings';
 import { clearCart, changeCartQty, removeCartItem } from '../redux/cartSlice';
 import { openLocationModal, setFulfillment } from '../redux/fulfillmentSlice';
 import { getSavedCustomer, saveCustomer } from '../utils/customerStorage';
+import { computeTaxPreview } from '../utils/taxHelper';
 
 const PK_PHONE_REGEX = /^03\d{2}-?\d{7}$/;
 
@@ -56,12 +57,24 @@ export function useCheckout() {
 
   const effectiveDeliveryFee =
     orderType === 'delivery' ? Number(deliveryFee || 0) : 0;
-  const grandTotal = subtotal + effectiveDeliveryFee;
+
+  const codTaxPreview = useMemo(
+    () =>
+      computeTaxPreview({
+        subtotal,
+        discount: 0,
+        deliveryFee: effectiveDeliveryFee,
+        paymentMethod: 'cod',
+        orderChannel: 'web',
+        kpraConfig: settings?.taxConfig,
+      }),
+    [subtotal, effectiveDeliveryFee, settings?.taxConfig]
+  );
 
   const isStoreClosed = settings?.isAcceptingOrders === false;
   const codEnabled = settings?.codEnabled !== false;
   const maxCodAmount = Number(settings?.maxCodAmount ?? 5000);
-  const codOverLimit = maxCodAmount > 0 && grandTotal > maxCodAmount;
+  const codOverLimit = maxCodAmount > 0 && codTaxPreview.totalAmount > maxCodAmount;
   const isCodAllowed = codEnabled && !codOverLimit;
 
   // Auto-switch away from COD if order exceeds maxCodAmount or COD is disabled
@@ -70,6 +83,21 @@ export function useCheckout() {
       ? paymentAccounts[0]?.type || 'easypaisa'
       : paymentMethod;
 
+  const taxInfo = useMemo(
+    () =>
+      computeTaxPreview({
+        subtotal,
+        discount: 0,
+        deliveryFee: effectiveDeliveryFee,
+        paymentMethod: activePaymentMethod,
+        orderChannel: 'web',
+        kpraConfig: settings?.taxConfig,
+      }),
+    [subtotal, effectiveDeliveryFee, activePaymentMethod, settings?.taxConfig]
+  );
+
+  const grandTotal = taxInfo.totalAmount;
+
   // 5. Recognize returning customer when valid Pakistani phone is entered
   const handlePhoneBlur = async () => {
     const cleaned = phone.trim();
@@ -77,7 +105,8 @@ export function useCheckout() {
 
     try {
       const res = await getCustomerProfileApi(cleaned);
-      const cust = res.data?.data?.customer;
+      const data = res.data?.data;
+      const cust = data?.deviceVerified ? data?.customer : null;
       if (!cust) return;
 
       const hasRealName = cust.name && cust.name.trim().toLowerCase() !== 'guest';
@@ -214,6 +243,7 @@ export function useCheckout() {
           state: {
             highlightOrderCode: createdOrder.orderCode,
             createdOrder,
+            promptSetPin: res.data?.hasPin === false,
           },
         });
       }
@@ -236,6 +266,7 @@ export function useCheckout() {
     paymentAccounts,
     subtotal,
     effectiveDeliveryFee,
+    taxInfo,
     grandTotal,
     isStoreClosed,
     codEnabled,

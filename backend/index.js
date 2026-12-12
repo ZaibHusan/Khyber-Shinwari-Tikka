@@ -16,6 +16,7 @@ import orderRouter from './routes/order.routers.js';
 import seoRouter from './routes/seo.routers.js';
 
 import { connectDB } from './config/db.js';
+import { retryPendingKpraSyncs } from './services/kpra.services.js';
 
 dotenv.config({ path: new URL('./.env', import.meta.url) });
 
@@ -147,6 +148,12 @@ const startServer = async () => {
     server.listen(BACKEND_PORT, '0.0.0.0', () => { // 2. Start accepting HTTP + Socket.io requests on all interfaces
       console.log(`Server & Socket.io running on port ${BACKEND_PORT} (${process.env.NODE_ENV || 'development'})`);
     });
+
+    // Periodically retry any failed KPRA invoices or credit notes (every 3 minutes)
+    const kpraRetryTimer = setInterval(() => {
+      retryPendingKpraSyncs().catch(() => {});
+    }, 3 * 60 * 1000);
+    if (kpraRetryTimer.unref) kpraRetryTimer.unref();
 
     const shutdown = (signal) => {
       console.log(`${signal} received. Closing server gracefully...`);

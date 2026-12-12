@@ -55,3 +55,10 @@ export const orderRateLimiter = createRateLimiter({
   max: 10,
   message: 'Too many orders placed from this connection. Please wait a few minutes.',
 });
+
+// Dedicated PIN rate limiter (isolated from Admin login so customers never lock out Admin)
+export const customerPinRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  message: 'Too many PIN attempts. Please wait 15 minutes or contact the counter.',
+});

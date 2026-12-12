@@ -4,6 +4,7 @@
   z-index: 1250;
   background: rgba(16, 13, 11, 0.65);
   backdrop-filter: blur(5px);
+  overscroll-behavior: contain;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -537,8 +538,8 @@
   .kst_pd_modal {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
-    height: auto;
-    max-height: 94dvh;
+    height: 86dvh;
+    max-height: 86dvh;
     border-radius: 20px 20px 0 0;
     animation: kstPdSheet 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }

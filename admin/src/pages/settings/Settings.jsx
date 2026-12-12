@@ -11,6 +11,8 @@ import {
   Save,
   Upload,
   AlertCircle,
+  Landmark,
+  ShieldCheck,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
@@ -69,6 +71,32 @@ export default function Settings() {
     setDeleteBannerTarget,
     handleConfirmDeleteBanner,
     handleSaveSettings,
+    kpraEnabled,
+    setKpraEnabled,
+    kpraVerified,
+    kpraEnableLocal,
+    setKpraEnableLocal,
+    kpraEnableOnline,
+    setKpraEnableOnline,
+    kpraCashRate,
+    setKpraCashRate,
+    kpraCardRate,
+    setKpraCardRate,
+    kpraDigitalRate,
+    setKpraDigitalRate,
+    kpraTaxDelivery,
+    setKpraTaxDelivery,
+    kpraShowBreakdown,
+    setKpraShowBreakdown,
+    kpraProdNtn,
+    setKpraProdNtn,
+    kpraProdPosId,
+    setKpraProdPosId,
+    kpraProdKey,
+    setKpraProdKey,
+    kpraProdKeyMask,
+    testingKpra,
+    handleTestKpra,
   } = useSettings();
 
   if (loading) {
@@ -169,6 +197,14 @@ export default function Settings() {
           >
             <ImageIcon size={15} />
             <span>Hero Banners ({banners.length})</span>
+          </button>
+          <button
+            type="button"
+            className={`set-tab-btn ${activeTab === 'kpra' ? 'active' : ''}`}
+            onClick={() => setActiveTab('kpra')}
+          >
+            <Landmark size={15} />
+            <span>Tax &amp; KPRA</span>
           </button>
         </div>
       </div>
@@ -553,7 +589,7 @@ export default function Settings() {
         )}
 
         {/* Save Bar (Only for Store, Delivery, Payments, Contacts) */}
-        {activeTab !== 'banners' && (
+        {activeTab !== 'banners' && activeTab !== 'kpra' && (
           <div className="set-save-bar">
             <button type="submit" className="set-save-btn" disabled={saving}>
               <Save size={17} />
@@ -639,6 +675,220 @@ export default function Settings() {
             </div>
           )}
         </section>
+        )}
+
+        {/* TAB 6: KPRA RIMS TAX & INVOICE CONTROL */}
+        {activeTab === 'kpra' && (
+          <section className="set-card">
+            <div className="set-card-head">
+              <div className="set-card-icon">
+                <Landmark size={18} />
+              </div>
+              <div>
+                <h2>Tax &amp; KPRA Settings</h2>
+                <p>
+                  Simple control to turn tax ON/OFF, set cash &amp; online rates, and connect KPRA.
+                </p>
+              </div>
+            </div>
+
+            {/* 1. Master ON/OFF Switch */}
+            <label className={`set-gate-toggle ${kpraEnabled ? 'open' : 'closed'}`}>
+              <div>
+                <strong>
+                  {kpraEnabled ? 'Tax & KPRA System is ON' : 'Tax & KPRA System is OFF'}
+                </strong>
+                <span>
+                  {kpraEnabled
+                    ? 'Tax is calculated on orders and invoices are sent to KPRA.'
+                    : 'No tax is added to orders and nothing is sent to KPRA.'}
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={kpraEnabled}
+                onChange={(e) => setKpraEnabled(e.target.checked)}
+              />
+            </label>
+
+            {/* 2. Channel & Bill Switches */}
+            {kpraEnabled && (
+              <div className="set-kpra-switch-grid">
+                <label className={`set-kpra-switch-card ${kpraEnableLocal ? 'is-on' : ''}`}>
+                  <div>
+                    <strong>Local POS Orders</strong>
+                    <small>Dine-in tables &amp; walk-in counter</small>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={kpraEnableLocal}
+                    onChange={(e) => setKpraEnableLocal(e.target.checked)}
+                  />
+                </label>
+
+                <label className={`set-kpra-switch-card ${kpraEnableOnline ? 'is-on' : ''}`}>
+                  <div>
+                    <strong>Website Orders</strong>
+                    <small>Online delivery &amp; pickup orders</small>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={kpraEnableOnline}
+                    onChange={(e) => setKpraEnableOnline(e.target.checked)}
+                  />
+                </label>
+
+                <label className={`set-kpra-switch-card ${kpraShowBreakdown ? 'is-on' : ''}`}>
+                  <div>
+                    <strong>Show Tax on Bill</strong>
+                    <small>Display tax line on checkout &amp; receipts</small>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={kpraShowBreakdown}
+                    onChange={(e) => setKpraShowBreakdown(e.target.checked)}
+                  />
+                </label>
+
+                <label className={`set-kpra-switch-card ${kpraTaxDelivery ? 'is-on' : ''}`}>
+                  <div>
+                    <strong>Tax Delivery Fee</strong>
+                    <small>Include delivery charges in tax</small>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={kpraTaxDelivery}
+                    onChange={(e) => setKpraTaxDelivery(e.target.checked)}
+                  />
+                </label>
+              </div>
+            )}
+
+            {/* 3. Tax Rates (COD, Card, Online Banking) */}
+            <div className="set-kpra-rates-grid">
+              <div className="set-field">
+                <label>Cash / COD Tax (%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  placeholder="e.g. 15"
+                  value={kpraCashRate}
+                  onChange={(e) => setKpraCashRate(e.target.value)}
+                />
+                <small className="set-kpra-hint">Counter Cash &amp; Cash on Delivery</small>
+              </div>
+              <div className="set-field">
+                <label>Card Tax (%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  placeholder="e.g. 5"
+                  value={kpraCardRate}
+                  onChange={(e) => setKpraCardRate(e.target.value)}
+                />
+                <small className="set-kpra-hint">Debit / Credit Card</small>
+              </div>
+              <div className="set-field">
+                <label>Online Banking Tax (%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  placeholder="e.g. 5"
+                  value={kpraDigitalRate}
+                  onChange={(e) => setKpraDigitalRate(e.target.value)}
+                />
+                <small className="set-kpra-hint">Easypaisa, JazzCash &amp; Bank</small>
+              </div>
+            </div>
+
+            {/* 4. KPRA Credentials (Must be verified before Tax can be turned ON) */}
+            <div className="set-kpra-cred-box is-live">
+              <div className="set-kpra-cred-head">
+                <div>
+                  <h3>
+                    KPRA Account Credentials{' '}
+                    <span
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        marginLeft: 6,
+                        color: kpraVerified ? '#16a34a' : '#b45309',
+                      }}
+                    >
+                      {kpraVerified ? '· Verified ✓' : '· Not Verified Yet'}
+                    </span>
+                  </h3>
+                  <small>
+                    Enter your official KPRA POS ID &amp; API Key, then click Test &amp; Verify before turning Tax ON.
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="set-kpra-test-btn"
+                  onClick={handleTestKpra}
+                  disabled={testingKpra}
+                >
+                  <ShieldCheck size={15} />
+                  <span>{testingKpra ? 'Testing...' : 'Test & Verify Connection'}</span>
+                </button>
+              </div>
+
+              <div className="set-row-2">
+                <div className="set-field">
+                  <label>KPRA POS ID</label>
+                  <input
+                    type="text"
+                    placeholder="Enter issued POS ID"
+                    value={kpraProdPosId}
+                    onChange={(e) => setKpraProdPosId(e.target.value)}
+                  />
+                </div>
+                <div className="set-field">
+                  <label>Client KPRA NTN</label>
+                  <input
+                    type="text"
+                    placeholder="Enter business NTN"
+                    value={kpraProdNtn}
+                    onChange={(e) => setKpraProdNtn(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="set-field">
+                <label>
+                  RIMS API Key{' '}
+                  {kpraProdKeyMask && (
+                    <small style={{ color: '#16a34a', fontWeight: 700 }}>
+                      (Saved: {kpraProdKeyMask})
+                    </small>
+                  )}
+                </label>
+                <input
+                  type="password"
+                  placeholder={
+                      kpraProdKeyMask
+                        ? 'Leave blank to keep saved encrypted key'
+                        : 'Enter confidential RIMS API Key'
+                    }
+                  value={kpraProdKey}
+                  onChange={(e) => setKpraProdKey(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="set-save-bar">
+              <button type="submit" className="set-save-btn" disabled={saving}>
+                <Save size={17} />
+                <span>{saving ? 'Saving...' : 'Save Tax & KPRA Settings'}</span>
+              </button>
+            </div>
+          </section>
         )}
       </form>
 

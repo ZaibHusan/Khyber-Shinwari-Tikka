@@ -19,3 +19,13 @@ export const getCustomerProfileApi = (phone) => {
 export const updateCustomerProfileApi = (phone, payload) => {
   return api.patch(`/orders/customer/${encodeURIComponent(phone)}`, payload);
 };
+
+// Set or change customer 4-digit PIN
+export const setCustomerPinApi = (phone, payload) => {
+  return api.post(`/orders/customer/${encodeURIComponent(phone)}/pin`, payload);
+};
+
+// Unlock customer profile on a new device using 4-digit PIN
+export const unlockCustomerWithPinApi = (phone, pin) => {
+  return api.post(`/orders/customer/${encodeURIComponent(phone)}/unlock`, { pin });
+};

@@ -21,10 +21,12 @@ import {
   Ban,
   ChevronDown,
   ChevronUp,
+  RefreshCw,
 } from 'lucide-react';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
 import { formatOrderTime } from '../../utils/orderHelpers';
 import { playSoundEvent } from '../../utils/soundSystem';
+import { computeTaxPreview } from '../../utils/taxHelper';
 
 const ACCOUNT_TITLES = {
   easypaisa: 'Easypaisa',
@@ -238,15 +240,33 @@ function TableQrModal({
   );
 }
 
-function SettleOrderModal({ order, paymentAccounts, settling, onClose, onConfirm }) {
-  const [payMode, setPayMode] = useState('local');
-  const [onlineBank, setOnlineBank] = useState(
-    () => (order?.billQrType && order.billQrType !== '' ? order.billQrType : 'easypaisa')
+function SettleOrderModal({ order, paymentAccounts, kpraConfig, settling, onClose, onConfirm }) {
+  const [payMode, setPayMode] = useState(() =>
+    order?.billQrType === 'card' || order?.paymentMethod === 'card' ? 'card' : 'local'
+  );
+  const [onlineBank, setOnlineBank] = useState(() =>
+    order?.billQrType && order.billQrType !== '' && order.billQrType !== 'card'
+      ? order.billQrType
+      : 'easypaisa'
   );
 
   if (!order) return null;
 
   const matchingAccounts = paymentAccounts.filter((a) => a.type === onlineBank);
+  const selectedMethod =
+    payMode === 'local'
+      ? 'cod'
+      : payMode === 'card' || onlineBank === 'card'
+        ? 'card'
+        : onlineBank;
+  const settleTax = computeTaxPreview({
+    subtotal: Number(order.subtotal || 0),
+    discount: Number(order.discount || 0),
+    deliveryFee: Number(order.deliveryFee || 0),
+    paymentMethod: selectedMethod,
+    orderChannel: order.orderChannel || 'local',
+    kpraConfig,
+  });
 
   return (
     <div className="dash-modal-backdrop" onClick={onClose}>
@@ -266,7 +286,7 @@ function SettleOrderModal({ order, paymentAccounts, settling, onClose, onConfirm
                 : order.customer?.name || 'Walk-In'}
               )
             </h3>
-            <small>Select Local (Cash) or Online bank, then confirm</small>
+            <small>Select Cash, Card or Online, then confirm</small>
           </div>
           <button type="button" className="dash-modal-close" onClick={onClose}>
             <X size={18} />
@@ -275,8 +295,23 @@ function SettleOrderModal({ order, paymentAccounts, settling, onClose, onConfirm
 
         <div className="dash-modal-body">
           <div className="dash-settle-total-banner">
-            <span>Total Bill</span>
-            <strong>Rs. {Number(order.totalAmount || 0).toLocaleString()}</strong>
+            <span>
+              Total Bill
+              {settleTax.taxAmount > 0 && (
+                <small style={{ display: 'block', fontWeight: 600, fontSize: 11.5 }}>
+                  Includes KPRA Tax ({settleTax.taxRate}%
+                  {settleTax.taxMode === 'inclusive' ? ' incl.' : ''}): Rs.{' '}
+                  {settleTax.taxAmount.toLocaleString()}
+                </small>
+              )}
+            </span>
+            <strong>
+              Rs.{' '}
+              {(settleTax.taxAmount > 0
+                ? settleTax.totalAmount
+                : Number(order.totalAmount || 0)
+              ).toLocaleString()}
+            </strong>
           </div>
 
           <div className="dash-opt-group">
@@ -291,6 +326,13 @@ function SettleOrderModal({ order, paymentAccounts, settling, onClose, onConfirm
               </button>
               <button
                 type="button"
+                className={`dash-ticket-type-btn ${payMode === 'card' ? 'active' : ''}`}
+                onClick={() => setPayMode('card')}
+              >
+                <span>Card</span>
+              </button>
+              <button
+                type="button"
                 className={`dash-ticket-type-btn ${payMode === 'online' ? 'active' : ''}`}
                 onClick={() => setPayMode('online')}
               >
@@ -301,12 +343,13 @@ function SettleOrderModal({ order, paymentAccounts, settling, onClose, onConfirm
 
           {payMode === 'online' && (
             <div className="dash-opt-group">
-              <label>Select Bank / Wallet Paid</label>
+              <label>Select Bank / Wallet / Card Paid</label>
               <div className="dash-pay-pills">
                 {[
                   { id: 'easypaisa', label: 'Easypaisa' },
                   { id: 'jazzcash', label: 'JazzCash' },
                   { id: 'bank', label: 'Bank' },
+                  { id: 'card', label: 'Card' },
                 ].map((pm) => (
                   <button
                     key={pm.id}
@@ -344,7 +387,7 @@ function SettleOrderModal({ order, paymentAccounts, settling, onClose, onConfirm
             className="dash-modal-confirm"
             onClick={() =>
               onConfirm(order, {
-                paymentMethod: payMode === 'local' ? 'cod' : onlineBank,
+                paymentMethod: selectedMethod,
                 transactionId: '',
                 printAfter: false,
               })
@@ -401,6 +444,7 @@ export default function LocalDashboard({ dash }) {
     setBillQrType,
     ticketSubtotal,
     numericDiscount,
+    ticketTaxInfo,
     ticketTotal,
     submittingOrder,
     submitCounterOrder,
@@ -411,6 +455,8 @@ export default function LocalDashboard({ dash }) {
     setSettleTarget,
     settleOpenOrder,
     cancelLocalOrder,
+    deleteLocalOrder,
+    retryLocalKpra,
     qrModalTable,
     setQrModalTable,
     qrBaseUrl,
@@ -431,6 +477,7 @@ export default function LocalDashboard({ dash }) {
   const [customPrice, setCustomPrice] = useState('');
   const [customQty, setCustomQty] = useState('1');
   const [cancelConfirmTarget, setCancelConfirmTarget] = useState(null);
+  const [deleteConfirmTarget, setDeleteConfirmTarget] = useState(null);
 
   // Local Orders scalable filters (for 20-100+ orders/day)
   const [orderListFilter, setOrderListFilter] = useState('open'); // 'open' | 'today' | 'all'
@@ -1046,13 +1093,14 @@ export default function LocalDashboard({ dash }) {
 
                 <div className="dash-opt-group" style={{ marginTop: 4 }}>
                   <label style={{ fontSize: 11.5, color: '#6B6259' }}>
-                    Bill Payment QR (Default: Easypaisa)
+                    Bill Payment / Card Option (Default: Easypaisa)
                   </label>
                   <div className="dash-pay-pills">
                     {[
                       { id: 'easypaisa', label: 'Easypaisa' },
                       { id: 'jazzcash', label: 'JazzCash' },
                       { id: 'bank', label: 'Bank' },
+                      { id: 'card', label: 'Card' },
                     ].map((pm) => (
                       <button
                         key={pm.id}
@@ -1081,6 +1129,18 @@ export default function LocalDashboard({ dash }) {
             )}
 
             <div className="dash-ticket-footer">
+              {!editingOrder && ticketTaxInfo?.taxAmount > 0 && (
+                <div
+                  className="dash-ticket-total-line"
+                  style={{ fontSize: 12.5, color: '#6B6259', marginBottom: 4 }}
+                >
+                  <span>
+                    KPRA Tax ({ticketTaxInfo.taxRate}%
+                    {ticketTaxInfo.taxMode === 'inclusive' ? ' incl.' : ''})
+                  </span>
+                  <span>Rs. {ticketTaxInfo.taxAmount.toLocaleString()}</span>
+                </div>
+              )}
               <div className="dash-ticket-total-line">
                 <span>{editingOrder ? 'New Items Total' : 'Total Bill'}</span>
                 <strong>Rs. {ticketTotal.toLocaleString()}</strong>
@@ -1219,13 +1279,17 @@ export default function LocalDashboard({ dash }) {
                       ? `Paid · ${
                           order.paymentMethod === 'cod'
                             ? 'Cash'
-                            : order.paymentMethod === 'jazzcash'
-                              ? 'JazzCash'
-                              : order.paymentMethod === 'bank'
-                                ? 'Bank'
-                                : 'Easypaisa'
+                            : order.paymentMethod === 'card'
+                              ? 'Card'
+                              : order.paymentMethod === 'jazzcash'
+                                ? 'JazzCash'
+                                : order.paymentMethod === 'bank'
+                                  ? 'Bank'
+                                  : 'Easypaisa'
                         }`
-                      : `Unpaid · QR: ${qrLabel}`;
+                      : order.billQrType === 'card' || order.paymentMethod === 'card'
+                        ? 'Unpaid · Card'
+                        : `Unpaid · QR: ${qrLabel}`;
                   const hasGuestInfo =
                     (order.customer?.name &&
                       order.customer.name !== order.tableNumber &&
@@ -1253,6 +1317,17 @@ export default function LocalDashboard({ dash }) {
                             >
                               {payLabel}
                             </span>
+                            {order.kpra?.syncStatus === 'synced' && (
+                              <span className="dash-local-pay-pill is-paid">
+                                KPRA: {order.kpra.invoiceNo}
+                              </span>
+                            )}
+                            {(order.kpra?.syncStatus === 'failed' ||
+                              order.kpra?.creditNoteStatus === 'failed') && (
+                              <span className="dash-local-pay-pill is-unpaid">
+                                KPRA Failed
+                              </span>
+                            )}
                           </div>
                           <div className="dash-local-order-code">
                             <strong>#{order.orderCode}</strong>
@@ -1263,6 +1338,15 @@ export default function LocalDashboard({ dash }) {
                         </div>
                         <div className="dash-local-order-price">
                           <strong>Rs. {Number(order.totalAmount || 0).toLocaleString()}</strong>
+                          {Number(order.taxAmount || 0) > 0 ? (
+                            <small>
+                              Tax ({order.taxRate || 0}%): Rs.{' '}
+                              {Number(order.taxAmount).toLocaleString()}
+                              {order.kpra?.transactionId ? ` · Tx ${order.kpra.transactionId}` : ''}
+                            </small>
+                          ) : order.status === 'delivered' ? (
+                            <small>Tax Paid: External Software</small>
+                          ) : null}
                           {Number(order.discount || 0) > 0 && (
                             <small>Disc: -Rs. {Number(order.discount).toLocaleString()}</small>
                           )}
@@ -1331,6 +1415,28 @@ export default function LocalDashboard({ dash }) {
                           >
                             <Printer size={14} /> Print Bill
                           </button>
+                          {(order.kpra?.syncStatus === 'failed' ||
+                            order.kpra?.creditNoteStatus === 'failed') && (
+                            <button
+                              type="button"
+                              className="dash-tile-btn"
+                              disabled={settlingOrderId === order._id}
+                              onClick={() => retryLocalKpra(order)}
+                              title="Retry KPRA Fiscal Sync"
+                            >
+                              <RefreshCw size={14} /> Retry KPRA
+                            </button>
+                          )}
+                          {isDone && (
+                            <button
+                              type="button"
+                              className="dash-tile-btn danger"
+                              onClick={() => setDeleteConfirmTarget(order)}
+                              title="Delete completed order permanently"
+                            >
+                              <Trash2 size={14} /> Delete
+                            </button>
+                          )}
                         </div>
                         {!isDone && (
                           <div className="dash-local-order-btns-bottom">
@@ -1392,6 +1498,7 @@ export default function LocalDashboard({ dash }) {
         key={settleTarget?._id || 'none'}
         order={settleTarget}
         paymentAccounts={paymentAccounts}
+        kpraConfig={dash.settings?.kpra}
         settling={Boolean(settlingOrderId)}
         onClose={() => setSettleTarget(null)}
         onConfirm={settleOpenOrder}
@@ -1412,6 +1519,25 @@ export default function LocalDashboard({ dash }) {
           setCancelConfirmTarget(null);
         }}
         onCancel={() => setCancelConfirmTarget(null)}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(deleteConfirmTarget)}
+        title="Permanently Delete Order?"
+        message={
+          deleteConfirmTarget
+            ? `Delete #${deleteConfirmTarget.orderCode} (Rs. ${Number(
+                deleteConfirmTarget.totalAmount || 0
+              ).toLocaleString()})? Its amount will be subtracted from Dashboard earnings and customer trust will be adjusted.`
+            : ''
+        }
+        confirmLabel="Yes, Delete Order"
+        loading={Boolean(settlingOrderId)}
+        onConfirm={async () => {
+          await deleteLocalOrder(deleteConfirmTarget);
+          setDeleteConfirmTarget(null);
+        }}
+        onCancel={() => setDeleteConfirmTarget(null)}
       />
     </div>
   );

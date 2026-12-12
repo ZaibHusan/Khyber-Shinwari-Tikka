@@ -91,7 +91,7 @@
 
 .kst_ab_story {
   display: grid;
-  grid-template-columns: 1fr 1.05fr;
+  grid-template-columns: minmax(260px, 330px) 1fr;
   gap: 28px;
   align-items: center;
   background: #ffffff;
@@ -101,11 +101,19 @@
   box-shadow: 0 10px 30px rgba(27, 25, 23, 0.05);
 }
 
-.kst_ab_story_img_wrap img {
+.kst_ab_story_img_wrap {
   width: 100%;
-  height: 310px;
-  object-fit: cover;
   border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(27, 25, 23, 0.12);
+}
+
+.kst_ab_story_img_wrap img.kst_ab_owner_img {
+  width: 100%;
+  height: auto;
+  max-height: 430px;
+  object-fit: cover;
+  object-position: top center;
   display: block;
 }
 
@@ -190,7 +198,53 @@
   font-weight: 700;
   display: inline-flex;
   align-items: center;
+  gap: 7px;
   cursor: pointer;
+}
+
+.kst_ab_map_card {
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1px solid #e7dfd4;
+  padding: 22px;
+  box-shadow: 0 10px 30px rgba(27, 25, 23, 0.05);
+}
+
+.kst_ab_map_head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.kst_ab_map_head h2 {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1b1917;
+  margin: 0 0 4px;
+}
+
+.kst_ab_map_head p {
+  font-size: 13.5px;
+  color: #5c544b;
+  margin: 0;
+}
+
+.kst_ab_map_frame_wrap {
+  width: 100%;
+  height: 290px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #e7dfd4;
+}
+
+.kst_ab_map_frame_wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
 }
 
 .kst_ab_sec_head {
@@ -252,6 +306,11 @@
     grid-template-columns: 1fr;
   }
 
+  .kst_ab_story_img_wrap {
+    max-width: 300px;
+    margin: 0 auto;
+  }
+
   .kst_ab_pillars_grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -267,8 +326,12 @@
     padding: 16px;
   }
 
-  .kst_ab_story_img_wrap img {
-    height: 220px;
+  .kst_ab_story_img_wrap {
+    max-width: 260px;
+  }
+
+  .kst_ab_story_img_wrap img.kst_ab_owner_img {
+    max-height: 340px;
   }
 
   .kst_ab_pillars_grid {

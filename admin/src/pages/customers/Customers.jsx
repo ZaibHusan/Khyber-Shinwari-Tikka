@@ -11,6 +11,8 @@ import {
   Loader2,
   AlertCircle,
   Clock,
+  KeyRound,
+  Trash2,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import PageSkeleton from '../../components/PageSkeleton/PageSkeleton';
@@ -45,10 +47,16 @@ export default function Customers() {
     setSearchQuery,
     blockTarget,
     setBlockTarget,
+    resetPinTarget,
+    setResetPinTarget,
+    deleteTarget,
+    setDeleteTarget,
     toast,
     clearToast,
     fetchCustomers,
     handleConfirmToggleBlock,
+    handleConfirmResetPin,
+    handleConfirmDeleteCustomer,
   } = useCustomers();
 
   const tabCounts = {
@@ -260,6 +268,18 @@ export default function Customers() {
                               Active
                             </span>
                           )}
+                          {c.hasPin && (
+                            <button
+                              type="button"
+                              disabled={isUpdating}
+                              className="cust-block-btn cust-reset-pin-btn"
+                              onClick={() => setResetPinTarget(c)}
+                              title="Clear forgotten 4-digit PIN"
+                            >
+                              <KeyRound size={13} />
+                              <span>Reset PIN</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={isUpdating}
@@ -276,6 +296,16 @@ export default function Customers() {
                               <Ban size={13} />
                             )}
                             <span>{c.isBlocked ? 'Unblock' : 'Block'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isUpdating}
+                            className="cust-block-btn cust-delete-btn"
+                            onClick={() => setDeleteTarget(c)}
+                            title="Delete customer and full details"
+                          >
+                            <Trash2 size={13} />
+                            <span>Delete</span>
                           </button>
                         </div>
                       </td>
@@ -352,6 +382,18 @@ export default function Customers() {
                       </span>
                     </span>
 
+                    {c.hasPin && (
+                      <button
+                        type="button"
+                        disabled={isUpdating}
+                        className="cust-block-btn cust-reset-pin-btn"
+                        onClick={() => setResetPinTarget(c)}
+                      >
+                        <KeyRound size={13} />
+                        <span>Reset PIN</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       disabled={isUpdating}
@@ -368,6 +410,17 @@ export default function Customers() {
                         <Ban size={13} />
                       )}
                       <span>{c.isBlocked ? 'Unblock' : 'Block'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isUpdating}
+                      className="cust-block-btn cust-delete-btn"
+                      onClick={() => setDeleteTarget(c)}
+                      title="Delete customer and full details"
+                    >
+                      <Trash2 size={13} />
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -399,6 +452,42 @@ export default function Customers() {
         loading={Boolean(updatingPhone)}
         onConfirm={handleConfirmToggleBlock}
         onCancel={() => setBlockTarget(null)}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(resetPinTarget)}
+        title="Reset Customer 4-Digit PIN?"
+        message={`Clear the forgotten 4-digit PIN for ${resetPinTarget?.name || 'this customer'} (${formatPhoneDisplay(
+          resetPinTarget?.phone
+        )})? They can set a new PIN on their next visit.`}
+        confirmLabel="Yes, Reset PIN"
+        cancelLabel="Cancel"
+        loading={Boolean(updatingPhone)}
+        onConfirm={handleConfirmResetPin}
+        onCancel={() => setResetPinTarget(null)}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Permanently Delete Customer?"
+        message={
+          deleteTarget
+            ? (deleteTarget.totalOrders || 0) > 0
+              ? `Delete ${deleteTarget.name || 'Guest'} (${formatPhoneDisplay(
+                  deleteTarget.phone
+                )}) and all ${deleteTarget.totalOrders} order record(s) (Rs. ${Number(
+                  deleteTarget.totalSpent || 0
+                ).toLocaleString()})? Their saved address, PIN, devices, and order history will be permanently removed.`
+              : `Delete ${deleteTarget.name || 'Guest'} (${formatPhoneDisplay(
+                  deleteTarget.phone
+                )}) and all saved details (address, PIN, and device history)?`
+            : ''
+        }
+        confirmLabel="Yes, Delete Customer"
+        cancelLabel="Cancel"
+        loading={Boolean(updatingPhone)}
+        onConfirm={handleConfirmDeleteCustomer}
+        onCancel={() => setDeleteTarget(null)}
       />
     </div>
   );

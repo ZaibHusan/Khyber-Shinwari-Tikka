@@ -5,13 +5,15 @@ import {
   createLocalOrderApi,
   appendOrderItemsApi,
   updateOrderStatusApi,
+  deleteOrderApi,
+  retryOrderKpraApi,
 } from '../api/orderApi';
 import { getAdminProductsApi } from '../api/productApi';
 import { getAdminDrinksApi } from '../api/drinkApi';
 import { getAdminDealsApi } from '../api/dealApi';
 import { getAdminCategoriesApi } from '../api/categoryApi';
 import { getAdminSettingsApi, updateSettingsApi } from '../api/settingsApi';
-import { updateOrderInStore } from '../redux/orderSlice';
+import { updateOrderInStore, removeOrderFromStore } from '../redux/orderSlice';
 import { setProducts } from '../redux/productSlice';
 import { setDrinks } from '../redux/drinkSlice';
 import { setDeals } from '../redux/dealSlice';
@@ -19,6 +21,7 @@ import { setCategories } from '../redux/categorySlice';
 import { setSettings } from '../redux/settingsSlice';
 import { printKitchenSlip, printCustomerBill, printTableQrCard } from '../utils/printOrder';
 import { playSoundEvent } from '../utils/soundSystem';
+import { computeTaxPreview } from '../utils/taxHelper';
 
 const QR_BASE_URL_KEY = 'kst_admin_qr_base_url';
 const POS_DRAFT_KEY = 'kst_local_pos_draft_v1';
@@ -497,7 +500,19 @@ export default function useDashboard() {
   );
 
   const numericDiscount = Math.min(Math.max(0, Number(discountInput || 0)), ticketSubtotal);
-  const ticketTotal = Math.max(0, ticketSubtotal - numericDiscount);
+  const ticketTaxInfo = useMemo(
+    () =>
+      computeTaxPreview({
+        subtotal: ticketSubtotal,
+        discount: numericDiscount,
+        deliveryFee: 0,
+        paymentMethod: billQrType === 'card' ? 'card' : paymentMethod,
+        orderChannel: 'local',
+        kpraConfig: settings?.kpra,
+      }),
+    [ticketSubtotal, numericDiscount, billQrType, paymentMethod, settings?.kpra]
+  );
+  const ticketTotal = ticketTaxInfo.totalAmount;
 
   const submitCounterOrder = async ({ printAction = 'none' } = {}) => {
     if (submittingOrder) return;
@@ -575,7 +590,7 @@ export default function useDashboard() {
           notes: kitchenNote.trim(),
         },
         items: apiItems,
-        paymentMethod: 'cod',
+        paymentMethod: billQrType === 'card' ? 'card' : 'cod',
         paymentStatus: 'unpaid',
         billQrType: billQrType || 'easypaisa',
         status: 'preparing',
@@ -653,6 +668,22 @@ export default function useDashboard() {
     }
   };
 
+  const deleteLocalOrder = async (order) => {
+    if (!order?._id) return;
+    setSettlingOrderId(order._id);
+    try {
+      const res = await deleteOrderApi(order._id);
+      dispatch(removeOrderFromStore(order._id));
+      if (editingOrder?._id === order._id) clearTicket();
+      showToast(res.data?.message || `Order #${order.orderCode} deleted.`);
+      await fetchStats(true);
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Could not delete order.', 'error');
+    } finally {
+      setSettlingOrderId(null);
+    }
+  };
+
   const saveTablesList = async (nextTables, successMsg) => {
     setSavingTables(true);
     try {
@@ -694,6 +725,28 @@ export default function useDashboard() {
       await printTableQrCard(tName, buildTableUrl(tName));
     } catch {
       showToast('Failed to generate printable QR.', 'error');
+    }
+  };
+
+  const retryLocalKpra = async (order) => {
+    if (!order || settlingOrderId === order._id) return;
+    setSettlingOrderId(order._id);
+    try {
+      const res = await retryOrderKpraApi(order._id);
+      const updated = res.data?.data?.order || res.data?.data;
+      if (updated) {
+        dispatch(updateOrderInStore(updated));
+      }
+      const isOk = res.data?.success !== false;
+      showToast(
+        res.data?.message || (isOk ? `KPRA sync completed for #${order.orderCode}.` : 'KPRA retry failed.'),
+        isOk ? 'success' : 'error'
+      );
+      fetchStats(true);
+    } catch (err) {
+      showToast(err.response?.data?.message || 'KPRA retry failed.', 'error');
+    } finally {
+      setSettlingOrderId(null);
     }
   };
 
@@ -755,6 +808,7 @@ export default function useDashboard() {
     setTransactionId,
     ticketSubtotal,
     numericDiscount,
+    ticketTaxInfo,
     ticketTotal,
     submittingOrder,
     submitCounterOrder,
@@ -767,6 +821,8 @@ export default function useDashboard() {
     setSettleTarget,
     settleOpenOrder,
     cancelLocalOrder,
+    deleteLocalOrder,
+    retryLocalKpra,
     qrModalTable,
     setQrModalTable,
     qrBaseUrl,

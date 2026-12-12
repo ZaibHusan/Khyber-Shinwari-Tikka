@@ -1,0 +1,25 @@
+.kst_pin_boxes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.kst_pin_box {
+  width: 50px;
+  height: 52px;
+  border-radius: 12px;
+  border: 1.5px solid #ddd3c6;
+  background: #ffffff;
+  color: #1b1917;
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kst_pin_box:focus {
+  border-color: #c83d2d;
+  box-shadow: 0 0 0 3px rgba(200, 61, 45, 0.14);
+}

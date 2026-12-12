@@ -42,6 +42,7 @@ export default function Checkout() {
     paymentAccounts,
     subtotal,
     effectiveDeliveryFee,
+    taxInfo,
     grandTotal,
     isStoreClosed,
     codEnabled,
@@ -552,6 +553,15 @@ export default function Checkout() {
                   <div className="kst_co_tot_row">
                     <span>Delivery Fee</span>
                     <strong>Rs. {effectiveDeliveryFee.toLocaleString()}</strong>
+                  </div>
+                )}
+                {taxInfo?.showBreakdown && taxInfo?.taxAmount > 0 && (
+                  <div className="kst_co_tot_row">
+                    <span>
+                      GST / KPRA Tax ({taxInfo.taxRate}%
+                      {taxInfo.taxMode === 'inclusive' ? ' incl.' : ''})
+                    </span>
+                    <strong>Rs. {taxInfo.taxAmount.toLocaleString()}</strong>
                   </div>
                 )}
                 <div className="kst_co_tot_grand">

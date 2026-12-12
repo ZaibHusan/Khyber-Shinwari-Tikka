@@ -45,6 +45,23 @@ const customerSlice = createSlice({
         blocked: blockedCount,
       };
     },
+    clearCustomerPinInStore: (state, action) => {
+      const phone = action.payload;
+      if (!phone) return;
+      state.items = state.items.map((item) =>
+        item.phone === phone ? { ...item, hasPin: false } : item
+      );
+    },
+    removeCustomerFromStore: (state, action) => {
+      const phone = action.payload;
+      if (!phone) return;
+      state.items = state.items.filter((item) => item.phone !== phone);
+      state.counts = {
+        all: state.items.length,
+        repeat: state.items.filter((item) => (item.completedOrders || 0) >= 2).length,
+        blocked: state.items.filter((item) => item.isBlocked).length,
+      };
+    },
   },
 });
 
@@ -54,6 +71,8 @@ export const {
   setError,
   setCustomersData,
   updateCustomerBlockInStore,
+  clearCustomerPinInStore,
+  removeCustomerFromStore,
 } = customerSlice.actions;
 
 export default customerSlice.reducer;

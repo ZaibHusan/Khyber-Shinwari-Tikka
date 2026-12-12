@@ -101,7 +101,7 @@ export const updateOrderStatusSchema = z.object({
   ]),
   cancelReason: z.string().trim().max(200).optional().default(''),
   markPaid: z.boolean().optional().default(false),
-  paymentMethod: z.enum(['cod', 'easypaisa', 'jazzcash', 'bank']).optional(),
+  paymentMethod: z.enum(['cod', 'card', 'easypaisa', 'jazzcash', 'bank']).optional(),
   transactionId: z.string().trim().max(80).optional(),
 });
 
@@ -125,9 +125,9 @@ export const createLocalOrderSchema = z.object({
     .optional()
     .default({}),
   items: z.array(localCartItemSchema).min(1, 'Select at least one item'),
-  paymentMethod: z.enum(['cod', 'easypaisa', 'jazzcash', 'bank']).default('cod'),
+  paymentMethod: z.enum(['cod', 'card', 'easypaisa', 'jazzcash', 'bank']).default('cod'),
   paymentStatus: z.enum(['unpaid', 'paid']).default('unpaid'),
-  billQrType: z.enum(['easypaisa', 'jazzcash', 'bank', '']).optional().default('easypaisa'),
+  billQrType: z.enum(['easypaisa', 'jazzcash', 'bank', 'card', '']).optional().default('easypaisa'),
   billQrAccountId: z.string().trim().max(40).optional().default(''),
   transactionId: z.string().trim().max(80).optional().default(''),
   status: z.enum(['confirmed', 'preparing', 'delivered']).default('preparing'),
@@ -141,7 +141,7 @@ export const appendOrderItemsSchema = z.object({
 
 export const verifyPaymentSchema = z.object({
   paymentStatus: z.enum(['unpaid', 'pending_verification', 'paid', 'rejected']),
-  paymentMethod: z.enum(['cod', 'easypaisa', 'jazzcash', 'bank']).optional(),
+  paymentMethod: z.enum(['cod', 'card', 'easypaisa', 'jazzcash', 'bank']).optional(),
   transactionId: z.string().trim().max(80).optional(),
 });
 
@@ -158,4 +158,16 @@ export const updateCustomerProfileSchema = z.object({
     .optional(),
   lastArea: z.string().trim().max(80).optional().default(''),
   lastAddress: z.string().trim().max(250).optional().default(''),
+});
+
+const PIN_REGEX = /^\d{4}$/;
+
+export const setCustomerPinSchema = z.object({
+  pin: z.string().trim().regex(PIN_REGEX, 'PIN must be exactly 4 digits'),
+  currentPin: z.string().trim().regex(PIN_REGEX).optional(),
+  orderCode: z.string().trim().max(30).optional(),
+});
+
+export const unlockCustomerPinSchema = z.object({
+  pin: z.string().trim().regex(PIN_REGEX, 'Enter your 4-digit PIN'),
 });

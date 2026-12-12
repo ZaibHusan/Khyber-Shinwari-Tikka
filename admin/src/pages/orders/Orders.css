@@ -1339,3 +1339,134 @@
     min-height: 44px;
   }
 }
+
+.ord-icon-btn.delete {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.ord-icon-btn.delete:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
+.ord-footer-delete-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ord-footer-delete-btn:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
+/* KPRA & Refund Badges + Modal Box */
+.ord-mini-badge.kpra-ok {
+  background: #ECFDF5;
+  color: #047857;
+  border-color: #A7F3D0;
+}
+
+.ord-mini-badge.kpra-none {
+  background: #F5F5F4;
+  color: #57534E;
+  border-color: #E7E5E4;
+}
+
+.ord-mini-badge.kpra-fail {
+  background: #FEF2F2;
+  color: #DC2626;
+  border-color: #FECACA;
+}
+
+.ord-mini-badge.refund-pend {
+  background: #FFFBEB;
+  color: #B45309;
+  border-color: #FDE68A;
+}
+
+.ord-mini-badge.refund-done {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border-color: #BFDBFE;
+}
+
+.ord-kpra-box {
+  background: #FAF8F5;
+  border: 1px solid #EAEAEA;
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+
+.ord-kpra-meta,
+.ord-refund-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  color: #4A443F;
+}
+
+.ord-kpra-state.synced {
+  color: #047857;
+}
+
+.ord-kpra-state.failed {
+  color: #DC2626;
+}
+
+.ord-kpra-err {
+  color: #DC2626;
+  font-size: 11.5px;
+  background: #FEF2F2;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+
+.ord-refund-state.refund_pending {
+  color: #B45309;
+}
+
+.ord-refund-state.refunded {
+  color: #047857;
+}
+
+.ord-kpra-retry-btn,
+.ord-refund-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+}
+
+.ord-kpra-retry-btn {
+  background: #C83D2D;
+  color: #FFFFFF;
+}
+
+.ord-refund-btn {
+  background: #047857;
+  color: #FFFFFF;
+}
+
+.ord-kpra-retry-btn:disabled,
+.ord-refund-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
