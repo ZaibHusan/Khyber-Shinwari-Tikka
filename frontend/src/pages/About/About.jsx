@@ -33,7 +33,7 @@ const GOOGLE_MAPS_EMBED =
   'https://maps.google.com/maps?q=33.9969,71.4762&z=17&output=embed';
 const DEFAULT_PHONE = '0333 9585884';
 const DEFAULT_LANDLINE = '091-5844564';
-const DEFAULT_WHATSAPP = '+92 300 9351736';
+const DEFAULT_WHATSAPP = '+92 333 9585884';
 const DEFAULT_EMAIL = 'shinwaritikka26@gmail.com';
 const DEFAULT_HOURS = 'Daily · 10:00 AM – 11:50 PM';
 
@@ -66,7 +66,10 @@ export default function About() {
   const settings = useSelector((state) => state.settings?.data);
   const phone = settings?.phone || DEFAULT_PHONE;
   const whatsappRaw = (settings?.whatsapp || DEFAULT_WHATSAPP).replace(/\D/g, '');
-  const waHref = `https://wa.me/${whatsappRaw.startsWith('0') ? `92${whatsappRaw.slice(1)}` : whatsappRaw}`;
+  const waNumber = whatsappRaw.startsWith('0') ? `92${whatsappRaw.slice(1)}` : whatsappRaw;
+  const waHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(
+    'Assalam-o-Alaikum Khyber Shinwari Tikka! I want to inquire about dine-in / ordering (Shakeel Plaza, University Road, Peshawar).'
+  )}`;
   const hours = settings?.businessHours
     ? formatBusinessHours(settings.businessHours)
     : DEFAULT_HOURS;

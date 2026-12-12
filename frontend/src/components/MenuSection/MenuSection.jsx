@@ -10,11 +10,13 @@ import ProductDetailModal from '../ProductDetailModal/ProductDetailModal';
 import './MenuSection.css';
 
 const HIGHLIGHT_COLORS = ['#c5e898', '#fbc4ab', '#ffd166', '#bde4f4'];
-const DEFAULT_WHATSAPP = '+92 91 5842190';
+const DEFAULT_WHATSAPP = '+92 333 9585884';
 
 const formatWhatsAppNumber = (raw = '') => {
   const digits = String(raw).replace(/\D/g, '');
-  if (!digits) return '92915842190';
+  if (!digits || digits.startsWith('091') || digits.startsWith('9291')) {
+    return '923339585884';
+  }
   if (digits.startsWith('0')) return `92${digits.slice(1)}`;
   return digits;
 };
@@ -287,12 +289,32 @@ export default function MenuSection({ onSectionVisible }) {
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   const settings = useSelector((state) => state.settings?.data);
+  const cartItems = useSelector((state) => state.cart?.items || []);
+  const selectedArea = useSelector((state) => state.fulfillment?.area || '');
   const whatsappNumber = formatWhatsAppNumber(
-    settings?.whatsapp || settings?.whatsappNumber || settings?.phone || DEFAULT_WHATSAPP
+    settings?.whatsapp || settings?.whatsappNumber || DEFAULT_WHATSAPP
   );
-  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-    'Assalam-o-Alaikum! I would like to ask about ordering from Khyber Shinwari Tikka.'
-  )}`;
+  const whatsappText = useMemo(() => {
+    if (cartItems.length > 0) {
+      const cartSummary = cartItems
+        .map((it) => `• ${it.qty}x ${it.title} (Rs. ${(Number(it.priceValue || 0) * it.qty).toLocaleString()})`)
+        .join('\n');
+      const subtotal = cartItems.reduce(
+        (sum, it) => sum + Number(it.priceValue || 0) * it.qty,
+        0
+      );
+      return [
+        'Assalam-o-Alaikum Khyber Shinwari Tikka!',
+        'I need assistance with my order:',
+        cartSummary,
+        `Items Total: Rs. ${subtotal.toLocaleString()}${selectedArea ? ` · Area: ${selectedArea}` : ''}`,
+      ].join('\n');
+    }
+    return `Assalam-o-Alaikum Khyber Shinwari Tikka! I am browsing your menu on shinwaritikka.com${
+      selectedArea ? ` (Area: ${selectedArea})` : ''
+    } and want help placing an order.`;
+  }, [cartItems, selectedArea]);
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappText)}`;
 
   const visibleSections = useMemo(() => {
     if (!normalizedQuery) return sections;

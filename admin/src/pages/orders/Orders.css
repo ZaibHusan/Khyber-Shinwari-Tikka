@@ -1470,3 +1470,23 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* Keep customer history distinct from payment and operational badges. */
+.ord-customer-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #F0F1F3;
+  color: #4B5563;
+  line-height: 1.4;
+}
+.ord-customer-summary > svg { flex-shrink: 0; margin-top: 2px; }
+.ord-customer-summary > div { min-width: 0; }
+.ord-customer-summary strong { display: block; font-size: 12.5px; }
+.ord-customer-summary span { display: block; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+.ord-customer-summary.trusted { background: #E8F5EB; color: #166534; }
+.ord-customer-summary.new-cust { background: #FEF3C7; color: #92400E; }
+.ord-customer-summary.blocked { background: #FEE2E2; color: #991B1B; }
+.ord-mini-badge > svg { flex-shrink: 0; }

@@ -322,13 +322,15 @@ export const printCustomerBill = async (order, storeInfo = {}) => {
       ? order.paymentStatus === 'paid'
         ? `${isLocalOrPickup ? 'CASH' : 'COD'} · PAID ${totalRsLabel}`
         : order.orderType === 'dine_in' || order.orderChannel === 'local'
-          ? `UNPAID · PAY AT COUNTER (${totalRsLabel})`
+          ? `UNPAID · PAY CASH, CARD OR QR (${totalRsLabel})`
           : order.orderType === 'takeaway'
             ? `UNPAID · CASH AT PICKUP (${totalRsLabel})`
             : `COD — COLLECT ${totalRsLabel}`
-      : `${(PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod).toUpperCase()} · ${
-          order.paymentStatus === 'paid' ? `PAID${tidLabel}` : `PAY ${totalRsLabel}`
-        }`;
+      : order.paymentMethod === 'card'
+        ? `CARD (POS) · ${order.paymentStatus === 'paid' ? `PAID ${totalRsLabel}` : `PAY ${totalRsLabel}`}`
+        : `${(PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod).toUpperCase()} · ${
+            order.paymentStatus === 'paid' ? `PAID${tidLabel}` : `PAY ${totalRsLabel}`
+          }`;
 
   const contactLine = [
     storeInfo.phone ? `Tel: ${escapeHtml(storeInfo.phone)}` : '',
@@ -374,20 +376,19 @@ export const printCustomerBill = async (order, storeInfo = {}) => {
     const accounts = Array.isArray(storeInfo.paymentAccounts)
       ? storeInfo.paymentAccounts.filter((a) => a.isActive !== false)
       : [];
+    const qrAccounts = accounts.filter((a) => String(a.qrPayload || '').trim() !== '');
 
     const preferredType =
       (order.billQrType && order.billQrType !== 'card' ? order.billQrType : '') ||
       (order.paymentMethod !== 'cod' && order.paymentMethod !== 'card'
         ? order.paymentMethod
-        : 'easypaisa');
+        : '');
 
     const matched =
       (order.billQrAccountId &&
-        accounts.find((a) => String(a._id) === String(order.billQrAccountId))) ||
-      accounts.find((a) => a.type === preferredType && a.qrPayload) ||
-      accounts.find((a) => a.type === preferredType) ||
-      accounts.find((a) => a.qrPayload) ||
-      accounts[0];
+        qrAccounts.find((a) => String(a._id) === String(order.billQrAccountId))) ||
+      (preferredType && qrAccounts.find((a) => a.type === preferredType)) ||
+      qrAccounts[0];
 
     if (matched) {
       const dynamicInfo = matched.qrPayload
@@ -432,11 +433,14 @@ export const printCustomerBill = async (order, storeInfo = {}) => {
       paymentQrHtml = `
         <div class="box center">
           <div class="bold" style="font-size: 10px;">
-            ONLINE / QR PAYMENT · ${escapeHtml(methodTitle)}
+            SCAN QR TO PAY · ${escapeHtml(methodTitle)}
           </div>
           ${qrSvg ? `<div class="qr-wrap">${qrSvg}</div>` : ''}
           <div style="font-size: 10px;">
             <b>${escapeHtml(matched.accountNumber)}</b> · ${escapeHtml(matched.accountTitle)}
+          </div>
+          <div style="font-size: 9px; margin-top: 2px;">
+            Cash &amp; Card (POS Machine) also accepted at counter
           </div>
           ${matched.qrNote ? `<div style="font-size: 9px; margin-top: 2px;">${escapeHtml(matched.qrNote)}</div>` : ''}
           ${

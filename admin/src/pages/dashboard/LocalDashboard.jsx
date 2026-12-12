@@ -250,8 +250,33 @@ function SettleOrderModal({ order, paymentAccounts, kpraConfig, settling, onClos
 
   if (!order) return null;
 
-  const matchingAccounts = paymentAccounts.filter((a) => a.type === onlineBank);
-  const selectedMethod = payMode === 'local' ? 'cod' : onlineBank;
+  const configuredOnlineTypes = Array.from(
+    new Set(paymentAccounts.map((a) => a.type).filter(Boolean))
+  );
+  const onlinePills = [
+    ...(configuredOnlineTypes.length > 0
+      ? configuredOnlineTypes.map((type) => ({
+          id: type,
+          label: ACCOUNT_TITLES[type] || type,
+        }))
+      : [
+          { id: 'easypaisa', label: 'Easypaisa' },
+          { id: 'jazzcash', label: 'JazzCash' },
+          { id: 'bank', label: 'Bank' },
+        ]),
+    { id: 'card', label: 'Card (POS)' },
+  ];
+
+  const defaultOnlineChoice =
+    order?.billQrType && onlinePills.some((p) => p.id === order.billQrType)
+      ? order.billQrType
+      : onlinePills[0]?.id || 'card';
+  const effectiveOnlineChoice = onlinePills.some((p) => p.id === onlineBank)
+    ? onlineBank
+    : defaultOnlineChoice;
+
+  const matchingAccounts = paymentAccounts.filter((a) => a.type === effectiveOnlineChoice);
+  const selectedMethod = payMode === 'local' ? 'cod' : effectiveOnlineChoice;
   const settleTax = computeTaxPreview({
     subtotal: Number(order.subtotal || 0),
     discount: Number(order.discount || 0),
@@ -329,35 +354,38 @@ function SettleOrderModal({ order, paymentAccounts, kpraConfig, settling, onClos
 
           {payMode === 'online' && (
             <div className="dash-opt-group">
-              <label>Select Bank / Wallet / Card Paid</label>
+              <label>Select Online / Card Method</label>
               <div className="dash-pay-pills">
-                {[
-                  { id: 'easypaisa', label: 'Easypaisa' },
-                  { id: 'jazzcash', label: 'JazzCash' },
-                  { id: 'bank', label: 'Bank' },
-                  { id: 'card', label: 'Card' },
-                ].map((pm) => (
+                {onlinePills.map((pm) => (
                   <button
                     key={pm.id}
                     type="button"
-                    className={`dash-pay-pill ${onlineBank === pm.id ? 'active' : ''}`}
+                    className={`dash-pay-pill ${effectiveOnlineChoice === pm.id ? 'active' : ''}`}
                     onClick={() => setOnlineBank(pm.id)}
                   >
                     {pm.label}
                   </button>
                 ))}
               </div>
-              {matchingAccounts.length > 0 && (
+              {effectiveOnlineChoice === 'card' ? (
                 <div className="dash-cash-info-box" style={{ marginTop: 8 }}>
                   <span>
-                    {matchingAccounts.map((acc) => (
-                      <div key={acc._id || acc.accountNumber}>
-                        <strong>{acc.bankName || ACCOUNT_TITLES[acc.type]}:</strong>{' '}
-                        {acc.accountNumber} ({acc.accountTitle})
-                      </div>
-                    ))}
+                    <strong>Card Terminal (POS / EDC):</strong> Customer paid via Debit / Credit Card machine.
                   </span>
                 </div>
+              ) : (
+                matchingAccounts.length > 0 && (
+                  <div className="dash-cash-info-box" style={{ marginTop: 8 }}>
+                    <span>
+                      {matchingAccounts.map((acc) => (
+                        <div key={acc._id || acc.accountNumber}>
+                          <strong>{acc.bankName || ACCOUNT_TITLES[acc.type]}:</strong>{' '}
+                          {acc.accountNumber} ({acc.accountTitle})
+                        </div>
+                      ))}
+                    </span>
+                  </div>
+                )
               )}
             </div>
           )}
@@ -392,6 +420,9 @@ export default function LocalDashboard({ dash }) {
   const {
     stats,
     paymentAccounts,
+    qrPaymentAccounts,
+    activeQrAccount,
+    selectBillQrAccount,
     categories,
     tables,
     openOrdersByTable,
@@ -426,8 +457,6 @@ export default function LocalDashboard({ dash }) {
     setKitchenNote,
     discountInput,
     setDiscountInput,
-    billQrType,
-    setBillQrType,
     ticketSubtotal,
     numericDiscount,
     ticketTaxInfo,
@@ -1079,25 +1108,34 @@ export default function LocalDashboard({ dash }) {
 
                 <div className="dash-opt-group" style={{ marginTop: 4 }}>
                   <label style={{ fontSize: 11.5, color: '#6B6259' }}>
-                    Bill Payment / Card Option (Default: Easypaisa)
+                    Receipt Payment QR
                   </label>
-                  <div className="dash-pay-pills">
-                    {[
-                      { id: 'easypaisa', label: 'Easypaisa' },
-                      { id: 'jazzcash', label: 'JazzCash' },
-                      { id: 'bank', label: 'Bank' },
-                      { id: 'card', label: 'Card' },
-                    ].map((pm) => (
-                      <button
-                        key={pm.id}
-                        type="button"
-                        className={`dash-pay-pill ${billQrType === pm.id ? 'active' : ''}`}
-                        onClick={() => setBillQrType(pm.id)}
-                      >
-                        {pm.label}
-                      </button>
-                    ))}
-                  </div>
+                  {qrPaymentAccounts.length > 0 ? (
+                    <div className="dash-pay-pills">
+                      {qrPaymentAccounts.map((acc) => {
+                        const accKey = String(acc._id || `${acc.type}-${acc.accountNumber}`);
+                        const isSelected =
+                          activeQrAccount &&
+                          String(activeQrAccount._id || activeQrAccount.accountNumber) ===
+                            String(acc._id || acc.accountNumber);
+                        const label = acc.bankName || ACCOUNT_TITLES[acc.type] || acc.type;
+                        return (
+                          <button
+                            key={accKey}
+                            type="button"
+                            className={`dash-pay-pill ${isSelected ? 'active' : ''}`}
+                            onClick={() => selectBillQrAccount(acc)}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 12, color: '#8A8178', padding: '2px 0' }}>
+                      None (No payment QR code saved in Settings)
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1254,12 +1292,17 @@ export default function LocalDashboard({ dash }) {
                   const isDone =
                     order.status === 'delivered' || order.status === 'cancelled';
                   const totalQty = (order.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
-                  const qrLabel =
-                    order.billQrType === 'jazzcash'
-                      ? 'JazzCash'
-                      : order.billQrType === 'bank'
-                        ? 'Bank'
-                        : 'Easypaisa';
+                  const matchedQrAcc =
+                    (order.billQrAccountId &&
+                      qrPaymentAccounts.find(
+                        (a) => String(a._id) === String(order.billQrAccountId)
+                      )) ||
+                    (order.billQrType &&
+                      qrPaymentAccounts.find((a) => a.type === order.billQrType)) ||
+                    null;
+                  const qrLabel = matchedQrAcc
+                    ? matchedQrAcc.bankName || ACCOUNT_TITLES[matchedQrAcc.type] || matchedQrAcc.type
+                    : '';
                   const payLabel =
                     order.paymentStatus === 'paid'
                       ? `Paid · ${
@@ -1273,9 +1316,9 @@ export default function LocalDashboard({ dash }) {
                                   ? 'Bank'
                                   : 'Easypaisa'
                         }`
-                      : order.billQrType === 'card' || order.paymentMethod === 'card'
-                        ? 'Unpaid · Card'
-                        : `Unpaid · QR: ${qrLabel}`;
+                      : qrLabel
+                        ? `Unpaid · QR: ${qrLabel}`
+                        : 'Unpaid';
                   const hasGuestInfo =
                     (order.customer?.name &&
                       order.customer.name !== order.tableNumber &&

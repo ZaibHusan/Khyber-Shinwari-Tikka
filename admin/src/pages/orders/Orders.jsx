@@ -39,6 +39,8 @@ import {
   formatOrderTime,
   getNextStepConfig,
   needsPaymentVerification,
+  getCustomerTrustBadge,
+  formatQuickPaymentBadge,
 } from '../../utils/orderHelpers';
 import './Orders.css';
 
@@ -57,6 +59,23 @@ const QUICK_CANCEL_REASONS = [
   'Payment proof invalid',
   'Customer requested cancel',
 ];
+
+function CustomerSummary({ order }) {
+  const summary = getCustomerTrustBadge(order);
+  if (!summary) return null;
+  const Icon = summary.icon === 'blocked' ? Ban
+    : summary.icon === 'warn' ? AlertTriangle
+    : summary.icon === 'ok' ? ShieldCheck : Clock;
+  return (
+    <div className={`ord-customer-summary ${summary.tone}`}>
+      <Icon size={16} aria-hidden="true" />
+      <div>
+        <strong>{summary.label}</strong>
+        <span>{summary.description}</span>
+      </div>
+    </div>
+  );
+}
 
 export default function Orders() {
   const {
@@ -291,39 +310,11 @@ export default function Orders() {
                     </div>
                   )}
 
+                  <CustomerSummary order={order} />
                   <div className="ord-badges-row">
-                    {order.isCustomerBlocked ? (
-                      <span className="ord-mini-badge blocked">
-                        <Ban size={11} /> Blocked
-                      </span>
-                    ) : order.isNewCustomer ? (
-                      <span className="ord-mini-badge new-cust">
-                        <AlertTriangle size={11} /> New COD
-                      </span>
-                    ) : order.orderChannel !== 'local' && order.deviceVerified === false ? (
-                      <span className="ord-mini-badge new-cust" title="Returning phone ordered from a new/unverified device — call to confirm">
-                        <AlertTriangle size={11} /> New Device · Call
-                      </span>
-                    ) : (
-                      <span className="ord-mini-badge trusted">
-                        <ShieldCheck size={11} /> Trusted
-                      </span>
-                    )}
-                    {order.addressChanged && (
-                      <span className="ord-mini-badge new-cust">
-                        <AlertTriangle size={11} /> Address Changed
-                      </span>
-                    )}
-
-                    <span
-                      className={`ord-mini-badge pay-${order.paymentStatus}`}
-                    >
-                      {formatPaymentMethodLabel(
-                        order.paymentMethod,
-                        order.orderType,
-                        order.orderChannel
-                      )}{' '}
-                      · {PAYMENT_STATUS_LABELS[order.paymentStatus]}
+                    <span className={`ord-mini-badge pay-${order.paymentStatus}`}>
+                      <Receipt size={12} aria-hidden="true" />
+                      {formatQuickPaymentBadge(order)}
                     </span>
 
                     {order.paymentProof?.transactionId && (
@@ -524,20 +515,8 @@ export default function Orders() {
               <div className="ord-detail-section">
                 <div className="ord-detail-sec-head">
                   <strong>Customer Contact &amp; Address</strong>
-                  {selectedOrder.isNewCustomer ? (
-                    <span className="ord-mini-badge new-cust">
-                      New Customer
-                    </span>
-                  ) : selectedOrder.orderChannel !== 'local' && selectedOrder.deviceVerified === false ? (
-                    <span className="ord-mini-badge new-cust">
-                      New / Unverified Device — Call to Confirm
-                    </span>
-                  ) : (
-                    <span className="ord-mini-badge trusted">
-                      Trusted (Verified Device)
-                    </span>
-                  )}
                 </div>
+                <CustomerSummary order={selectedOrder} />
 
                 <div className="ord-detail-cust-info">
                   <div>

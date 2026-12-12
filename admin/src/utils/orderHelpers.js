@@ -34,9 +34,59 @@ export const formatPaymentMethodLabel = (paymentMethod, orderType, orderChannel)
 
 export const PAYMENT_STATUS_LABELS = {
   unpaid: 'Unpaid',
-  pending_verification: 'Verify Proof',
+  pending_verification: 'Check Slip',
   paid: 'Paid',
-  rejected: 'Rejected',
+  rejected: 'Slip Rejected',
+};
+
+// Plain-language customer history and any action needed before accepting.
+export const getCustomerTrustBadge = (order) => {
+  if (!order || (order.orderChannel === 'local' && !order.customer?.phone)) return null;
+  if (order.isCustomerBlocked) {
+    return { tone: 'blocked', icon: 'blocked', label: 'Blocked customer', description: 'This phone number is blocked.' };
+  }
+
+  const count = Number(order.customerCompletedOrders);
+  const history = Number.isFinite(count) && count > 0
+    ? `${count} completed order${count === 1 ? '' : 's'}`
+    : 'No completed orders recorded';
+  const online = order.orderChannel !== 'local';
+  const reasons = [];
+  if (order.isNewCustomer) reasons.push('New customer');
+  if (online && !order.isNewCustomer && order.deviceVerified === false) reasons.push('Unverified device');
+  if (online && order.addressChanged) reasons.push('Delivery address changed');
+
+  if (reasons.length) {
+    const needsCall = online && order.status === 'pending';
+    return {
+      tone: needsCall ? 'new-cust' : 'neutral',
+      icon: needsCall ? 'warn' : 'info',
+      label: needsCall ? 'Call to confirm' : reasons[0],
+      description: needsCall ? reasons.join(' · ') : [history, ...reasons.slice(1)].join(' · '),
+    };
+  }
+  return {
+    tone: count > 0 ? 'trusted' : 'neutral',
+    icon: count > 0 ? 'ok' : 'info',
+    label: count > 0 ? 'Returning customer' : 'Customer history',
+    description: history,
+  };
+};
+
+// 1-Glance Payment Badge (clean & non-repetitive — no "Cash on Delivery · Unpaid")
+export const formatQuickPaymentBadge = (order) => {
+  if (!order) return '';
+  if (order.paymentMethod === 'cod') {
+    if (order.paymentStatus === 'paid') return 'Cash · Paid ✓';
+    if (order.orderType === 'dine_in' || order.orderChannel === 'local') return 'Cash at Counter';
+    if (order.orderType === 'takeaway') return 'Cash at Pickup';
+    return 'Cash on Delivery';
+  }
+  const method = PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod;
+  if (order.paymentStatus === 'paid') return `${method} · Paid ✓`;
+  if (order.paymentStatus === 'pending_verification') return `${method} · Check Slip`;
+  if (order.paymentStatus === 'rejected') return `${method} · Slip Rejected`;
+  return `${method} · Unpaid`;
 };
 
 // Format phone nicely for display (03001234567 -> 0300-1234567)
@@ -72,25 +122,122 @@ export const buildWhatsAppUrl = (order, customStatus = null) => {
   if (!waNum) return null;
 
   const status = customStatus || order.status;
-  const name = order.customer?.name || 'Customer';
+  const rawName = (order.customer?.name || '').trim();
+  const name =
+    rawName && rawName !== 'Walk-In Guest' && rawName !== order.tableNumber
+      ? rawName
+      : 'Customer';
   const code = order.orderCode || '';
   const total = Number(order.totalAmount || 0).toLocaleString();
 
-  const statusLineMap = {
-    pending: `we received your order #${code} (Rs. ${total}). Calling shortly to confirm!`,
-    confirmed: `your order #${code} (Rs. ${total}) has been CONFIRMED and sent to our kitchen!`,
-    preparing: `your order #${code} is now being freshly PREPARED on charcoal!`,
-    out_for_delivery:
-      order.orderType === 'delivery'
-        ? `your order #${code} (Rs. ${total}) is OUT FOR DELIVERY to ${order.customer?.area || 'your address'}.`
-        : `your order #${code} (Rs. ${total}) is READY!`,
-    delivered: `your order #${code} has been DELIVERED. Thank you for choosing Khyber Shinwari Tikka!`,
-    cancelled: `your order #${code} has been cancelled.${order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}`,
-  };
+  let body;
 
-  const body = `Assalam-o-Alaikum ${name}! At Khyber Shinwari Tikka, ${
-    statusLineMap[status] || `your order #${code} status is now: ${STATUS_LABELS[status] || status}.`
-  }`;
+  if (status === 'pending') {
+    const typeLabel =
+      order.orderType === 'dine_in' && order.tableNumber
+        ? `Dine-In (${order.tableNumber})`
+        : ORDER_TYPE_LABELS[order.orderType] || 'Delivery';
+    const timeStr = formatOrderTime(order.createdAt);
+
+    const itemLines = (order.items || [])
+      .map((it) => {
+        const variant = it.variantName ? ` (${it.variantName})` : '';
+        const lineAmt = Number(it.lineTotal ?? Number(it.unitPrice || 0) * Number(it.qty || 1)).toLocaleString();
+        const subNotes = [
+          it.spiceLevel ? `Spice: ${it.spiceLevel}` : '',
+          it.extras?.length ? `+ ${it.extras.map((e) => e.name).join(', ')}` : '',
+        ]
+          .filter(Boolean)
+          .join(' | ');
+        return `• ${it.qty}x ${it.name}${variant} — Rs. ${lineAmt}${
+          subNotes ? `\n   _(${subNotes})_` : ''
+        }`;
+      })
+      .join('\n');
+
+    const payMethod = formatPaymentMethodLabel(
+      order.paymentMethod,
+      order.orderType,
+      order.orderChannel
+    );
+    const payState = PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus;
+
+    const billLines = [
+      `Subtotal: Rs. ${Number(order.subtotal || 0).toLocaleString()}`,
+      order.orderType === 'delivery'
+        ? `Delivery: ${
+            Number(order.deliveryFee || 0) > 0
+              ? `Rs. ${Number(order.deliveryFee).toLocaleString()}`
+              : 'FREE'
+          }`
+        : '',
+      Number(order.taxAmount || 0) > 0
+        ? `Tax (${order.taxRate || 0}%): Rs. ${Number(order.taxAmount).toLocaleString()}`
+        : '',
+      Number(order.discount || 0) > 0
+        ? `Discount: -Rs. ${Number(order.discount).toLocaleString()}`
+        : '',
+      `*Total Bill: Rs. ${total}*`,
+      `Payment: ${payMethod} (${payState})`,
+    ].filter(Boolean);
+
+    const deliveryLines = [
+      order.orderType === 'delivery' && (order.customer?.area || order.customer?.address)
+        ? `Address: ${[order.customer.area, order.customer.address].filter(Boolean).join(' — ')}`
+        : '',
+      order.customer?.notes ? `Note: ${order.customer.notes}` : '',
+    ].filter(Boolean);
+
+    const trackUrl = code
+      ? `https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`
+      : 'https://shinwaritikka.com/profile';
+
+    body = [
+      `Assalam-o-Alaikum ${name}!`,
+      `*KHYBER SHINWARI TIKKA — ORDER BILL*`,
+      `Order: *#${code}* · ${typeLabel}${timeStr ? `\nTime: ${timeStr}` : ''}`,
+      '',
+      `*Items:*`,
+      itemLines || '• Order items received',
+      '',
+      billLines.join('\n'),
+      ...(deliveryLines.length ? ['', deliveryLines.join('\n')] : []),
+      '',
+      `You can track your order here:\n${trackUrl}`,
+    ].join('\n');
+  } else if (status === 'confirmed' || status === 'preparing') {
+    const trackUrl = `https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
+    body = [
+      `*Khyber Shinwari Tikka — Order #${code}*`,
+      `We have processed your order and sent it to our kitchen.`,
+      `You can track your order here: ${trackUrl}`,
+    ].join('\n');
+  } else if (status === 'out_for_delivery') {
+    const trackUrl = `https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
+    body =
+      order.orderType === 'delivery'
+        ? `*Khyber Shinwari Tikka — Order #${code}*\nYour parcel is on the way! Please be ready — the rider will soon deliver it to you. (Total: Rs. ${total})\nTrack your order here: ${trackUrl}`
+        : `*Khyber Shinwari Tikka — Order #${code}*\nYour order is ready for pickup at our counter! (Total: Rs. ${total})\nView your order here: ${trackUrl}`;
+  } else if (status === 'delivered') {
+    const kpraTag =
+      order.kpra?.syncStatus === 'synced' && order.kpra?.invoiceNo
+        ? ` · KPRA Inv: ${order.kpra.invoiceNo}`
+        : '';
+    body = [
+      `*Khyber Shinwari Tikka — Order #${code}*`,
+      `Thank you ${name}! Your order has been delivered (Rs. ${total}${kpraTag}).`,
+      `Please share your review — and don't forget to reorder anytime at:`,
+      `https://shinwaritikka.com`,
+    ].join('\n');
+  } else if (status === 'cancelled') {
+    body = `*Khyber Shinwari Tikka — Order #${code}*\nYour order has been cancelled.${
+      order.cancelReason ? ` Reason: ${order.cancelReason}.` : ''
+    }\nVisit our menu anytime at: https://shinwaritikka.com`;
+  } else {
+    body = `*Khyber Shinwari Tikka — Order #${code}*\nOrder status: ${
+      STATUS_LABELS[status] || status
+    } (Total: Rs. ${total}).\nTrack your order here: https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
+  }
 
   return `https://wa.me/${waNum}?text=${encodeURIComponent(body)}`;
 };
@@ -99,9 +246,25 @@ export const buildWhatsAppUrl = (order, customStatus = null) => {
 export const buildSmsUrl = (order) => {
   const digits = String(order?.customer?.phone || '').replace(/\D/g, '');
   if (!digits) return null;
-  const text = `Khyber Shinwari Tikka: Order #${order.orderCode} (Rs. ${Number(
-    order.totalAmount || 0
-  ).toLocaleString()}) is ${STATUS_LABELS[order.status] || order.status}.`;
+  const code = order.orderCode || '';
+  const total = Number(order.totalAmount || 0).toLocaleString();
+  const trackUrl = `https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
+  const textByStatus = {
+    pending: `Khyber Shinwari Tikka: Order #${code} received (Total Rs. ${total}). Track your order here: ${trackUrl}`,
+    confirmed: `Khyber Shinwari Tikka: We have processed your order #${code}. Track here: ${trackUrl}`,
+    preparing: `Khyber Shinwari Tikka: We have processed your order #${code}. Track here: ${trackUrl}`,
+    out_for_delivery:
+      order.orderType === 'delivery'
+        ? `Khyber Shinwari Tikka: Order #${code} (Rs. ${total}) is on the way! Please be ready. Track here: ${trackUrl}`
+        : `Khyber Shinwari Tikka: Order #${code} (Rs. ${total}) is ready for pickup. Details: ${trackUrl}`,
+    delivered: `Khyber Shinwari Tikka: Thank you! Order #${code} delivered. Reorder anytime at https://shinwaritikka.com`,
+    cancelled: `Khyber Shinwari Tikka: Order #${code} has been cancelled.`,
+  };
+  const text =
+    textByStatus[order.status] ||
+    `Khyber Shinwari Tikka: Order #${code} (Rs. ${total}) is ${
+      STATUS_LABELS[order.status] || order.status
+    }.`;
   return `sms:${digits}?body=${encodeURIComponent(text)}`;
 };
 

@@ -107,7 +107,8 @@ export default function useDashboard() {
   const [customerPhone, setCustomerPhone] = useState(initialDraft?.customerPhone || '');
   const [kitchenNote, setKitchenNote] = useState(initialDraft?.kitchenNote || '');
   const [discountInput, setDiscountInput] = useState(initialDraft?.discountInput || '');
-  const [billQrType, setBillQrType] = useState(initialDraft?.billQrType || 'easypaisa');
+  const [billQrType, setBillQrType] = useState(initialDraft?.billQrType || '');
+  const [billQrAccountId, setBillQrAccountId] = useState(initialDraft?.billQrAccountId || '');
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [transactionId, setTransactionId] = useState('');
   const [submittingOrder, setSubmittingOrder] = useState(false);
@@ -252,6 +253,26 @@ export default function useDashboard() {
     const list = Array.isArray(settings?.paymentAccounts) ? settings.paymentAccounts : [];
     return list.filter((a) => a.isActive !== false);
   }, [settings]);
+
+  const qrPaymentAccounts = useMemo(
+    () => paymentAccounts.filter((a) => String(a.qrPayload || '').trim() !== ''),
+    [paymentAccounts]
+  );
+
+  const activeQrAccount = useMemo(() => {
+    if (qrPaymentAccounts.length === 0) return null;
+    return (
+      (billQrAccountId &&
+        qrPaymentAccounts.find((a) => String(a._id) === String(billQrAccountId))) ||
+      (billQrType && qrPaymentAccounts.find((a) => a.type === billQrType)) ||
+      qrPaymentAccounts[0]
+    );
+  }, [qrPaymentAccounts, billQrAccountId, billQrType]);
+
+  const selectBillQrAccount = useCallback((acc) => {
+    setBillQrAccountId(acc?._id ? String(acc._id) : '');
+    setBillQrType(acc?.type || '');
+  }, []);
 
   // Map open local orders by lowercase table name
   const openOrdersByTable = useMemo(() => {
@@ -506,11 +527,11 @@ export default function useDashboard() {
         subtotal: ticketSubtotal,
         discount: numericDiscount,
         deliveryFee: 0,
-        paymentMethod: billQrType === 'card' ? 'card' : paymentMethod,
+        paymentMethod,
         orderChannel: 'local',
         kpraConfig: settings?.kpra,
       }),
-    [ticketSubtotal, numericDiscount, billQrType, paymentMethod, settings?.kpra]
+    [ticketSubtotal, numericDiscount, paymentMethod, settings?.kpra]
   );
   const ticketTotal = ticketTaxInfo.totalAmount;
 
@@ -590,9 +611,10 @@ export default function useDashboard() {
           notes: kitchenNote.trim(),
         },
         items: apiItems,
-        paymentMethod: billQrType === 'card' ? 'card' : 'cod',
+        paymentMethod: 'cod',
         paymentStatus: 'unpaid',
-        billQrType: billQrType || 'easypaisa',
+        billQrType: activeQrAccount ? activeQrAccount.type : '',
+        billQrAccountId: activeQrAccount?._id ? String(activeQrAccount._id) : '',
         status: 'preparing',
         discount: numericDiscount,
       };
@@ -760,6 +782,9 @@ export default function useDashboard() {
     fetchStats,
     settings,
     paymentAccounts,
+    qrPaymentAccounts,
+    activeQrAccount,
+    selectBillQrAccount,
     categories,
     tables,
     openOrdersByTable,

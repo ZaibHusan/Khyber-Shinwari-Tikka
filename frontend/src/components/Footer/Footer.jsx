@@ -6,7 +6,7 @@ import { formatBusinessHours } from '../../hooks/useSettings';
 import './Footer.css';
 
 const DEFAULT_PHONE = '+92 333 9585884';
-const DEFAULT_WHATSAPP = '+92 300 9351736';
+const DEFAULT_WHATSAPP = '+92 333 9585884';
 const DEFAULT_HOURS = 'Daily · 12:00 PM – 11:59 PM';
 const SOCIAL_LINKS = {
   facebook: 'https://web.facebook.com/profile.php?id=100095228325786',
@@ -80,7 +80,9 @@ export default function Footer() {
               </a>
               {whatsappRaw && (
                 <a
-                  href={`https://wa.me/${whatsappRaw}`}
+                  href={`https://wa.me/${whatsappRaw}?text=${encodeURIComponent(
+                    'Assalam-o-Alaikum Khyber Shinwari Tikka! I am visiting shinwaritikka.com and need assistance with an order.'
+                  )}`}
                   target="_blank"
                   rel="noreferrer"
                   className="kst_social_circle"

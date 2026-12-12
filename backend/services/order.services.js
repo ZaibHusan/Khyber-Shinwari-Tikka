@@ -430,6 +430,7 @@ export const placeOrderService = async (data, file, rawDeviceToken = '') => {
   });
 
   const orderObj = order.toObject ? order.toObject() : order;
+  orderObj.customerCompletedOrders = Number(customerRecord?.completedOrders || 0);
   emitNewWebOrder(orderObj);
   return {
     order: orderObj,
@@ -752,19 +753,23 @@ export const getAdminOrdersService = async (filters = {}) => {
     return acc;
   }, {});
 
-  // Attach isCustomerBlocked status so Admin knows which numbers are blocked
+  // Attach isCustomerBlocked & customerCompletedOrders so Admin sees exact trust level in 1 glance
   const phones = [...new Set(orders.map((o) => o.customer?.phone).filter(Boolean))];
-  const blockedDocs = phones.length
-    ? await Customer.find({ phone: { $in: phones }, isBlocked: true })
-        .select('phone')
+  const custDocs = phones.length
+    ? await Customer.find({ phone: { $in: phones } })
+        .select('phone isBlocked completedOrders')
         .lean()
     : [];
-  const blockedSet = new Set(blockedDocs.map((c) => c.phone));
+  const custMap = new Map(custDocs.map((c) => [c.phone, c]));
 
-  const enrichedOrders = orders.map((order) => ({
-    ...order,
-    isCustomerBlocked: blockedSet.has(order.customer?.phone),
-  }));
+  const enrichedOrders = orders.map((order) => {
+    const cust = custMap.get(order.customer?.phone);
+    return {
+      ...order,
+      isCustomerBlocked: Boolean(cust?.isBlocked),
+      customerCompletedOrders: Number(cust?.completedOrders || 0),
+    };
+  });
 
   return { orders: enrichedOrders, statusCounts };
 };

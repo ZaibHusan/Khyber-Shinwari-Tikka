@@ -130,7 +130,9 @@ export default function Profile() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const highlightOrderCode = location.state?.highlightOrderCode || '';
+  const queryOrderCode =
+    new URLSearchParams(location.search).get('order')?.trim().toUpperCase() || '';
+  const highlightOrderCode = location.state?.highlightOrderCode || queryOrderCode;
   const promptSetPinOnArrival = Boolean(location.state?.promptSetPin);
   const { products, deals, drinks } = useMenu();
   const { settings } = useSettings();
@@ -138,8 +140,7 @@ export default function Profile() {
     (state) => state.fulfillment?.deliveryZones || []
   );
   const supportPhone = settings?.phone || '+92 333 9585884';
-  const supportWaDigits = (settings?.whatsapp || settings?.phone || '923009351736').replace(/\D/g, '');
-  const supportWaHref = `https://wa.me/${supportWaDigits.startsWith('0') ? `92${supportWaDigits.slice(1)}` : supportWaDigits}?text=${encodeURIComponent('Assalam-o-Alaikum, please reset my 4-digit PIN on Khyber Shinwari Tikka.')}`;
+  const supportWaDigits = (settings?.whatsapp || settings?.phone || '923339585884').replace(/\D/g, '');
 
   const deliveryZones = useMemo(
     () =>
@@ -158,6 +159,14 @@ export default function Profile() {
     Boolean(phoneInput && PK_PHONE_REGEX.test(phoneInput.trim()))
   );
   const [searchedPhone, setSearchedPhone] = useState('');
+  const activeWaPhone = (searchedPhone || phoneInput || '').trim();
+  const supportWaHref = `https://wa.me/${
+    supportWaDigits.startsWith('0') ? `92${supportWaDigits.slice(1)}` : supportWaDigits
+  }?text=${encodeURIComponent(
+    activeWaPhone
+      ? `Assalam-o-Alaikum Khyber Shinwari Tikka! Please reset the 4-digit PIN for my account number: ${activeWaPhone}.`
+      : 'Assalam-o-Alaikum Khyber Shinwari Tikka! Please reset my 4-digit account PIN on shinwaritikka.com.'
+  )}`;
   const [errorMsg, setErrorMsg] = useState('');
   const [toastMsg, setToastMsg] = useState('');
   const [orderTab, setOrderTab] = useState('active');
