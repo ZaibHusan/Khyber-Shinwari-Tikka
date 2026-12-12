@@ -242,23 +242,16 @@ function TableQrModal({
 
 function SettleOrderModal({ order, paymentAccounts, kpraConfig, settling, onClose, onConfirm }) {
   const [payMode, setPayMode] = useState(() =>
-    order?.billQrType === 'card' || order?.paymentMethod === 'card' ? 'card' : 'local'
+    order?.billQrType === 'card' || order?.paymentMethod === 'card' ? 'online' : 'local'
   );
   const [onlineBank, setOnlineBank] = useState(() =>
-    order?.billQrType && order.billQrType !== '' && order.billQrType !== 'card'
-      ? order.billQrType
-      : 'easypaisa'
+    order?.billQrType && order.billQrType !== '' ? order.billQrType : 'easypaisa'
   );
 
   if (!order) return null;
 
   const matchingAccounts = paymentAccounts.filter((a) => a.type === onlineBank);
-  const selectedMethod =
-    payMode === 'local'
-      ? 'cod'
-      : payMode === 'card' || onlineBank === 'card'
-        ? 'card'
-        : onlineBank;
+  const selectedMethod = payMode === 'local' ? 'cod' : onlineBank;
   const settleTax = computeTaxPreview({
     subtotal: Number(order.subtotal || 0),
     discount: Number(order.discount || 0),
@@ -286,7 +279,7 @@ function SettleOrderModal({ order, paymentAccounts, kpraConfig, settling, onClos
                 : order.customer?.name || 'Walk-In'}
               )
             </h3>
-            <small>Select Cash, Card or Online, then confirm</small>
+            <small>Select Local (Cash) or Online / Card, then confirm</small>
           </div>
           <button type="button" className="dash-modal-close" onClick={onClose}>
             <X size={18} />
@@ -323,13 +316,6 @@ function SettleOrderModal({ order, paymentAccounts, kpraConfig, settling, onClos
                 onClick={() => setPayMode('local')}
               >
                 <span>Local (Cash)</span>
-              </button>
-              <button
-                type="button"
-                className={`dash-ticket-type-btn ${payMode === 'card' ? 'active' : ''}`}
-                onClick={() => setPayMode('card')}
-              >
-                <span>Card</span>
               </button>
               <button
                 type="button"
