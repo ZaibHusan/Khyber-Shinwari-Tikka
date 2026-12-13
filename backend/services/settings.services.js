@@ -10,11 +10,30 @@ import { isMailerConfigured } from '../config/mailer.js';
 
 const BANNER_FOLDER = 'khyber-shinwari/banners';
 
+const generateVisitCode = (exclude = '') => {
+  for (let i = 0; i < 8; i += 1) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    if (code !== exclude) return code;
+  }
+  return String(Math.floor(1000 + Math.random() * 9000));
+};
+
 // Helper: Always find the 1 settings document, or create it with defaults
 export const getOrCreateSettings = async () => {
   let settings = await StoreSettings.findOne({ singletonKey: 'MAIN_STORE' });
   if (!settings) {
     settings = await StoreSettings.create({ singletonKey: 'MAIN_STORE' });
+  }
+  let dirty = false;
+  for (const tbl of settings.tables || []) {
+    if (!/^\d{4}$/.test(String(tbl.visitCode || ''))) {
+      tbl.visitCode = generateVisitCode();
+      tbl.visitVersion = Number(tbl.visitVersion || 1);
+      dirty = true;
+    }
+  }
+  if (dirty) {
+    await settings.save();
   }
   return settings;
 };
@@ -211,6 +230,28 @@ export const updateSettingsService = async (data) => {
     );
     err.statusCode = 400;
     throw err;
+  }
+
+  if (Array.isArray(data.tables)) {
+    const prevById = new Map(
+      (settings.tables || []).map((t) => [String(t._id), t])
+    );
+    const prevByName = new Map(
+      (settings.tables || []).map((t) => [t.name.trim().toLowerCase(), t])
+    );
+    data.tables = data.tables.map((t) => {
+      const existing =
+        (t._id && prevById.get(String(t._id))) ||
+        prevByName.get(t.name.trim().toLowerCase());
+      return {
+        ...t,
+        visitCode:
+          existing && /^\d{4}$/.test(String(existing.visitCode || ''))
+            ? existing.visitCode
+            : generateVisitCode(),
+        visitVersion: existing ? Number(existing.visitVersion || 1) : 1,
+      };
+    });
   }
 
   Object.assign(settings, data);

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Phone, MessageCircle, Search, Clock, MapPin, Mail } from 'lucide-react';
 import { formatBusinessHours } from '../../hooks/useSettings';
+import { resolveQrTableUrl } from '../../utils/qrTableUrl';
 import './Footer.css';
 
 const DEFAULT_PHONE = '+92 333 9585884';
@@ -56,6 +57,11 @@ export default function Footer() {
             <h4 className="kst_footer_heading">Information</h4>
             <ul className="kst_footer_links">
               <li><Link to="/">Digital Menu</Link></li>
+              <li>
+                <a href={resolveQrTableUrl()} target="_blank" rel="noreferrer">
+                  Dine-In Tables
+                </a>
+              </li>
               <li><Link to="/profile">My Orders</Link></li>
               <li><Link to="/checkout">Cart &amp; Checkout</Link></li>
               <li><Link to="/about">Our Story &amp; Hours</Link></li>

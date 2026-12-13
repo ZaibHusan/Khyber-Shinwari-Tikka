@@ -40,6 +40,23 @@ function resolveFrontendUrl() {
 
 const FRONTEND_URL = resolveFrontendUrl();
 
+function resolveQrTableUrl() {
+  const envUrl = (import.meta.env.VITE_QR_TABLE_URL || "").replace(/\/$/, "");
+  if (envUrl) return envUrl;
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host === "admin.shinwaritikka.com" || host.endsWith(".shinwaritikka.com")) {
+      return "https://table.shinwaritikka.com";
+    }
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return `http://${host}:5175`;
+    }
+  }
+  return "http://localhost:5175";
+}
+
+const QR_TABLE_URL = resolveQrTableUrl();
+
 const navItems = [
   { label: "Dashboard", path: "/home", icon: LayoutDashboard },
   { label: "Orders", path: "/orders", icon: ShoppingBag },
@@ -142,6 +159,19 @@ export default function Sidebar() {
 
         <div className="sidebar-bottom">
           <a
+            href={QR_TABLE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="sidebar-website"
+          >
+            <span>
+              <UtensilsCrossed size={15} />
+              Live Tables
+            </span>
+            <ArrowUpRight size={13} />
+          </a>
+
+          <a
             href={FRONTEND_URL}
             target="_blank"
             rel="noreferrer"
@@ -212,6 +242,16 @@ export default function Sidebar() {
 
           <div className="mobile-more-menu">
             {navItems.slice(4).map((item) => renderLink(item, true))}
+
+            <a
+              href={QR_TABLE_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="sidebar-link"
+            >
+              <UtensilsCrossed size={18} />
+              <span>Live Tables</span>
+            </a>
 
             <a
               href={FRONTEND_URL}

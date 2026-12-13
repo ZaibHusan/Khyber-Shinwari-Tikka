@@ -57,3 +57,20 @@ export const resetCustomerPinApi = (phone) => {
 export const deleteCustomerApi = (phone) => {
   return api.delete(`/orders/customer/${encodeURIComponent(phone)}`);
 };
+
+// QR Table Ordering Admin APIs
+export const getPendingTableRequestsApi = () => {
+  return api.get('/table/admin/pending-requests');
+};
+
+export const approveTableRequestApi = (requestId, payload = {}) => {
+  return api.post(`/table/admin/requests/${requestId}/approve`, payload);
+};
+
+export const rejectTableRequestApi = (requestId, reason = '') => {
+  return api.post(`/table/admin/requests/${requestId}/reject`, { reason });
+};
+
+export const rotateTableCodeApi = (tableId) => {
+  return api.post(`/table/admin/${tableId}/rotate-code`);
+};

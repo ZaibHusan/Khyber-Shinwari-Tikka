@@ -2,6 +2,7 @@ import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
 
 let io = null;
+let tableNamespace = null;
 
 // Extract cookie value from raw Socket.io handshake headers
 const getCookieValue = (cookieHeader = '', name = 'token') => {
@@ -24,7 +25,7 @@ export const initSocket = (httpServer, isAllowedOrigin) => {
     },
   });
 
-  // Authenticate Admin JWT cookie on socket handshake
+  // Authenticate Admin JWT cookie on default admin namespace
   io.use((socket, next) => {
     try {
       const token = getCookieValue(socket.handshake.headers?.cookie, 'token');
@@ -44,6 +45,15 @@ export const initSocket = (httpServer, isAllowedOrigin) => {
     socket.join('admin-room');
   });
 
+  // Public namespace for dining-table QR guests (read-only live table updates)
+  tableNamespace = io.of('/table');
+  tableNamespace.on('connection', (socket) => {
+    const rawTableId = String(socket.handshake.query?.tableId || '').trim();
+    if (/^[a-f0-9]{24}$/i.test(rawTableId)) {
+      socket.join(`table:${rawTableId}`);
+    }
+  });
+
   return io;
 };
 
@@ -60,4 +70,27 @@ export const emitOrderUpdated = (order) => {
 export const emitOrderDeleted = (orderId) => {
   if (!io || !orderId) return;
   io.to('admin-room').emit('order_deleted', { _id: String(orderId) });
+};
+
+export const emitTableUpdated = (tableId, payload = {}) => {
+  if (!tableNamespace || !tableId) return;
+  tableNamespace.to(`table:${String(tableId)}`).emit('table_updated', {
+    tableId: String(tableId),
+    ...payload,
+  });
+};
+
+export const emitTableRequestCreated = (request) => {
+  if (!io || !request) return;
+  io.to('admin-room').emit('table_request_created', request);
+};
+
+export const emitTableRequestResolved = (payload) => {
+  if (!io || !payload) return;
+  io.to('admin-room').emit('table_request_resolved', payload);
+};
+
+export const emitTablePaymentChoice = (payload) => {
+  if (!io || !payload) return;
+  io.to('admin-room').emit('table_payment_choice', payload);
 };

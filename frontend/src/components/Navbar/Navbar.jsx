@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { openLocationModal } from '../../redux/fulfillmentSlice';
 import { openCartDrawer } from '../../redux/cartSlice';
+import { resolveQrTableUrl } from '../../utils/qrTableUrl';
 import {
   getSavedCustomer,
   getCustomerInitial,
@@ -142,8 +143,19 @@ export default function Navbar() {
           />
         </Link>
 
-        {/* RIGHT: Shopping bag and menu */}
+        {/* RIGHT: Tables link, Shopping bag and profile */}
         <div className="navbar_right">
+          <a
+            href={resolveQrTableUrl()}
+            target="_blank"
+            rel="noreferrer"
+            className="navbar_tables_pill"
+            title="View Dine-In Tables & Live Menu"
+          >
+            <UtensilsCrossed size={14} strokeWidth={2.3} />
+            <span>Tables</span>
+          </a>
+
           <motion.button
             type="button"
             className="navbar_icon cart_button"

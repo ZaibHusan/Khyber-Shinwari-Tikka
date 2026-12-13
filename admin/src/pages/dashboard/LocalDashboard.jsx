@@ -285,12 +285,20 @@ function TableQrModal({
 }
 
 function SettleOrderModal({ order, paymentAccounts, kpraConfig, settling, onClose, onConfirm }) {
-  const [payMode, setPayMode] = useState(() =>
-    order?.billQrType === 'card' || order?.paymentMethod === 'card' ? 'online' : 'local'
-  );
-  const [onlineBank, setOnlineBank] = useState(() =>
-    order?.billQrType && order.billQrType !== '' ? order.billQrType : 'easypaisa'
-  );
+  const [payMode, setPayMode] = useState(() => {
+    const choice = order?.qrPaymentChoice?.method;
+    if (choice === 'cash') return 'local';
+    if (choice === 'card' || choice === 'online') return 'online';
+    return order?.billQrType === 'card' || order?.paymentMethod === 'card' ? 'online' : 'local';
+  });
+  const [onlineBank, setOnlineBank] = useState(() => {
+    const choice = order?.qrPaymentChoice?.method;
+    if (choice === 'card') return 'card';
+    if (choice === 'online' && order?.qrPaymentChoice?.accountType) {
+      return order.qrPaymentChoice.accountType;
+    }
+    return order?.billQrType && order.billQrType !== '' ? order.billQrType : 'easypaisa';
+  });
 
   if (!order) return null;
 
@@ -375,6 +383,40 @@ function SettleOrderModal({ order, paymentAccounts, kpraConfig, settling, onClos
               ).toLocaleString()}
             </strong>
           </div>
+
+          {order.qrPaymentChoice?.method && (
+            <div className="dash-qr-proof-box">
+              <div className="dash-qr-proof-head">
+                <span>
+                  Guest Selected:{' '}
+                  <strong style={{ textTransform: 'capitalize' }}>
+                    {order.qrPaymentChoice.method}
+                    {order.qrPaymentChoice.accountLabel
+                      ? ` (${order.qrPaymentChoice.accountLabel})`
+                      : ''}
+                  </strong>
+                </span>
+                {order.qrPaymentChoice.transactionId && (
+                  <code>TID: {order.qrPaymentChoice.transactionId}</code>
+                )}
+              </div>
+              {order.qrPaymentChoice.proofUrl && (
+                <a
+                  href={order.qrPaymentChoice.proofUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="dash-qr-proof-thumb-link"
+                >
+                  <img
+                    src={order.qrPaymentChoice.proofUrl}
+                    alt="Payment proof"
+                    className="dash-qr-proof-thumb"
+                  />
+                  <span>View Full Payment Screenshot</span>
+                </a>
+              )}
+            </div>
+          )}
 
           <div className="dash-opt-group">
             <label>Payment Type</label>
@@ -518,10 +560,14 @@ export default function LocalDashboard({ dash }) {
     retryLocalKpra,
     qrModalTable,
     setQrModalTable,
-    qrBaseUrl,
-    updateQrBaseUrl,
     buildTableUrl,
-    handlePrintTableQr,
+    pendingTableRequests,
+    pendingRequestsByTable,
+    reviewRequestTarget,
+    resolvingRequestId,
+    loadTableRequestIntoPos,
+    cancelReviewRequest,
+    rejectTableRequest,
     printKitchenSlip,
     printCustomerBill,
     showToast,
@@ -616,15 +662,6 @@ export default function LocalDashboard({ dash }) {
     await saveTablesList(next, `${t.name} removed.`);
   };
 
-  const copyText = async (val) => {
-    try {
-      await navigator.clipboard.writeText(val);
-      showToast('Copied to clipboard!');
-    } catch {
-      showToast('Copy not supported here.', 'error');
-    }
-  };
-
   const handleAddCustomSubmit = (e) => {
     e.preventDefault();
     const ok = addCustomTicketItem({
@@ -654,6 +691,11 @@ export default function LocalDashboard({ dash }) {
           <em className="dash-tab-badge">
             {freeTablesCount} Free · {busyTablesCount} Busy
           </em>
+          {pendingTableRequests.length > 0 && (
+            <em className="dash-tab-badge is-crimson">
+              {pendingTableRequests.length} Req
+            </em>
+          )}
         </button>
 
         <button
@@ -694,6 +736,15 @@ export default function LocalDashboard({ dash }) {
               </p>
             </div>
             <div className="dash-table-head-actions">
+              <a
+                href={buildTableUrl('').replace(/\/t\/?$/, '')}
+                target="_blank"
+                rel="noreferrer"
+                className="dash-btn-soft"
+                style={{ textDecoration: 'none' }}
+              >
+                <QrCode size={14} /> Public Tables Page
+              </a>
               {tables.length === 0 && (
                 <button
                   type="button"
@@ -749,20 +800,43 @@ export default function LocalDashboard({ dash }) {
               {tables.map((t) => {
                 const activeOrder = openOrdersByTable.get(t.name.trim().toLowerCase());
                 const isBusy = Boolean(activeOrder);
+                const tableReqs = pendingRequestsByTable.get(String(t._id)) || [];
+                const hasRequests = tableReqs.length > 0;
                 return (
                   <div
                     key={t._id || t.name}
-                    className={`dash-table-tile ${isBusy ? 'occupied' : 'free'}`}
+                    className={`dash-table-tile ${isBusy ? 'occupied' : 'free'} ${
+                      hasRequests ? 'has-request' : ''
+                    }`}
                   >
                     <div className="dash-table-tile-top">
                       <div>
                         <strong>{t.name}</strong>
                         <small>{t.seats || 4} seats</small>
                       </div>
-                      <span className={`dash-table-state ${isBusy ? 'occupied' : 'free'}`}>
-                        {isBusy ? 'BUSY' : 'FREE'}
-                      </span>
+                      <div className="dash-table-top-badges">
+                        <span
+                          className="dash-table-code-pill"
+                          title="4-digit Table Code (auto-updates when table closes)"
+                        >
+                          Code: <b>{t.visitCode || '----'}</b>
+                        </span>
+                        <span className={`dash-table-state ${isBusy ? 'occupied' : 'free'}`}>
+                          {isBusy ? 'BUSY' : 'FREE'}
+                        </span>
+                      </div>
                     </div>
+
+                    {hasRequests && (
+                      <button
+                        type="button"
+                        className="dash-table-req-alert"
+                        onClick={() => loadTableRequestIntoPos(tableReqs[0])}
+                      >
+                        <span>New items requested ({tableReqs.length})</span>
+                        <b>Review →</b>
+                      </button>
+                    )}
 
                     {isBusy ? (
                       <div className="dash-table-active-info">
@@ -780,7 +854,7 @@ export default function LocalDashboard({ dash }) {
                     ) : (
                       <div className="dash-table-free-note">
                         <strong>Table is Free</strong>
-                        <small>Ready for guest</small>
+                        <small>Code {t.visitCode || '----'} ready for guest</small>
                       </div>
                     )}
 
@@ -981,7 +1055,37 @@ export default function LocalDashboard({ dash }) {
 
           {/* Right: Active Ticket / Bill */}
           <div className="dash-card dash-pos-ticket">
-            {editingOrder ? (
+            {reviewRequestTarget ? (
+              <div className="dash-qr-review-banner">
+                <div>
+                  <strong>
+                    QR Table Request · {reviewRequestTarget.tableName}
+                  </strong>
+                  <small>
+                    {editingOrder
+                      ? `Will add to running Order #${editingOrder.orderCode}`
+                      : 'Add/edit items below, then Confirm & Print Kitchen'}
+                  </small>
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="dash-cancel-edit-btn"
+                    disabled={Boolean(resolvingRequestId)}
+                    onClick={() => rejectTableRequest(reviewRequestTarget)}
+                  >
+                    Reject
+                  </button>
+                  <button
+                    type="button"
+                    className="dash-cancel-edit-btn"
+                    onClick={cancelReviewRequest}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : editingOrder ? (
               <div className="dash-editing-banner">
                 <div>
                   <strong>
@@ -1221,7 +1325,35 @@ export default function LocalDashboard({ dash }) {
               )}
 
               <div className="dash-ticket-actions">
-                {editingOrder ? (
+                {reviewRequestTarget ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={submittingOrder || ticketItems.length === 0}
+                      className="dash-btn-dark"
+                      onClick={() => submitCounterOrder({ printAction: 'none' })}
+                    >
+                      <span>
+                        {submittingOrder
+                          ? 'Confirming...'
+                          : editingOrder
+                            ? `Confirm & Add to #${editingOrder.orderCode}`
+                            : 'Confirm Order'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submittingOrder || ticketItems.length === 0}
+                      className="dash-btn-primary"
+                      onClick={() => submitCounterOrder({ printAction: 'kot' })}
+                    >
+                      <ChefHat size={16} />
+                      <span>
+                        {submittingOrder ? 'Confirming...' : 'Confirm & Print Kitchen'}
+                      </span>
+                    </button>
+                  </>
+                ) : editingOrder ? (
                   <>
                     <button
                       type="button"
@@ -1461,6 +1593,33 @@ export default function LocalDashboard({ dash }) {
                         ))}
                       </ul>
 
+                      {order.qrPaymentChoice?.method && (
+                        <div className="dash-qr-choice-bar">
+                          <span>
+                            Guest Choice:{' '}
+                            <strong style={{ textTransform: 'capitalize' }}>
+                              {order.qrPaymentChoice.method}
+                              {order.qrPaymentChoice.accountLabel
+                                ? ` (${order.qrPaymentChoice.accountLabel})`
+                                : ''}
+                            </strong>
+                            {order.qrPaymentChoice.transactionId
+                              ? ` · TID: ${order.qrPaymentChoice.transactionId}`
+                              : ''}
+                          </span>
+                          {order.qrPaymentChoice.proofUrl && (
+                            <a
+                              href={order.qrPaymentChoice.proofUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="dash-qr-proof-link"
+                            >
+                              View Proof
+                            </a>
+                          )}
+                        </div>
+                      )}
+
                       <div className="dash-local-order-actions">
                         <div className="dash-local-order-btns-top">
                           {!isDone && (
@@ -1559,12 +1718,8 @@ export default function LocalDashboard({ dash }) {
 
       <TableQrModal
         table={qrModalTable}
-        url={qrModalTable ? buildTableUrl(qrModalTable.name) : ''}
-        baseUrl={qrBaseUrl}
-        onChangeBaseUrl={updateQrBaseUrl}
+        url={qrModalTable ? buildTableUrl(qrModalTable) : ''}
         onClose={() => setQrModalTable(null)}
-        onPrint={handlePrintTableQr}
-        onCopy={copyText}
       />
 
       <SettleOrderModal

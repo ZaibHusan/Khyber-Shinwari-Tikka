@@ -3,8 +3,13 @@ import Customer from '../models/Customer.model.js';
 import Product from '../models/Product.model.js';
 import Deal from '../models/Deal.model.js';
 import Drink from '../models/Drink.model.js';
+import TableRequest from '../models/TableRequest.model.js';
 import { getOrCreateSettings, isStoreCurrentlyOpen } from './settings.services.js';
 import { sendOrderAlertEmail } from './email.services.js';
+import {
+  handleDineInOrderClosed,
+  emitTableUpdatedForTableName,
+} from './table.services.js';
 import { uploadToCloudinary, deleteFromCloudinary } from '../utils/cloudinary.util.js';
 import { emitNewWebOrder, emitOrderUpdated, emitOrderDeleted } from '../config/socket.js';
 import { calculateOrderTax } from '../utils/kpra.util.js';
@@ -88,7 +93,7 @@ const getPktBoundaries = () => {
 };
 
 // Shared Helper: Server-side DB verification & price computation for items
-const resolveVerifiedItems = async (cartItems, { allowCustom = false } = {}) => {
+export const resolveVerifiedItems = async (cartItems, { allowCustom = false } = {}) => {
   const verifiedItems = [];
   let subtotal = 0;
 
@@ -908,6 +913,17 @@ export const updateOrderStatusService = async (
   await order.save();
   emitOrderUpdated(order.toObject ? order.toObject() : order);
 
+  if (order.orderType === 'dine_in' && order.tableNumber) {
+    if (status === 'delivered' || status === 'cancelled') {
+      handleDineInOrderClosed(order.tableNumber).catch(() => {});
+    } else {
+      emitTableUpdatedForTableName(order.tableNumber, {
+        orderId: String(order._id),
+        status,
+      }).catch(() => {});
+    }
+  }
+
   // Trigger KPRA Invoice or Credit Note asynchronously (never block counter/checkout)
   if (status === 'cancelled' && order.kpra?.syncStatus === 'synced') {
     sendCreditNoteForOrder(order._id, cancelReason || 'Order cancelled').catch(() => {});
@@ -1309,6 +1325,12 @@ export const createLocalOrderService = async (data) => {
   });
 
   emitOrderUpdated(order.toObject ? order.toObject() : order);
+  if (order.orderType === 'dine_in' && order.tableNumber) {
+    emitTableUpdatedForTableName(order.tableNumber, {
+      orderId: String(order._id),
+      status: initialStatus,
+    }).catch(() => {});
+  }
   if (
     initialStatus === 'delivered' &&
     finalPaymentStatus === 'paid' &&
@@ -1380,6 +1402,12 @@ export const appendOrderItemsService = async (orderId, { items, notes }) => {
 
   await order.save();
   emitOrderUpdated(order.toObject ? order.toObject() : order);
+  if (order.orderType === 'dine_in' && order.tableNumber) {
+    emitTableUpdatedForTableName(order.tableNumber, {
+      orderId: String(order._id),
+      itemsAppended: true,
+    }).catch(() => {});
+  }
   return { order, addedItems: verifiedItems };
 };
 
@@ -1508,6 +1536,7 @@ export const getAdminDashboardStatsService = async (requestedPeriod = 'today') =
     openLocalOrders,
     recentLocalOrders,
     recentOrders,
+    pendingTableRequests,
   ] = await Promise.all([
     Order.aggregate([
       // Only count actually PAID, non-cancelled orders in revenue & payment totals
@@ -1634,6 +1663,9 @@ export const getAdminDashboardStatsService = async (requestedPeriod = 'today') =
       .limit(5)
       .select('orderCode orderChannel orderType tableNumber customer.name totalAmount status paymentMethod paymentStatus createdAt')
       .lean(),
+    TableRequest.find({ status: 'pending' })
+      .sort({ createdAt: 1 })
+      .lean(),
   ]);
 
   const facet = salesFacet[0] || {};
@@ -1662,5 +1694,6 @@ export const getAdminDashboardStatsService = async (requestedPeriod = 'today') =
     recentOrders,
     openLocalOrders,
     recentLocalOrders,
+    pendingTableRequests,
   };
 };

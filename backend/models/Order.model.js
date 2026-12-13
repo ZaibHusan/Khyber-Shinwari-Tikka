@@ -168,6 +168,19 @@ const orderSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    qrPaymentChoice: {
+      method: {
+        type: String,
+        enum: ['', 'cash', 'card', 'online'],
+        default: '',
+      },
+      accountType: { type: String, trim: true, default: '' },
+      accountLabel: { type: String, trim: true, default: '' },
+      transactionId: { type: String, trim: true, default: '' },
+      proofUrl: { type: String, default: '' },
+      proofPublicId: { type: String, default: '' },
+      submittedAt: { type: Date, default: null },
+    },
 
     // Live Order Tracking
     status: {

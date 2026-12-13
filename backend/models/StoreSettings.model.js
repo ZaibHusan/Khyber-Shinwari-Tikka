@@ -105,6 +105,15 @@ const diningTableSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    visitCode: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    visitVersion: {
+      type: Number,
+      default: 1,
+    },
   },
   { _id: true }
 );

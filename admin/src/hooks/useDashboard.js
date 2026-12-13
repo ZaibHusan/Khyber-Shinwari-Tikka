@@ -7,6 +7,8 @@ import {
   updateOrderStatusApi,
   deleteOrderApi,
   retryOrderKpraApi,
+  approveTableRequestApi,
+  rejectTableRequestApi,
 } from '../api/orderApi';
 import { getAdminProductsApi } from '../api/productApi';
 import { getAdminDrinksApi } from '../api/drinkApi';
@@ -23,7 +25,7 @@ import { printKitchenSlip, printCustomerBill, printTableQrCard } from '../utils/
 import { playSoundEvent } from '../utils/soundSystem';
 import { computeTaxPreview } from '../utils/taxHelper';
 
-const QR_BASE_URL_KEY = 'kst_admin_qr_base_url';
+const QR_BASE_URL_KEY = 'kst_admin_qr_table_base_url_v1';
 const POS_DRAFT_KEY = 'kst_local_pos_draft_v1';
 
 function loadPosDraft() {
@@ -36,19 +38,18 @@ function loadPosDraft() {
 }
 
 function resolveDefaultFrontendUrl() {
-  const envUrl = (import.meta.env.VITE_FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+  const envUrl = (import.meta.env.VITE_QR_TABLE_URL || '').replace(/\/$/, '');
+  if (envUrl) return envUrl;
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
-    if (
-      host &&
-      host !== 'localhost' &&
-      host !== '127.0.0.1' &&
-      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(envUrl)
-    ) {
-      return envUrl.replace(/\/\/(localhost|127\.0\.0\.1)/i, `//${host}`);
+    if (host === 'admin.shinwaritikka.com' || host.endsWith('.shinwaritikka.com')) {
+      return 'https://table.shinwaritikka.com';
+    }
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `http://${host}:5175`;
     }
   }
-  return envUrl;
+  return 'http://localhost:5175';
 }
 
 const normalizeExtrasKey = (extras = []) =>
@@ -230,9 +231,15 @@ export default function useDashboard() {
       fetchStats(true, periodRef.current);
     }, 30000);
 
+    const onTableReqEvent = () => {
+      fetchStats(true, periodRef.current);
+    };
+    window.addEventListener('kst:table-request', onTableReqEvent);
+
     return () => {
       active = false;
       clearInterval(timer);
+      window.removeEventListener('kst:table-request', onTableReqEvent);
     };
   }, [
     dispatch,
@@ -579,6 +586,32 @@ export default function useDashboard() {
 
     setSubmittingOrder(true);
     try {
+      if (reviewRequestTarget) {
+        const res = await approveTableRequestApi(reviewRequestTarget._id, {
+          items: apiItems,
+          note: kitchenNote.trim() || undefined,
+          billQrType: activeQrAccount ? activeQrAccount.type : '',
+          billQrAccountId: activeQrAccount?._id ? String(activeQrAccount._id) : '',
+        });
+        const { order: approvedOrder, addedItems } = res.data?.data || {};
+        if (approvedOrder) {
+          dispatch(updateOrderInStore(approvedOrder));
+          if (printAction === 'kot') {
+            printKitchenSlip(approvedOrder, {
+              itemsOverride: addedItems,
+              subtitle: `${reviewRequestTarget.tableName || 'TABLE'} · QR ORDER SLIP`,
+            });
+          }
+          showToast(`Confirmed items for #${approvedOrder.orderCode}!`);
+          playSoundEvent('localOrderPlaced');
+        }
+        setReviewRequestTarget(null);
+        clearTicket();
+        setLocalTab('tables');
+        await fetchStats(true);
+        return;
+      }
+
       if (editingOrder) {
         const res = await appendOrderItemsApi(editingOrder._id, {
           items: apiItems,
@@ -736,17 +769,96 @@ export default function useDashboard() {
     }
   };
 
-  // Table QR points cleanly to the real website storefront until dedicated QR Table sub-web is created
-  const buildTableUrl = () => {
+  const buildTableUrl = (tableOrId) => {
     const cleanBase = (qrBaseUrl || resolveDefaultFrontendUrl()).trim().replace(/\/$/, '');
-    return `${cleanBase}/`;
+    const id =
+      typeof tableOrId === 'string'
+        ? tableOrId
+        : tableOrId?._id
+          ? String(tableOrId._id)
+          : '';
+    return id ? `${cleanBase}/t/${id}` : `${cleanBase}/`;
   };
 
-  const handlePrintTableQr = async (tName) => {
+  const handlePrintTableQr = async (tableOrName) => {
     try {
-      await printTableQrCard(tName, buildTableUrl(tName));
+      const label = typeof tableOrName === 'string' ? tableOrName : tableOrName?.name;
+      await printTableQrCard(label, buildTableUrl(tableOrName));
     } catch {
       showToast('Failed to generate printable QR.', 'error');
+    }
+  };
+
+  const pendingTableRequests = useMemo(
+    () => (Array.isArray(stats?.pendingTableRequests) ? stats.pendingTableRequests : []),
+    [stats]
+  );
+
+  const pendingRequestsByTable = useMemo(() => {
+    const map = new Map();
+    for (const req of pendingTableRequests) {
+      const key = String(req.tableId);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(req);
+    }
+    return map;
+  }, [pendingTableRequests]);
+
+  const [reviewRequestTarget, setReviewRequestTarget] = useState(null);
+  const [resolvingRequestId, setResolvingRequestId] = useState(null);
+
+  const loadTableRequestIntoPos = (request) => {
+    if (!request) return;
+    const mappedItems = (request.items || []).map((it) => {
+      const extrasNames = Array.isArray(it.extras)
+        ? it.extras.map((ex) => (typeof ex === 'string' ? ex : ex?.name)).filter(Boolean)
+        : [];
+      const row = {
+        itemType: it.itemType,
+        itemId: String(it.itemId || ''),
+        variantId: it.variantId || '',
+        variantName: it.variantName || '',
+        spiceLevel: it.spiceLevel || '',
+        extras: extrasNames,
+        title: it.name,
+        unitPrice: Number(it.unitPrice || 0),
+        qty: Number(it.qty || 1),
+      };
+      return { ...row, key: buildTicketKey(row) };
+    });
+
+    const existingOpen = openOrdersByTable.get(
+      String(request.tableName || '').trim().toLowerCase()
+    );
+    setReviewRequestTarget(request);
+    setEditingOrder(existingOpen || null);
+    setOrderType('dine_in');
+    setTableNumber(request.tableName || '');
+    setKitchenNote(request.note || '');
+    setTicketItems(mappedItems);
+    setLocalTab('pos');
+  };
+
+  const cancelReviewRequest = () => {
+    setReviewRequestTarget(null);
+    clearTicket();
+  };
+
+  const rejectTableRequest = async (request) => {
+    if (!request?._id || resolvingRequestId) return;
+    setResolvingRequestId(request._id);
+    try {
+      await rejectTableRequestApi(request._id, 'Rejected by staff');
+      showToast(`Removed request from ${request.tableName || 'table'}.`);
+      if (reviewRequestTarget?._id === request._id) {
+        setReviewRequestTarget(null);
+        clearTicket();
+      }
+      await fetchStats(true);
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Could not reject request.', 'error');
+    } finally {
+      setResolvingRequestId(null);
     }
   };
 
@@ -854,6 +966,13 @@ export default function useDashboard() {
     updateQrBaseUrl,
     buildTableUrl,
     handlePrintTableQr,
+    pendingTableRequests,
+    pendingRequestsByTable,
+    reviewRequestTarget,
+    resolvingRequestId,
+    loadTableRequestIntoPos,
+    cancelReviewRequest,
+    rejectTableRequest,
 
     // Printing & Toast
     printKitchenSlip,

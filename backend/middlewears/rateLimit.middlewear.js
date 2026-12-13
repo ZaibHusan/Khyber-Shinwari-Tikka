@@ -62,3 +62,15 @@ export const customerPinRateLimiter = createRateLimiter({
   max: 8,
   message: 'Too many PIN attempts. Please wait 15 minutes or contact the counter.',
 });
+
+export const tableCodeRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  message: 'Too many table code attempts. Please ask your waiter for assistance.',
+});
+
+export const tableRequestRateLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 30,
+  message: 'Too many table requests sent. Please wait a moment.',
+});

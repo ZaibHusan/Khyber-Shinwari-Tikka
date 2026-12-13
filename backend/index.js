@@ -14,6 +14,7 @@ import dealRouter from './routes/deal.routers.js';
 import settingsRouter from './routes/settings.routers.js';
 import orderRouter from './routes/order.routers.js';
 import seoRouter from './routes/seo.routers.js';
+import tableRouter from './routes/table.routers.js';
 
 import { connectDB } from './config/db.js';
 import { retryPendingKpraSyncs } from './services/kpra.services.js';
@@ -51,7 +52,12 @@ const allowedOrigins = new Set(
   [
     ...parseOrigins(process.env.FRONTEND_URL).flatMap(expandWithWww),
     ...parseOrigins(process.env.ADMIN_URL),
-    ...(!IS_PROD ? ['http://localhost:5173', 'http://localhost:5174'] : []),
+    ...parseOrigins(process.env.QR_CODE_URL),
+    ...parseOrigins(process.env.QR_TABLE_URL),
+    'https://table.shinwaritikka.com',
+    ...(!IS_PROD
+      ? ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175']
+      : []),
   ]
 );
 
@@ -109,6 +115,7 @@ app.use('/api/deals', dealRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/seo', seoRouter);
+app.use('/api/table', tableRouter);
 
 // API 404 handler
 app.use('/api', (req, res) => {
