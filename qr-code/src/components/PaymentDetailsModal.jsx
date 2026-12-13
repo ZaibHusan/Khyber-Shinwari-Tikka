@@ -304,6 +304,11 @@ export default function PaymentDetailsModal({
                   {effectiveQrUrl && (
                     <div className="qr-pay-qr-wrap">
                       <img src={effectiveQrUrl} alt="Payment QR Code" />
+                      {dynamicInfo?.isDynamic && (
+                        <small style={{ color: '#15803d', fontWeight: 700 }}>
+                          Amount-locked QR: Rs. {Number(dynamicInfo.amount || amount).toLocaleString()}
+                        </small>
+                      )}
                       {dynamicInfo?.compatHint && <small>{dynamicInfo.compatHint}</small>}
                       <button
                         type="button"

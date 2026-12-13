@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 
+const ASCII_PRINTABLE_RE = /^[\x20-\x7E]+$/;
 const TWO_DIGIT_RE = /^\d{2}$/;
 
 const computeCrc16Ccitt = (text) => {
@@ -59,62 +60,160 @@ const buildFutureEasypaisaExpiry = (daysAhead = 7) => {
       return acc;
     }, {});
 
-  return `${parts.day}${parts.month}${parts.year}${parts.hour}${parts.minute}`;
+  const hh = parts.hour === '24' ? '00' : parts.hour;
+  return `${parts.day}${parts.month}${parts.year}${hh}${parts.minute}`;
+};
+
+const inspectPaymentQr = (rawQr) => {
+  const trimmed = String(rawQr || '').trim();
+  if (!trimmed || trimmed.length > 600 || !ASCII_PRINTABLE_RE.test(trimmed)) {
+    return { valid: false };
+  }
+  const tags = parseTlvTags(trimmed);
+  if (!tags || tags.length < 3) return { valid: false };
+
+  const version = tags.find((t) => t.tag === '00')?.val;
+  const lastTag = tags[tags.length - 1];
+
+  if (version === '01') {
+    if (lastTag.tag !== '63' || lastTag.val.length !== 4) return { valid: false };
+    if (computeCrc16Ccitt(trimmed.slice(0, -4)) !== lastTag.val.toUpperCase()) {
+      return { valid: false };
+    }
+    return {
+      valid: true,
+      format: 'emvco_raast',
+      compatHint: 'Scan inside Easypaisa, JazzCash, or any Bank App',
+    };
+  }
+
+  if (version === '02') {
+    if (lastTag.tag !== '10' || lastTag.val.length !== 4) return { valid: false };
+    if (computeCrc16Ccitt(trimmed.slice(0, -4)) !== lastTag.val.toUpperCase()) {
+      return { valid: false };
+    }
+    const iban = tags.find((t) => t.tag === '04')?.val || '';
+    if (iban.length < 10) return { valid: false };
+    return {
+      valid: true,
+      format: 'easypaisa_p2p',
+      compatHint: 'Scan inside Easypaisa App → Scan QR',
+    };
+  }
+
+  return { valid: false };
+};
+
+const upsertEmvcoTag54 = (tags, amtStr, billNumber) => {
+  const out = [];
+  let placedAmount = false;
+  const hasExisting62 = tags.some((t) => t.tag === '62');
+  const cleanBill = String(billNumber || '')
+    .replace(/[^\x20-\x7E]/g, '')
+    .trim()
+    .slice(0, 25);
+
+  for (const t of tags) {
+    if (t.tag === '01') {
+      out.push({ tag: '01', val: amtStr ? '12' : '11' });
+    } else if (t.tag === '54') {
+      if (amtStr) out.push({ tag: '54', val: amtStr });
+      placedAmount = true;
+    } else {
+      if (!placedAmount && amtStr && Number(t.tag) > 54) {
+        out.push({ tag: '54', val: amtStr });
+        placedAmount = true;
+      }
+      out.push(t);
+    }
+  }
+
+  if (amtStr && !placedAmount) out.push({ tag: '54', val: amtStr });
+
+  if (cleanBill && !hasExisting62) {
+    const billTag = {
+      tag: '62',
+      val: serializeTlvTags([{ tag: '01', val: cleanBill }]),
+    };
+    const idx63Plus = out.findIndex((t) => Number(t.tag) > 62);
+    if (idx63Plus === -1) out.push(billTag);
+    else out.splice(idx63Plus, 0, billTag);
+  }
+
+  return serializeTlvTags(out) + '6304';
+};
+
+const upsertEasypaisaTag05 = (tags, intAmtStr) => {
+  const out = [];
+  let placedAmount = false;
+  let placedExpiry = false;
+  const expiry = buildFutureEasypaisaExpiry(7);
+
+  for (const t of tags) {
+    if (t.tag === '01') {
+      out.push({ tag: '01', val: '12' });
+    } else if (t.tag === '05') {
+      if (intAmtStr) out.push({ tag: '05', val: intAmtStr });
+      placedAmount = true;
+    } else if (t.tag === '07') {
+      out.push({ tag: '07', val: expiry });
+      placedExpiry = true;
+    } else {
+      if (!placedAmount && intAmtStr && Number(t.tag) > 5) {
+        out.push({ tag: '05', val: intAmtStr });
+        placedAmount = true;
+      }
+      out.push(t);
+    }
+  }
+
+  if (intAmtStr && !placedAmount) out.push({ tag: '05', val: intAmtStr });
+  if (!placedExpiry) out.push({ tag: '07', val: expiry });
+  return serializeTlvTags(out) + '1004';
 };
 
 export const buildDynamicPaymentQr = (
-  rawPayload,
+  baseQr,
   { amount = 0, billNumber = '' } = {}
 ) => {
-  const clean = String(rawPayload || '').trim();
-  const parsed = parseTlvTags(clean);
-  if (!parsed) {
-    return { payload: clean, isDynamic: false, compatHint: '' };
+  const clean = String(baseQr || '').trim();
+  const info = inspectPaymentQr(clean);
+  if (!info.valid) {
+    return { payload: clean, mode: 'static', isDynamic: false, compatHint: '' };
   }
 
-  const numAmount = Math.round(Number(amount || 0));
-  const tag00 = parsed.find((t) => t.tag === '00')?.val;
-  const isEasypaisaP2p = tag00 === '0002' || clean.startsWith('00040002');
-  const isEmvcoRaast = tag00 === '01' && parsed.some((t) => t.tag === '63');
+  const num = Number(amount || 0);
+  const positive = Number.isFinite(num) && num > 0;
+  const tags = parseTlvTags(clean);
 
-  if (isEasypaisaP2p) {
-    const out = parsed.filter((t) => t.tag !== '04' && t.tag !== '07');
-    if (numAmount > 0) {
-      out.push({ tag: '04', val: String(numAmount) });
-    }
-    out.push({ tag: '07', val: buildFutureEasypaisaExpiry(7) });
-    return {
-      payload: serializeTlvTags(out),
-      isDynamic: numAmount > 0,
-      compatHint: 'Scan with Easypaisa App',
-    };
-  }
-
-  if (isEmvcoRaast) {
-    const out = parsed.filter(
-      (t) => t.tag !== '01' && t.tag !== '54' && t.tag !== '62' && t.tag !== '63'
+  if (info.format === 'emvco_raast') {
+    const amtStr = positive ? num.toFixed(2) : '';
+    const body = upsertEmvcoTag54(
+      tags.filter((t) => t.tag !== '63'),
+      amtStr,
+      billNumber
     );
-    out.splice(1, 0, { tag: '01', val: numAmount > 0 ? '12' : '11' });
-    if (numAmount > 0) {
-      out.push({ tag: '54', val: String(numAmount) });
-    }
-    if (billNumber) {
-      const refVal = String(billNumber).slice(0, 20);
-      out.push({
-        tag: '62',
-        val: serializeTlvTags([{ tag: '01', val: refVal }]),
-      });
-    }
-    const bodyWithCrcTag = `${serializeTlvTags(out)}6304`;
-    const crc = computeCrc16Ccitt(bodyWithCrcTag);
     return {
-      payload: `${bodyWithCrcTag}${crc}`,
-      isDynamic: numAmount > 0,
-      compatHint: 'Scan with Raast / Any Pakistani Bank App',
+      payload: `${body}${computeCrc16Ccitt(body)}`,
+      mode: positive ? 'dynamic' : 'static',
+      isDynamic: positive,
+      amount: positive ? num : 0,
+      compatHint: info.compatHint,
     };
   }
 
-  return { payload: clean, isDynamic: false, compatHint: '' };
+  const intAmt = positive ? Math.max(1, Math.round(num)) : 0;
+  const body = upsertEasypaisaTag05(
+    tags.filter((t) => t.tag !== '10'),
+    intAmt > 0 ? String(intAmt) : ''
+  );
+  return {
+    payload: `${body}${computeCrc16Ccitt(body)}`,
+    mode: intAmt > 0 ? 'dynamic' : 'static',
+    isDynamic: intAmt > 0,
+    amount: intAmt,
+    compatHint: info.compatHint,
+  };
 };
 
 export const generateQrDataUrl = (text, width = 220) =>

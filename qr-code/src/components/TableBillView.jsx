@@ -140,14 +140,27 @@ export default function TableBillView({
             </div>
           )}
 
-          <button
-            type="button"
-            className="qr-pay-btn"
-            onClick={onOpenPayment}
-          >
-            <Banknote size={17} />
-            {activeOrder.qrPaymentChoice?.method ? 'Change Payment / Send Proof' : 'Pay'}
-          </button>
+          <div className="qr-bill-actions-row">
+            <button
+              type="button"
+              className="qr-add-more-btn"
+              onClick={onBackToMenu}
+            >
+              <UtensilsCrossed size={15} />
+              Add Something New
+            </button>
+
+            <button
+              type="button"
+              className="qr-pay-btn"
+              onClick={onOpenPayment}
+            >
+              <Banknote size={17} />
+              {activeOrder.qrPaymentChoice?.method
+                ? 'Update Payment / Proof'
+                : 'Complete Order & Pay'}
+            </button>
+          </div>
         </div>
       )}
     </section>

@@ -1179,9 +1179,30 @@
   font-size: 12px;
 }
 
+.qr-bill-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.qr-bill-actions-row .qr-add-more-btn,
+.qr-bill-actions-row .qr-pay-btn {
+  width: 100%;
+  margin-top: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 440px) {
+  .qr-bill-actions-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .qr-pay-btn {
   width: 100%;
-  margin-top: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

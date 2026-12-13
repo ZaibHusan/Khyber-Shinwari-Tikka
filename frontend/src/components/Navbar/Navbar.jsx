@@ -143,16 +143,17 @@ export default function Navbar() {
           />
         </Link>
 
-        {/* RIGHT: Tables link, Shopping bag and profile */}
+        {/* RIGHT: Tables, Shopping bag and profile */}
         <div className="navbar_right">
           <a
             href={resolveQrTableUrl()}
             target="_blank"
             rel="noreferrer"
             className="navbar_tables_pill"
-            title="View Dine-In Tables & Live Menu"
+            title="Dine-In Tables"
+            aria-label="Dine-In Tables"
           >
-            <UtensilsCrossed size={14} strokeWidth={2.3} />
+            <UtensilsCrossed size={15} strokeWidth={2.3} />
             <span>Tables</span>
           </a>
 
