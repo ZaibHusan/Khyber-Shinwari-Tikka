@@ -2706,3 +2706,502 @@
   object-fit: cover;
   border: 1px solid #bbf7d0;
 }
+
+/* ============================================================================
+   MOBILE-ONLY APP EXPERIENCE (<= 767px — Desktop 100% untouched)
+   ============================================================================ */
+.dash-mobile-pos-switch,
+.dash-mobile-pos-dock,
+.dash-mobile-back-dishes {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .dash-container {
+    padding: 8px 10px 24px !important;
+    gap: 10px !important;
+  }
+
+  /* Single-row sleek App Top Bar: Web | Local on left, Sound + Refresh on right */
+  .dash-mode-bar {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding-top: 2px !important;
+    flex-wrap: wrap;
+  }
+
+  .dash-mode-segmented {
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .dash-mode-capsule {
+    min-width: 72px !important;
+    min-height: 31px !important;
+    padding: 5px 11px !important;
+    font-size: 12px !important;
+    gap: 5px;
+  }
+
+  .dash-mode-right-mini {
+    position: static !important;
+    gap: 5px !important;
+    margin-left: auto;
+  }
+
+  .dash-refresh-btn {
+    padding: 6px 9px !important;
+    min-height: 31px !important;
+    font-size: 11.5px !important;
+    border-radius: 9px !important;
+    gap: 4px !important;
+  }
+
+  .dash-web-alert-chip,
+  .dash-local-open-chip {
+    font-size: 11px !important;
+    padding: 5px 9px !important;
+  }
+
+  /* Horizontal single-row scrollable period & category chips */
+  .dash-cat-pills {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding-bottom: 2px;
+  }
+
+  .dash-cat-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dash-cat-pill {
+    flex-shrink: 0;
+    padding: 5px 11px !important;
+    font-size: 11.5px !important;
+    border-radius: 999px !important;
+  }
+
+  /* 2x2 Side-by-Side KPI & Payment Cards (Zero Wasted Vertical Space!) */
+  .dash-kpi-grid,
+  .dash-pay-grid,
+  .dash-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .dash-kpi-card,
+  .dash-pay-box,
+  .dash-stat-card {
+    padding: 10px 11px !important;
+    border-radius: 12px !important;
+    gap: 4px !important;
+  }
+
+  .dash-kpi-card h3,
+  .dash-kpi-value {
+    font-size: 17.5px !important;
+    line-height: 1.15 !important;
+  }
+
+  .dash-pay-box strong {
+    font-size: 15.5px !important;
+  }
+
+  .dash-kpi-label,
+  .dash-pay-head span {
+    font-size: 11px !important;
+  }
+
+  .dash-kpi-sub {
+    font-size: 10.5px !important;
+  }
+
+  .dash-panel,
+  .dash-card {
+    padding: 11px 12px !important;
+    border-radius: 13px !important;
+  }
+
+  .dash-card-title,
+  .dash-panel-head h2 {
+    font-size: 15px !important;
+  }
+
+  .dash-card-sub {
+    font-size: 11.5px !important;
+  }
+
+  /* Local 3-Tab Segmented Bar: All 3 Tabs Side-by-Side in 1 Row */
+  .dash-local-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    padding: 5px !important;
+    border-radius: 12px !important;
+  }
+
+  .dash-local-tab {
+    justify-content: center !important;
+    padding: 7px 4px !important;
+    font-size: 11.5px !important;
+    gap: 4px !important;
+    border-radius: 8px !important;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .dash-local-tab svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+  }
+
+  .dash-tab-badge {
+    font-size: 9.5px !important;
+    padding: 1px 5px !important;
+  }
+
+  .dash-local-tab .dash-tab-badge:not(.is-crimson) {
+    display: none !important;
+  }
+
+  /* Tables & QR: 2-Column Side-by-Side Table Tiles on Phone */
+  .dash-table-head {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    flex-wrap: wrap;
+    margin-bottom: 10px !important;
+  }
+
+  .dash-table-head .dash-card-sub {
+    display: none;
+  }
+
+  .dash-table-head-actions {
+    gap: 6px !important;
+    flex-wrap: wrap;
+  }
+
+  .dash-table-head-actions .dash-btn-soft,
+  .dash-table-head-actions .dash-btn-primary-sm {
+    padding: 6px 10px !important;
+    font-size: 11.5px !important;
+    min-height: 32px !important;
+  }
+
+  .dash-tables-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .dash-table-tile {
+    min-height: 128px !important;
+    padding: 9px 10px !important;
+    border-radius: 12px !important;
+    gap: 7px !important;
+  }
+
+  .dash-table-tile-top {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 5px !important;
+  }
+
+  .dash-table-tile-top > div:first-child {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .dash-table-tile-top strong {
+    font-size: 13.5px !important;
+  }
+
+  .dash-table-top-badges {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .dash-table-code-pill {
+    font-size: 10.5px !important;
+    padding: 2px 6px !important;
+  }
+
+  .dash-table-state {
+    font-size: 9.5px !important;
+    padding: 2px 6px !important;
+  }
+
+  .dash-table-free-note {
+    padding: 6px 8px !important;
+  }
+
+  .dash-table-free-note strong {
+    font-size: 11.5px !important;
+  }
+
+  .dash-table-free-note small {
+    font-size: 10px !important;
+  }
+
+  .dash-table-tile-actions {
+    gap: 4px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .dash-table-tile-actions .dash-tile-btn {
+    padding: 6px 6px !important;
+    font-size: 11px !important;
+    min-height: 30px !important;
+    gap: 3px !important;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .dash-table-tile-actions .dash-tile-btn.danger {
+    flex: 0 0 28px;
+    padding: 0 !important;
+  }
+
+  /* Mobile Counter POS: Instant Dishes <-> Ticket Switcher + 2-Col Dish Cards */
+  .dash-mobile-pos-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: #ffffff;
+    border: 1px solid #e7ded2;
+    padding: 4px;
+    border-radius: 11px;
+  }
+
+  .dash-mobile-pos-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #5c554e;
+    background: transparent;
+  }
+
+  .dash-mobile-pos-tab.active {
+    background: #1d1a17;
+    color: #ffffff;
+  }
+
+  .dash-mobile-pos-tab em {
+    font-style: normal;
+    background: #c83d2d;
+    color: #ffffff;
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .is-mobile-hidden {
+    display: none !important;
+  }
+
+  .dash-mobile-back-dishes {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border-radius: 9px;
+    background: #faf6f0;
+    border: 1px dashed #d6cbc0;
+    color: #c83d2d;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .dash-pos-catalog {
+    padding-bottom: 62px !important;
+  }
+
+  .dash-pos-title-row {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 7px !important;
+  }
+
+  .dash-pos-title-row > div:first-child {
+    display: none;
+  }
+
+  .dash-pos-title-row > div:last-child {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    gap: 6px !important;
+    width: 100%;
+  }
+
+  .dash-search-box {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .dash-search-box input {
+    width: 100% !important;
+    font-size: 14px !important;
+    padding: 7px 10px 7px 32px !important;
+  }
+
+  .dash-pos-items-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+
+  .dash-pos-item {
+    padding: 8px !important;
+    border-radius: 10px !important;
+    gap: 7px !important;
+  }
+
+  .dash-pos-item-img,
+  .dash-pos-item-placeholder {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 8px !important;
+  }
+
+  .dash-pos-item-meta strong {
+    font-size: 12px !important;
+  }
+
+  .dash-pos-item-meta span {
+    font-size: 11px !important;
+  }
+
+  .dash-pos-add-badge {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  /* Floating POS Ticket Summary Bar above Bottom Nav */
+  .dash-mobile-pos-dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: fixed;
+    inset-inline: 10px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 80;
+    padding: 9px 12px;
+    border-radius: 13px;
+    background: #1d1a17;
+    color: #ffffff;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  }
+
+  .dash-mobile-pos-dock-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .dash-mobile-pos-dock-info strong {
+    font-size: 12px;
+    color: #ffea28;
+    line-height: 1.2;
+  }
+
+  .dash-mobile-pos-dock-info span {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+
+  .dash-mobile-pos-dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: #c83d2d;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Side-by-side POS Ticket Actions & Inputs on Mobile */
+  .dash-pos-ticket {
+    padding-bottom: 16px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .dash-ticket-actions {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 7px !important;
+  }
+
+  .dash-ticket-actions button {
+    padding: 10px 8px !important;
+    font-size: 12px !important;
+    min-height: 40px !important;
+  }
+
+  .dash-field-2col {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 7px !important;
+  }
+
+  /* Local Orders Cards: Dense & Side-by-Side Buttons */
+  .dash-local-order-card {
+    padding: 11px 12px !important;
+    gap: 8px !important;
+  }
+
+  .dash-local-order-btns-top {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  .dash-local-order-btns-top .dash-tile-btn {
+    justify-content: center;
+    padding: 7px 6px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Bottom-Sheet Modals on Phone */
+  .dash-modal-backdrop {
+    padding: 0 !important;
+    align-items: flex-end !important;
+  }
+
+  .dash-modal-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 18px 18px 0 0 !important;
+  }
+}
+
+@media (max-width: 350px) {
+  .dash-tables-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

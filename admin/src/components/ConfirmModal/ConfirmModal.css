@@ -100,6 +100,41 @@
   color: #FFFFFF;
 }
 
+@media (max-width: 640px) {
+  .cm-backdrop {
+    padding: 12px;
+  }
+
+  .cm-dialog {
+    padding: 16px;
+    border-radius: 15px;
+  }
+
+  .cm-body h3 {
+    font-size: 16px;
+  }
+
+  .cm-body p {
+    font-size: 12.5px;
+  }
+
+  .cm-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+
+  .cm-btn {
+    width: 100%;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 .cm-btn.confirm:hover:not(:disabled) {
   background: #A92F24;
 }

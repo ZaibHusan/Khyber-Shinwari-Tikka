@@ -1,7 +1,7 @@
 .snd-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 160;
   background: rgba(20, 17, 15, 0.55);
   backdrop-filter: blur(4px);
   display: flex;
@@ -245,7 +245,8 @@
     border-radius: 18px 18px 0 0;
   }
   .snd-top-toggles {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
   .snd-event-row {
     flex-direction: column;

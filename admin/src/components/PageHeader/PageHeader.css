@@ -121,31 +121,53 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .ph-content {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 14px 14px;
-    gap: 12px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .ph-tag {
+    font-size: 9px;
+    letter-spacing: 0.9px;
+    padding: 2px 6px;
+    margin-bottom: 3px;
   }
 
   .ph-title {
-    font-size: 22px;
+    font-size: 17.5px;
+    margin: 0;
+    line-height: 1.15;
+  }
+
+  .ph-subtitle {
+    display: none;
   }
 
   .ph-right-col {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
+    gap: 8px;
   }
 
   .ph-logo-badge {
-    width: 42px;
-    height: 42px;
+    display: none;
   }
 
   .ph-actions-row {
-    flex: 1;
     justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .ph-actions-row button,
+  .ph-actions-row a {
+    padding: 7px 11px !important;
+    font-size: 12px !important;
+    min-height: 34px !important;
+    width: auto !important;
+    border-radius: 9px !important;
   }
 }

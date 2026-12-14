@@ -1163,3 +1163,128 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================================
+   MOBILE-ONLY APP DENSITY OVERRIDES (<= 767px — Desktop 100% untouched)
+   ============================================================================ */
+@media (max-width: 767px) {
+  .set-page {
+    gap: 10px !important;
+    padding-bottom: 18px !important;
+  }
+
+  .set-tabs-scroll {
+    padding: 0 10px !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .set-tabs-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .set-tabs {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+  }
+
+  .set-tab-btn {
+    min-height: 34px !important;
+    padding: 6px 11px !important;
+    font-size: 12px !important;
+    border-radius: 999px !important;
+    flex-shrink: 0;
+  }
+
+  .set-content {
+    padding: 0 10px !important;
+    gap: 10px !important;
+  }
+
+  .set-card {
+    padding: 12px !important;
+    border-radius: 13px !important;
+  }
+
+  .set-card-head h2 {
+    font-size: 15px !important;
+  }
+
+  .set-card-head p {
+    font-size: 11.5px !important;
+  }
+
+  /* Keep 2-column paired inputs (Open/Close time, Phone/WhatsApp) side-by-side */
+  .set-row-2 {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  .set-field label {
+    font-size: 11.5px !important;
+  }
+
+  .set-field input,
+  .set-field select {
+    min-height: 38px !important;
+    padding: 7px 10px !important;
+    font-size: 14px !important;
+    border-radius: 9px !important;
+  }
+
+  /* 7-Day Schedule Row: Crisp Single-Line Horizontal Pills (Mon..Sun) */
+  .set-days-row {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  .set-day-chip {
+    padding: 6px 0 !important;
+    min-height: 34px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* Keep KPRA Switches (2-col) and 3 Dynamic Tax Rates (3-col) Side-by-Side */
+  .set-kpra-switch-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 7px !important;
+  }
+
+  .set-kpra-switch-card {
+    padding: 9px 10px !important;
+    gap: 8px !important;
+  }
+
+  .set-kpra-switch-card strong {
+    font-size: 12px !important;
+  }
+
+  .set-kpra-switch-card small {
+    font-size: 10.5px !important;
+  }
+
+  .set-kpra-rates-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+
+  .set-save-btn {
+    min-height: 40px !important;
+    font-size: 13.5px !important;
+    border-radius: 10px !important;
+  }
+}
+
+@media (max-width: 350px) {
+  .set-row-2,
+  .set-kpra-switch-grid,
+  .set-kpra-rates-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

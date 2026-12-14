@@ -850,3 +850,86 @@
     min-height: 44px;
   }
 }
+
+/* ============================================================================
+   MOBILE-ONLY APP DENSITY OVERRIDES (<= 767px — Desktop 100% untouched)
+   ============================================================================ */
+@media (max-width: 767px) {
+  .drinks-page {
+    gap: 10px !important;
+    padding-bottom: 18px !important;
+  }
+
+  .drinks-toolbar {
+    padding: 0 10px !important;
+    gap: 8px !important;
+  }
+
+  .drinks-search-input {
+    min-height: 36px !important;
+    font-size: 13.5px !important;
+  }
+
+  .drinks-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 0 10px !important;
+  }
+
+  .drinks-card {
+    padding: 10px !important;
+    border-radius: 12px !important;
+    gap: 8px !important;
+  }
+
+  .drinks-card-top {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 7px !important;
+  }
+
+  .drinks-thumb {
+    width: 100% !important;
+    height: 92px !important;
+    border-radius: 9px !important;
+  }
+
+  .drinks-card-name {
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+  }
+
+  .drinks-card-foot {
+    padding-top: 7px !important;
+    gap: 4px !important;
+    flex-wrap: wrap;
+  }
+
+  .drinks-avail-chip {
+    font-size: 10px !important;
+    padding: 3px 7px !important;
+  }
+
+  .drinks-action-btns {
+    gap: 4px !important;
+    margin-left: auto;
+  }
+
+  .drinks-act-btn {
+    height: 28px !important;
+    padding: 0 7px !important;
+    font-size: 11px !important;
+    border-radius: 7px !important;
+    gap: 3px !important;
+  }
+
+  .drinks-modal-backdrop {
+    z-index: 160 !important;
+  }
+}
+
+@media (max-width: 345px) {
+  .drinks-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

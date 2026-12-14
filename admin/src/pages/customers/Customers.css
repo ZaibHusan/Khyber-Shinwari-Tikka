@@ -536,3 +536,140 @@
   border-color: #dc2626;
   color: #fff;
 }
+
+/* ============================================================================
+   MOBILE-ONLY APP DENSITY OVERRIDES (<= 767px — Desktop 100% untouched)
+   ============================================================================ */
+@media (max-width: 767px) {
+  .cust-body {
+    padding: 8px 10px 20px !important;
+    gap: 10px !important;
+  }
+
+  /* 3-Column Side-by-Side Summary Cards (Zero Empty Space) */
+  .cust-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+
+  .cust-stat-card {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    padding: 9px 10px !important;
+    border-radius: 12px !important;
+    gap: 6px !important;
+    min-width: 0;
+  }
+
+  .cust-stat-icon {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 8px !important;
+  }
+
+  .cust-stat-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .cust-stat-value,
+  .cust-stat-card strong {
+    display: block;
+    font-size: 16px !important;
+    line-height: 1.1 !important;
+  }
+
+  .cust-stat-label,
+  .cust-stat-card span:not(.cust-stat-value) {
+    display: block;
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Compact Toolbar & Single-Row Horizontal Filter Chips */
+  .cust-toolbar {
+    padding: 9px 10px !important;
+    border-radius: 12px !important;
+    gap: 8px !important;
+  }
+
+  .cust-search-input {
+    min-height: 36px !important;
+    padding: 7px 12px 7px 34px !important;
+    font-size: 13.5px !important;
+  }
+
+  .cust-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    gap: 5px !important;
+    width: 100%;
+  }
+
+  .cust-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cust-tab-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 6px 8px !important;
+    font-size: 11.5px !important;
+    border-radius: 999px !important;
+    gap: 4px !important;
+    white-space: nowrap;
+  }
+
+  .cust-tab-count {
+    font-size: 10px !important;
+    padding: 1px 5px !important;
+  }
+
+  /* Dense Mobile Customer Cards with Clean Side-by-Side Actions */
+  .cust-mobile-cards {
+    gap: 8px !important;
+  }
+
+  .cust-mobile-card {
+    padding: 11px 12px !important;
+    border-radius: 12px !important;
+    gap: 8px !important;
+  }
+
+  .cust-mc-addr {
+    padding: 6px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  .cust-mc-stats {
+    padding: 6px 4px !important;
+  }
+
+  .cust-mc-stats strong {
+    font-size: 12px !important;
+  }
+
+  .cust-mc-footer {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .cust-mc-footer > div,
+  .cust-actions-cell {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    width: 100%;
+  }
+
+  .cust-mc-footer button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 6px 8px !important;
+    font-size: 11.5px !important;
+    min-height: 32px !important;
+  }
+}

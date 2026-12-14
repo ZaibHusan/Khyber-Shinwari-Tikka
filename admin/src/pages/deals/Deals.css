@@ -990,3 +990,101 @@
     min-height: 44px;
   }
 }
+
+/* ============================================================================
+   MOBILE-ONLY APP DENSITY OVERRIDES (<= 767px — Desktop 100% untouched)
+   ============================================================================ */
+@media (max-width: 767px) {
+  .deals-page {
+    gap: 10px !important;
+    padding-bottom: 18px !important;
+  }
+
+  .deals-toolbar {
+    padding: 0 10px !important;
+    gap: 7px !important;
+  }
+
+  .deals-search-input {
+    min-height: 36px !important;
+    font-size: 13.5px !important;
+  }
+
+  .deals-stats-pill {
+    padding: 6px 10px !important;
+    font-size: 11.5px !important;
+  }
+
+  .deals-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 0 10px !important;
+  }
+
+  .deals-card {
+    border-radius: 12px !important;
+  }
+
+  .deals-cover {
+    height: 106px !important;
+  }
+
+  .deals-badge-tag,
+  .deals-status-chip {
+    font-size: 9.5px !important;
+    padding: 3px 7px !important;
+  }
+
+  .deals-body {
+    padding: 10px !important;
+    gap: 7px !important;
+  }
+
+  .deals-title-row {
+    flex-direction: column;
+    gap: 4px !important;
+  }
+
+  .deals-name {
+    font-size: 13.5px !important;
+  }
+
+  .deals-pricing {
+    align-items: flex-start !important;
+    flex-direction: row !important;
+    gap: 6px;
+    align-items: baseline !important;
+  }
+
+  .deals-price {
+    font-size: 14px !important;
+  }
+
+  .deals-card-actions {
+    gap: 5px !important;
+    padding-top: 8px !important;
+  }
+
+  .deals-act-btn {
+    padding: 6px 6px !important;
+    font-size: 11px !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+  }
+
+  .deals-form-row {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  .deals-modal-backdrop {
+    z-index: 160 !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .deals-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

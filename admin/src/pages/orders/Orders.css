@@ -1490,3 +1490,151 @@
 .ord-customer-summary.new-cust { background: #FEF3C7; color: #92400E; }
 .ord-customer-summary.blocked { background: #FEE2E2; color: #991B1B; }
 .ord-mini-badge > svg { flex-shrink: 0; }
+
+/* ============================================================================
+   MOBILE-ONLY APP DENSITY OVERRIDES (<= 767px — Desktop 100% untouched)
+   ============================================================================ */
+@media (max-width: 767px) {
+  .ord-page {
+    gap: 10px !important;
+    padding-bottom: 18px !important;
+  }
+
+  .ord-tabs-scroll {
+    padding: 0 10px !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ord-tabs-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ord-tabs {
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .ord-tab-btn {
+    padding: 7px 11px !important;
+    font-size: 12px !important;
+    min-height: 34px !important;
+    border-radius: 999px !important;
+    gap: 5px !important;
+    flex-shrink: 0;
+  }
+
+  .ord-tab-count {
+    font-size: 10.5px !important;
+    padding: 1px 6px !important;
+  }
+
+  /* Side-by-side Search + Order Type Filter in ONE Compact Row */
+  .ord-toolbar {
+    padding: 0 10px !important;
+    display: grid !important;
+    grid-template-columns: 1fr 132px !important;
+    gap: 6px !important;
+    align-items: center;
+  }
+
+  .ord-search-wrap {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .ord-search-input {
+    min-height: 36px !important;
+    padding: 7px 30px 7px 34px !important;
+    font-size: 13.5px !important;
+    border-radius: 9px !important;
+  }
+
+  .ord-search-icon {
+    left: 11px !important;
+  }
+
+  .ord-type-select {
+    width: 100% !important;
+    min-height: 36px !important;
+    padding: 6px 6px !important;
+    font-size: 11.5px !important;
+    border-radius: 9px !important;
+  }
+
+  /* Dense Mobile Order Cards */
+  .ord-grid {
+    padding: 0 10px !important;
+    grid-template-columns: 1fr !important;
+    gap: 9px !important;
+  }
+
+  .ord-card {
+    padding: 11px 12px !important;
+    border-radius: 13px !important;
+    gap: 8px !important;
+  }
+
+  .ord-code {
+    font-size: 15px !important;
+  }
+
+  .ord-type-pill,
+  .ord-status-pill {
+    font-size: 10.5px !important;
+    padding: 3px 8px !important;
+  }
+
+  .ord-customer-summary {
+    padding: 7px 9px !important;
+    gap: 6px !important;
+  }
+
+  .ord-customer-summary strong {
+    font-size: 11.5px !important;
+  }
+
+  .ord-customer-summary span {
+    font-size: 11px !important;
+  }
+
+  /* Compact Side-by-Side Utility & Primary Buttons */
+  .ord-icon-row,
+  .ord-quick-tools {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+  }
+
+  .ord-icon-btn {
+    min-height: 33px !important;
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+    border-radius: 8px !important;
+    gap: 4px !important;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .ord-primary-btn {
+    min-height: 38px !important;
+    padding: 8px 12px !important;
+    font-size: 12.5px !important;
+    border-radius: 9px !important;
+  }
+
+  /* Order Detail Sheet: Side-by-Side Print & Contact Buttons */
+  .ord-print-row {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  .ord-print-btn,
+  .ord-contact-btn,
+  .ord-verify-btn {
+    min-height: 38px !important;
+    font-size: 12px !important;
+    padding: 7px 10px !important;
+  }
+}

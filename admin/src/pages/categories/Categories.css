@@ -847,3 +847,124 @@
   font-weight: 700;
   color: #b45309 !important;
 }
+
+/* ============================================================================
+   MOBILE-ONLY APP DENSITY OVERRIDES (<= 767px — Desktop 100% untouched)
+   ============================================================================ */
+@media (max-width: 767px) {
+  .cat-page {
+    gap: 10px !important;
+    padding-bottom: 18px !important;
+  }
+
+  .cat-toolbar {
+    padding: 0 10px !important;
+    gap: 8px !important;
+  }
+
+  .cat-search-input {
+    min-height: 36px !important;
+    padding: 7px 12px 7px 34px !important;
+    font-size: 13.5px !important;
+  }
+
+  .cat-filter-pill {
+    padding: 6px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* 2-Column Side-by-Side Category Grid on Mobile */
+  .cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 0 10px !important;
+  }
+
+  .cat-card {
+    border-radius: 12px !important;
+  }
+
+  .cat-card-cover {
+    height: 102px !important;
+  }
+
+  .cat-card-body {
+    padding: 9px 9px !important;
+    gap: 5px !important;
+  }
+
+  .cat-card-name,
+  .cat-card-title {
+    font-size: 13.5px !important;
+    line-height: 1.25 !important;
+  }
+
+  .cat-card-desc {
+    font-size: 11px !important;
+    margin-bottom: 6px !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .cat-item-count-pill {
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+  }
+
+  .cat-card-foot {
+    padding-top: 7px !important;
+    gap: 4px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .cat-reorder-group {
+    gap: 3px !important;
+    flex-shrink: 0;
+  }
+
+  .cat-move-btn {
+    width: 25px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border-radius: 7px !important;
+    flex-shrink: 0;
+  }
+
+  .cat-actions-group {
+    gap: 4px !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+
+  .cat-action-btn {
+    height: 28px !important;
+    padding: 0 7px !important;
+    font-size: 11px !important;
+    gap: 3px !important;
+    border-radius: 7px !important;
+    min-width: 0;
+  }
+
+  .cat-action-btn.edit {
+    flex: 1 1 auto;
+  }
+
+  .cat-action-btn.delete {
+    width: 26px !important;
+    flex: 0 0 26px !important;
+    padding: 0 !important;
+  }
+
+  .cat-modal-backdrop {
+    z-index: 160 !important;
+  }
+}
+
+@media (max-width: 345px) {
+  .cat-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

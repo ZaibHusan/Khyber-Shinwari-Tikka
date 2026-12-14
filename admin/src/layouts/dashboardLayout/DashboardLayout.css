@@ -16,7 +16,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Mobile layout */
+/* Mobile App Shell */
 @media (max-width: 767px) {
   .dashboard-layout {
     display: block;
@@ -24,6 +24,6 @@
 
   .dashboard-content {
     min-height: 100dvh;
-    padding: 0 0 84px 0;
+    padding: 0 0 calc(68px + env(safe-area-inset-bottom, 0px)) 0;
   }
 }

@@ -1047,3 +1047,72 @@
     min-height: 44px;
   }
 }
+
+/* ============================================================================
+   MOBILE-ONLY APP DENSITY OVERRIDES (<= 768px — Desktop 100% untouched)
+   ============================================================================ */
+@media (max-width: 768px) {
+  .prod-page {
+    gap: 10px !important;
+    padding-bottom: 18px !important;
+  }
+
+  .prod-toolbar {
+    margin: 0 10px !important;
+    padding: 9px 10px !important;
+    border-radius: 12px !important;
+    gap: 7px !important;
+  }
+
+  .prod-search-input,
+  .prod-filters select {
+    min-height: 36px !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    font-size: 13px !important;
+    border-radius: 9px !important;
+  }
+
+  .prod-mobile-list {
+    gap: 8px !important;
+    padding: 0 10px !important;
+  }
+
+  .prod-mobile-card {
+    padding: 10px 11px !important;
+    border-radius: 12px !important;
+    gap: 8px !important;
+  }
+
+  .prod-mobile-top {
+    gap: 10px !important;
+  }
+
+  .prod-mobile-thumb {
+    width: 54px !important;
+    height: 54px !important;
+    border-radius: 10px !important;
+  }
+
+  .prod-mobile-variant-chip {
+    font-size: 11px !important;
+    padding: 3px 7px !important;
+    border-radius: 7px !important;
+  }
+
+  .prod-mobile-foot {
+    padding-top: 7px !important;
+    gap: 6px !important;
+  }
+
+  /* Keep Category + Meat Type and Popular + Available side-by-side in Modal */
+  .prod-modal-backdrop {
+    z-index: 160 !important;
+  }
+
+  .prod-form-grid,
+  .prod-toggles-row {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+}

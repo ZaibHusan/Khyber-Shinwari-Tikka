@@ -587,6 +587,20 @@ export default function LocalDashboard({ dash }) {
   const [customQty, setCustomQty] = useState('1');
   const [cancelConfirmTarget, setCancelConfirmTarget] = useState(null);
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState(null);
+  const [mobilePosPane, setMobilePosPane] = useState('dishes');
+
+  const ticketQtyCount = useMemo(
+    () => (ticketItems || []).reduce((sum, it) => sum + Number(it.qty || 1), 0),
+    [ticketItems]
+  );
+
+  useEffect(() => {
+    if (reviewRequestTarget) {
+      const t = setTimeout(() => setMobilePosPane('ticket'), 0);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [reviewRequestTarget]);
 
   // Local Orders scalable filters (for 20-100+ orders/day)
   const [orderListFilter, setOrderListFilter] = useState('open'); // 'open' | 'today' | 'all'
@@ -925,9 +939,34 @@ export default function LocalDashboard({ dash }) {
 
       {/* ==================== TAB 2: NEW ORDER (COUNTER POS) ==================== */}
       {localTab === 'pos' && (
-        <section className="dash-pos-grid" aria-label="Counter POS order creator">
-          {/* Left: Menu Browser */}
-          <div className="dash-card dash-pos-catalog">
+        <>
+          <div className="dash-mobile-pos-switch" role="tablist" aria-label="Mobile POS view">
+            <button
+              type="button"
+              className={`dash-mobile-pos-tab ${mobilePosPane === 'dishes' ? 'active' : ''}`}
+              onClick={() => setMobilePosPane('dishes')}
+            >
+              <UtensilsCrossed size={14} />
+              <span>Select Dishes</span>
+            </button>
+            <button
+              type="button"
+              className={`dash-mobile-pos-tab ${mobilePosPane === 'ticket' ? 'active' : ''}`}
+              onClick={() => setMobilePosPane('ticket')}
+            >
+              <ShoppingBag size={14} />
+              <span>Ticket &amp; Confirm</span>
+              {ticketQtyCount > 0 && <em>{ticketQtyCount}</em>}
+            </button>
+          </div>
+
+          <section className="dash-pos-grid" aria-label="Counter POS order creator">
+            {/* Left: Menu Browser */}
+            <div
+              className={`dash-card dash-pos-catalog ${
+                mobilePosPane === 'ticket' ? 'is-mobile-hidden' : ''
+              }`}
+            >
             <div className="dash-pos-top-controls">
               <div className="dash-pos-title-row">
                 <div>
@@ -1058,7 +1097,18 @@ export default function LocalDashboard({ dash }) {
           </div>
 
           {/* Right: Active Ticket / Bill */}
-          <div className="dash-card dash-pos-ticket">
+          <div
+            className={`dash-card dash-pos-ticket ${
+              mobilePosPane === 'dishes' ? 'is-mobile-hidden' : ''
+            }`}
+          >
+            <button
+              type="button"
+              className="dash-mobile-back-dishes"
+              onClick={() => setMobilePosPane('dishes')}
+            >
+              <Plus size={14} /> Add More Dishes from Menu
+            </button>
             {reviewRequestTarget ? (
               <div className="dash-qr-review-banner">
                 <div>
@@ -1409,7 +1459,34 @@ export default function LocalDashboard({ dash }) {
               )}
             </div>
           </div>
-        </section>
+          </section>
+
+          {mobilePosPane === 'dishes' && (
+            <div className="dash-mobile-pos-dock">
+              <div className="dash-mobile-pos-dock-info">
+                <strong>
+                  {editingOrder
+                    ? `Add to #${editingOrder.orderCode}`
+                    : orderType === 'dine_in'
+                      ? tableNumber || 'Select Table'
+                      : 'Walk-In'}
+                </strong>
+                <span>
+                  {ticketQtyCount} item{ticketQtyCount === 1 ? '' : 's'} · Rs.{' '}
+                  {Number(ticketTotal || 0).toLocaleString()}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="dash-mobile-pos-dock-btn"
+                onClick={() => setMobilePosPane('ticket')}
+              >
+                <ShoppingBag size={14} />
+                <span>{ticketQtyCount > 0 ? 'Review & Confirm' : 'Open Ticket'}</span>
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {/* ==================== TAB 3: LOCAL ORDERS (SCALABLE TO 100+/DAY) ==================== */}

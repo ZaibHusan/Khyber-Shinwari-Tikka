@@ -372,38 +372,52 @@
   }
 
   .mobile-bottom-nav {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     position: fixed;
     inset-inline: 0;
     bottom: 0;
-    z-index: 50;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
-    background: rgba(10, 10, 10, 0.94);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-top: 1px solid #1f1f1f;
-    justify-content: space-around;
+    z-index: 90;
+    padding: 4px 6px calc(5px + env(safe-area-inset-bottom, 0px));
+    background: rgba(10, 10, 10, 0.96);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.25);
     gap: 2px;
   }
 
   .mobile-link {
-    flex: 1;
+    display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 8px 4px;
-    font-size: 10.5px;
+    gap: 3px;
+    padding: 6px 2px;
+    font-size: 10px;
+    font-weight: 700;
     border-radius: 10px;
     text-align: center;
+    min-width: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-link svg {
+    width: 18px;
+    height: 18px;
   }
 
   .mobile-link span {
-    font-size: 10.5px;
-    line-height: 1;
+    font-size: 10px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
   .mobile-link.active {
-    background: rgba(230, 57, 70, 0.14);
+    background: rgba(230, 57, 70, 0.16);
     color: #ffffff;
   }
 
@@ -415,45 +429,85 @@
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 60;
-    background: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    z-index: 95;
+    background: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
     border: none;
     padding: 0;
     cursor: default;
-    animation: fadeIn 0.18s ease;
+    animation: fadeIn 0.16s ease;
   }
 
   .mobile-more-menu {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 8px;
     position: fixed;
-    inset-inline: 12px;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-    z-index: 70;
+    inset-inline: 10px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 100;
     padding: 10px;
     border-radius: 16px;
     background: #111111;
-    border: 1px solid #1f1f1f;
-    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.85);
-    animation: slideUp 0.2s ease;
+    border: 1px solid #242424;
+    box-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.88);
+    animation: slideUp 0.18s ease;
   }
 
-  .mobile-more-menu .sidebar-link {
-    padding: 12px;
-    font-size: 14px;
+  .mobile-more-store-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    background: #191919;
+    border: 1px solid #282828;
+    text-decoration: none;
+  }
+
+  .mobile-more-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .mobile-more-grid .sidebar-link {
+    padding: 10px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
     border-radius: 10px;
+    background: #181818;
+    border: 1px solid #232323;
+    color: #e4e4e7;
+    gap: 8px;
+    min-width: 0;
   }
 
-  .mobile-more-menu .sidebar-link.active {
-    background: rgba(230, 57, 70, 0.14);
+  .mobile-more-grid .sidebar-link span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-more-grid .sidebar-link.active {
+    background: rgba(230, 57, 70, 0.18);
+    border-color: rgba(230, 57, 70, 0.45);
     color: #ffffff;
   }
 
-  .mobile-more-menu .sidebar-link.active svg {
+  .mobile-more-grid .sidebar-link.active svg {
     color: #e63946;
+  }
+
+  .mobile-more-grid .sidebar-link.is-logout-tile {
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.25);
+    background: rgba(239, 68, 68, 0.08);
+  }
+
+  .mobile-more-grid .sidebar-link.is-logout-tile svg {
+    color: #f87171;
   }
 }
 

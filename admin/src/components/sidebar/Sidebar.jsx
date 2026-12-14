@@ -241,36 +241,60 @@ export default function Sidebar() {
           />
 
           <div className="mobile-more-menu">
-            {navItems.slice(4).map((item) => renderLink(item, true))}
-
-            <a
-              href={QR_TABLE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="sidebar-link"
+            <NavLink
+              to="/settings"
+              onClick={() => setMoreOpen(false)}
+              className="mobile-more-store-head"
             >
-              <UtensilsCrossed size={18} />
-              <span>Live Tables</span>
-            </a>
+              <div className="restaurant-card-icon">
+                <Store size={15} />
+              </div>
+              <div className="restaurant-card-title">
+                <strong>Khyber Shinwari</strong>
+                <small>
+                  {isStoreOpen ? "Store Open" : "Store Closed"}
+                  {storePhone ? ` · ${storePhone}` : " · Peshawar"}
+                </small>
+              </div>
+              <span
+                className={`restaurant-status-dot ${isStoreOpen ? "open" : "closed"}`}
+              />
+            </NavLink>
 
-            <a
-              href={FRONTEND_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="sidebar-link"
-            >
-              <ArrowUpRight size={18} />
-              <span>Customer Site</span>
-            </a>
+            <div className="mobile-more-grid">
+              {navItems.slice(4).map((item) => renderLink(item, false))}
 
-            <button
-              type="button"
-              className="sidebar-link"
-              onClick={handleLogout}
-            >
-              <LogOut size={18} />
-              <span>Log out</span>
-            </button>
+              <a
+                href={QR_TABLE_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="sidebar-link"
+                onClick={() => setMoreOpen(false)}
+              >
+                <UtensilsCrossed size={17} />
+                <span>Live Tables</span>
+              </a>
+
+              <a
+                href={FRONTEND_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="sidebar-link"
+                onClick={() => setMoreOpen(false)}
+              >
+                <ArrowUpRight size={17} />
+                <span>Customer Site</span>
+              </a>
+
+              <button
+                type="button"
+                className="sidebar-link is-logout-tile"
+                onClick={handleLogout}
+              >
+                <LogOut size={17} />
+                <span>Log out</span>
+              </button>
+            </div>
           </div>
         </>
       )}
