@@ -66,6 +66,10 @@ export default function Settings() {
     setPhone,
     whatsapp,
     setWhatsapp,
+    enableWebsiteOrder,
+    setEnableWebsiteOrder,
+    enableWhatsappOrder,
+    setEnableWhatsappOrder,
     emailNotifyEnabled,
     handleToggleEmailNotify,
     emailNotifyTo,
@@ -655,6 +659,75 @@ export default function Settings() {
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
               />
+            </div>
+          </div>
+
+          <div
+            style={{
+              marginTop: 14,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                background: '#faf8f5',
+                border: '1px solid #e4dcd2',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}
+            >
+              <div>
+                <strong style={{ display: 'block', fontSize: 13.5, color: '#1d1a17' }}>
+                  Direct Website Order Button (&quot;Place Order&quot;)
+                </strong>
+                <small style={{ color: '#6b6259', fontSize: 12 }}>
+                  Allow customers to place orders directly into the Admin Panel without redirecting to WhatsApp.
+                </small>
+              </div>
+              <label className="set-switch">
+                <input
+                  type="checkbox"
+                  checked={enableWebsiteOrder}
+                  onChange={(e) => setEnableWebsiteOrder(e.target.checked)}
+                />
+                <span className="set-slider" />
+              </label>
+            </div>
+
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                background: '#f0fdf4',
+                border: '1px solid #bbf7d0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}
+            >
+              <div>
+                <strong style={{ display: 'block', fontSize: 13.5, color: '#166534' }}>
+                  Order via WhatsApp Button
+                </strong>
+                <small style={{ color: '#15803d', fontSize: 12 }}>
+                  Show the green &quot;Order via WhatsApp&quot; button at checkout (saves order in Admin + redirects to WhatsApp).
+                </small>
+              </div>
+              <label className="set-switch">
+                <input
+                  type="checkbox"
+                  checked={enableWhatsappOrder}
+                  onChange={(e) => setEnableWhatsappOrder(e.target.checked)}
+                />
+                <span className="set-slider" />
+              </label>
             </div>
           </div>
 

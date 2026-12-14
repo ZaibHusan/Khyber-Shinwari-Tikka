@@ -163,29 +163,29 @@ export const buildWhatsAppUrl = (order, customStatus = null) => {
     const payState = PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus;
 
     const billLines = [
-      `Subtotal: Rs. ${Number(order.subtotal || 0).toLocaleString()}`,
+      `💵 Subtotal: Rs. ${Number(order.subtotal || 0).toLocaleString()}`,
       order.orderType === 'delivery'
-        ? `Delivery: ${
+        ? `🛵 Delivery: ${
             Number(order.deliveryFee || 0) > 0
               ? `Rs. ${Number(order.deliveryFee).toLocaleString()}`
               : 'FREE'
           }`
         : '',
       Number(order.taxAmount || 0) > 0
-        ? `Tax (${order.taxRate || 0}%): Rs. ${Number(order.taxAmount).toLocaleString()}`
+        ? `🧾 Tax (${order.taxRate || 0}%): Rs. ${Number(order.taxAmount).toLocaleString()}`
         : '',
       Number(order.discount || 0) > 0
-        ? `Discount: -Rs. ${Number(order.discount).toLocaleString()}`
+        ? `🏷️ Discount: -Rs. ${Number(order.discount).toLocaleString()}`
         : '',
-      `*Total Bill: Rs. ${total}*`,
-      `Payment: ${payMethod} (${payState})`,
+      `💰 *Total Bill: Rs. ${total}*`,
+      `💳 Payment: ${payMethod} (${payState})`,
     ].filter(Boolean);
 
     const deliveryLines = [
       order.orderType === 'delivery' && (order.customer?.area || order.customer?.address)
-        ? `Address: ${[order.customer.area, order.customer.address].filter(Boolean).join(' — ')}`
+        ? `📍 Address: ${[order.customer.area, order.customer.address].filter(Boolean).join(' — ')}`
         : '',
-      order.customer?.notes ? `Note: ${order.customer.notes}` : '',
+      order.customer?.notes ? `📝 Note: ${order.customer.notes}` : '',
     ].filter(Boolean);
 
     const trackUrl = code
@@ -193,53 +193,53 @@ export const buildWhatsAppUrl = (order, customStatus = null) => {
       : 'https://shinwaritikka.com/profile';
 
     body = [
-      `Assalam-o-Alaikum ${name}!`,
-      `*KHYBER SHINWARI TIKKA — ORDER BILL*`,
-      `Order: *#${code}* · ${typeLabel}${timeStr ? `\nTime: ${timeStr}` : ''}`,
+      `Assalam-o-Alaikum ${name}! 👋`,
+      `🧾 *KHYBER SHINWARI TIKKA — ORDER BILL*`,
+      `🔖 Order: *#${code}* · ${typeLabel}${timeStr ? `\n⏰ Time: ${timeStr}` : ''}`,
       '',
-      `*Items:*`,
+      `🍽️ *Items:*`,
       itemLines || '• Order items received',
       '',
       billLines.join('\n'),
       ...(deliveryLines.length ? ['', deliveryLines.join('\n')] : []),
       '',
-      `You can track your order here:\n${trackUrl}`,
+      `🔗 You can track your order here:\n${trackUrl}`,
     ].join('\n');
   } else if (status === 'confirmed' || status === 'preparing') {
     const trackUrl = `https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
     body = [
-      `*Khyber Shinwari Tikka — Order #${code}*`,
+      `👨‍🍳 *Khyber Shinwari Tikka — Order #${code}*`,
       `We have processed your order and sent it to our kitchen.`,
-      `You can track your order here: ${trackUrl}`,
+      `🔗 Track your order here: ${trackUrl}`,
     ].join('\n');
   } else if (status === 'out_for_delivery') {
     const trackUrl = `https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
     body =
       order.orderType === 'delivery'
-        ? `*Khyber Shinwari Tikka — Order #${code}*\nYour parcel is on the way! Please be ready — the rider will soon deliver it to you. (Total: Rs. ${total})\nTrack your order here: ${trackUrl}`
-        : `*Khyber Shinwari Tikka — Order #${code}*\nYour order is ready for pickup at our counter! (Total: Rs. ${total})\nView your order here: ${trackUrl}`;
+        ? `🛵 *Khyber Shinwari Tikka — Order #${code}*\nYour parcel is on the way! Please be ready — the rider will soon deliver it to you. (💰 Total: Rs. ${total})\n🔗 Track your order here: ${trackUrl}`
+        : `📦 *Khyber Shinwari Tikka — Order #${code}*\nYour order is ready for pickup at our counter! (💰 Total: Rs. ${total})\n🔗 View your order here: ${trackUrl}`;
   } else if (status === 'delivered') {
     const kpraTag =
       order.kpra?.syncStatus === 'synced' && order.kpra?.invoiceNo
         ? ` · KPRA Inv: ${order.kpra.invoiceNo}`
         : '';
     body = [
-      `*Khyber Shinwari Tikka — Order #${code}*`,
-      `Thank you ${name}! Your order has been delivered (Rs. ${total}${kpraTag}).`,
-      `Please share your review — and don't forget to reorder anytime at:`,
-      `https://shinwaritikka.com`,
+      `✅ *Khyber Shinwari Tikka — Order #${code}*`,
+      `Thank you ${name}! Your order has been delivered (💰 Rs. ${total}${kpraTag}).`,
+      `⭐ Please share your review — and don't forget to reorder anytime at:`,
+      `🔗 https://shinwaritikka.com`,
     ].join('\n');
   } else if (status === 'cancelled') {
-    body = `*Khyber Shinwari Tikka — Order #${code}*\nYour order has been cancelled.${
+    body = `❌ *Khyber Shinwari Tikka — Order #${code}*\nYour order has been cancelled.${
       order.cancelReason ? ` Reason: ${order.cancelReason}.` : ''
-    }\nVisit our menu anytime at: https://shinwaritikka.com`;
+    }\n🔗 Visit our menu anytime at: https://shinwaritikka.com`;
   } else {
-    body = `*Khyber Shinwari Tikka — Order #${code}*\nOrder status: ${
+    body = `📌 *Khyber Shinwari Tikka — Order #${code}*\nOrder status: ${
       STATUS_LABELS[status] || status
-    } (Total: Rs. ${total}).\nTrack your order here: https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
+    } (💰 Total: Rs. ${total}).\n🔗 Track your order here: https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
   }
 
-  return `https://wa.me/${waNum}?text=${encodeURIComponent(body)}`;
+  return `https://api.whatsapp.com/send?phone=${waNum}&text=${encodeURIComponent(body)}`;
 };
 
 // Build optional local SIM SMS link (sms:)
@@ -355,4 +355,136 @@ export const getNextStepConfig = (order) => {
     default:
       return null;
   }
+};
+
+// Build clean, concise 1-tap WhatsApp order summary for Admin / Cashier
+export const buildAdminWhatsAppOrderUrl = (order, adminPhone = '03339585884') => {
+  const waNum = formatWhatsAppNumber(adminPhone) || '923339585884';
+  const headingMap = {
+    delivery: 'NEW DELIVERY ORDER',
+    takeaway: 'NEW PICK-UP ORDER',
+    dine_in: 'NEW DINE-IN ORDER',
+  };
+  const heading = headingMap[order?.orderType] || 'ORDER DETAILS';
+  const timeStr = formatOrderTime(order?.createdAt);
+  const items = Array.isArray(order?.items) ? order.items : [];
+  const total = Number(order?.totalAmount || 0).toLocaleString();
+
+  const completedCount = Number(order?.customerCompletedOrders || 0);
+  const customerTypeLine =
+    completedCount > 0
+      ? `🟢 Returning (${completedCount} previous ${completedCount === 1 ? 'order' : 'orders'})`
+      : '🆕 New Customer';
+
+  const customerLines = [
+    order?.customer?.name ? `Name: ${order.customer.name}` : '',
+    order?.customer?.phone ? `Phone: ${order.customer.phone}` : '',
+    order?.orderType === 'dine_in' && order?.tableNumber
+      ? `Table: ${order.tableNumber}`
+      : '',
+    order?.orderType === 'delivery' && order?.customer?.area
+      ? `Area: ${order.customer.area}`
+      : '',
+    order?.orderType === 'delivery' && order?.customer?.address
+      ? `Address: ${order.customer.address}`
+      : '',
+    order?.customer?.notes ? `Instructions: ${order.customer.notes}` : '',
+  ].filter(Boolean);
+
+  const itemBlocks = items.map((it) => {
+    const variant = it.variantName ? ` (${it.variantName})` : '';
+    const lineAmt = Number(
+      it.lineTotal ?? Number(it.unitPrice || 0) * Number(it.qty || 1)
+    ).toLocaleString();
+    const extras = [
+      it.spiceLevel ? `Spice: ${it.spiceLevel}` : '',
+      Array.isArray(it.extras) && it.extras.length > 0
+        ? `+ ${it.extras.map((e) => e.name || e).join(', ')}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return `${it.qty} × ${it.name}${variant}${extras ? ` [${extras}]` : ''}\nRs. ${lineAmt}`;
+  });
+
+  const billLines = [
+    `Subtotal: Rs. ${Number(order?.subtotal || 0).toLocaleString()}`,
+    order?.orderType === 'delivery'
+      ? `Delivery: ${
+          Number(order?.deliveryFee || 0) > 0
+            ? `Rs. ${Number(order.deliveryFee).toLocaleString()}`
+            : 'FREE'
+        }`
+      : '',
+    Number(order?.taxAmount || 0) > 0
+      ? `Tax (${order?.taxRate || 0}%): Rs. ${Number(order.taxAmount).toLocaleString()}`
+      : '',
+    Number(order?.discount || 0) > 0
+      ? `Discount: -Rs. ${Number(order.discount).toLocaleString()}`
+      : '',
+  ].filter(Boolean);
+
+  const payMethod = formatPaymentMethodLabel(
+    order?.paymentMethod,
+    order?.orderType,
+    order?.orderChannel
+  );
+  const payStatusEmoji =
+    order?.paymentStatus === 'paid'
+      ? '🟢 Paid'
+      : order?.paymentStatus === 'pending_verification'
+        ? '🟠 Verification Pending'
+        : '🔴 Unpaid';
+
+  const proofUrl = order?.paymentProof?.url || order?.qrPaymentChoice?.proofUrl || '';
+  const tid = order?.paymentProof?.transactionId || order?.qrPaymentChoice?.transactionId || '';
+
+  const paymentLines = [`Method: ${payMethod}`, `Status: ${payStatusEmoji}`];
+  if (order?.paymentMethod === 'cod' && order?.paymentStatus !== 'paid') {
+    paymentLines.push(`*Cash to collect: Rs. ${total}*`);
+  }
+  if (tid) paymentLines.push(`TID: ${tid}`);
+  if (proofUrl) paymentLines.push(`Proof: ${proofUrl}`);
+
+  const adminOrderUrl = order?.orderCode
+    ? `https://admin.shinwaritikka.com/orders?order=${encodeURIComponent(order.orderCode)}`
+    : 'https://admin.shinwaritikka.com/orders';
+
+  const sections = [
+    [
+      `🔔 *${heading}*`,
+      '*Khyber Shinwari Tikka*',
+      '━━━━━━━━━━━━━━━━━━━━',
+      '',
+      `*Order:* #${order?.orderCode || ''}`,
+      timeStr ? `*Received:* ${timeStr}` : '',
+      order?.orderChannel !== 'local' ? `*Customer:* ${customerTypeLine}` : '',
+    ]
+      .filter((l, i, arr) => l !== '' || (i > 0 && arr[i - 1] !== ''))
+      .join('\n'),
+
+    customerLines.length > 0
+      ? `👤 *CUSTOMER DETAILS*\n${customerLines.join('\n')}`
+      : '',
+
+    itemBlocks.length > 0
+      ? `🍽️ *ORDER DETAILS*\n${itemBlocks.join('\n\n')}`
+      : '',
+
+    [
+      '━━━━━━━━━━━━━━━━━━━━',
+      ...billLines,
+      '',
+      `*TOTAL: Rs. ${total}*`,
+      '━━━━━━━━━━━━━━━━━━━━',
+    ].join('\n'),
+
+    `💳 *PAYMENT*\n${paymentLines.join('\n')}`,
+
+    `📋 *View & Manage Order*\n${adminOrderUrl}`,
+  ].filter(Boolean);
+
+  return `https://api.whatsapp.com/send?phone=${waNum}&text=${encodeURIComponent(
+    sections.join('\n\n')
+  )}`;
 };

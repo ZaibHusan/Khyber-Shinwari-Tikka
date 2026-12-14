@@ -12,6 +12,7 @@ import { clearCart, changeCartQty, removeCartItem } from '../redux/cartSlice';
 import { openLocationModal, setFulfillment } from '../redux/fulfillmentSlice';
 import { getSavedCustomer, saveCustomer } from '../utils/customerStorage';
 import { computeTaxPreview } from '../utils/taxHelper';
+import { buildCustomerWhatsappOrderUrl } from '../utils/whatsappOrder';
 
 const PK_PHONE_REGEX = /^03\d{2}-?\d{7}$/;
 
@@ -230,8 +231,9 @@ export function useCheckout() {
   };
 
   // 6. Place real order via POST /api/orders (multipart/form-data)
-  const handlePlaceOrder = async (e) => {
-    e.preventDefault();
+  // mode: 'website' | 'whatsapp'
+  const handlePlaceOrder = async (e, mode = 'website') => {
+    if (e?.preventDefault) e.preventDefault();
     if (submitting) return;
 
     if (isStoreClosed) {
@@ -268,7 +270,12 @@ export function useCheckout() {
       return;
     }
 
-    if (activePaymentMethod !== 'cod' && !screenshotFile && !transactionId.trim()) {
+    if (
+      mode !== 'whatsapp' &&
+      activePaymentMethod !== 'cod' &&
+      !screenshotFile &&
+      !transactionId.trim()
+    ) {
       setFormError('Please enter the Transaction ID or attach your payment screenshot.');
       return;
     }
@@ -310,6 +317,7 @@ export function useCheckout() {
       formData.append('customer', JSON.stringify(customerPayload));
       formData.append('items', JSON.stringify(itemsPayload));
       formData.append('paymentMethod', activePaymentMethod);
+      formData.append('orderSource', mode === 'whatsapp' ? 'whatsapp' : 'website');
       if (transactionId.trim()) {
         formData.append('transactionId', transactionId.trim());
       }
@@ -334,6 +342,16 @@ export function useCheckout() {
           lastAddress: orderType === 'delivery' ? address.trim() : undefined,
         });
         dispatch(clearCart());
+
+        if (mode === 'whatsapp') {
+          const whatsappOrderUrl = buildCustomerWhatsappOrderUrl(
+            createdOrder,
+            settings?.whatsapp || settings?.phone
+          );
+          window.location.href = whatsappOrderUrl;
+          return;
+        }
+
         navigate('/profile', {
           state: {
             highlightOrderCode: createdOrder.orderCode,
@@ -398,6 +416,7 @@ export function useCheckout() {
     formError,
     handlePhoneBlur,
     handlePlaceOrder,
+    handleOrderViaWhatsapp: (e) => handlePlaceOrder(e, 'whatsapp'),
     openLocationPicker: () => dispatch(openLocationModal()),
     changeQty: (id, delta) => dispatch(changeCartQty({ id, delta })),
     removeItem: (id) => dispatch(removeCartItem(id)),

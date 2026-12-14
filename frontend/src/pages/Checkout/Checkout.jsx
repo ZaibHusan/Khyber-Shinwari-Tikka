@@ -82,6 +82,7 @@ export default function Checkout() {
     formError,
     handlePhoneBlur,
     handlePlaceOrder,
+    handleOrderViaWhatsapp,
     openLocationPicker,
     changeQty,
     removeItem,
@@ -142,6 +143,9 @@ export default function Checkout() {
         ? 'Dine-In Order'
         : 'Delivery Order';
 
+  const showWebsiteOrderBtn = settings?.enableWebsiteOrder !== false;
+  const showWhatsappOrderBtn = settings?.enableWhatsappOrder !== false;
+
   return (
     <div className="kst_co_page">
       <SeoHead
@@ -199,7 +203,17 @@ export default function Checkout() {
           </button>
         </div>
 
-        <form className="kst_co_layout" onSubmit={handlePlaceOrder} noValidate>
+        <form
+          className="kst_co_layout"
+          onSubmit={
+            showWebsiteOrderBtn
+              ? handlePlaceOrder
+              : showWhatsappOrderBtn
+                ? handleOrderViaWhatsapp
+                : (e) => e.preventDefault()
+          }
+          noValidate
+        >
           {/* LEFT COLUMN: Simple Customer Details & Payment */}
           <div className="kst_co_left">
             <section className="kst_co_card">
@@ -740,34 +754,68 @@ export default function Checkout() {
 
               {formError && <p className="kst_co_form_error">{formError}</p>}
 
-              <button
-                type="submit"
-                className="kst_co_place_btn"
-                disabled={
-                  submitting ||
-                  isStoreClosed ||
-                  cart.length === 0 ||
-                  (phoneLock?.status && phoneLock.status !== 'ok')
-                }
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 size={17} className="kst_spin" /> Placing Order...
-                  </>
-                ) : phoneLock?.status === 'blocked' ? (
-                  <>
-                    <AlertCircle size={17} /> Number Blocked — Contact Restaurant
-                  </>
-                ) : phoneLock?.status && phoneLock.status !== 'ok' ? (
-                  <>
-                    <Lock size={16} /> Unlock Account Above to Order
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag size={17} /> Place Order
-                  </>
-                )}
-              </button>
+              {showWebsiteOrderBtn && (
+                <button
+                  type="submit"
+                  className="kst_co_place_btn"
+                  disabled={
+                    submitting ||
+                    isStoreClosed ||
+                    cart.length === 0 ||
+                    (phoneLock?.status && phoneLock.status !== 'ok')
+                  }
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 size={17} className="kst_spin" /> Placing Order...
+                    </>
+                  ) : phoneLock?.status === 'blocked' ? (
+                    <>
+                      <AlertCircle size={17} /> Number Blocked — Contact Restaurant
+                    </>
+                  ) : phoneLock?.status && phoneLock.status !== 'ok' ? (
+                    <>
+                      <Lock size={16} /> Unlock Account Above to Order
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag size={17} /> Place Order
+                    </>
+                  )}
+                </button>
+              )}
+
+              {showWebsiteOrderBtn && showWhatsappOrderBtn && (
+                <div className="kst_co_or_divider">
+                  <span>OR</span>
+                </div>
+              )}
+
+              {showWhatsappOrderBtn && (
+                <button
+                  type="button"
+                  className="kst_co_wa_order_btn"
+                  onClick={handleOrderViaWhatsapp}
+                  disabled={
+                    submitting ||
+                    isStoreClosed ||
+                    cart.length === 0 ||
+                    (phoneLock?.status && phoneLock.status !== 'ok')
+                  }
+                >
+                  <MessageCircle size={17} />
+                  {submitting
+                    ? 'Preparing WhatsApp Order...'
+                    : 'Place Order Through WhatsApp'}
+                </button>
+              )}
+
+              {!showWebsiteOrderBtn && !showWhatsappOrderBtn && (
+                <div className="kst_co_closed_alert" role="alert" style={{ marginTop: 6 }}>
+                  <AlertCircle size={16} />
+                  <span>Online ordering is currently paused by the restaurant.</span>
+                </div>
+              )}
 
               <Link to="/" className="kst_co_continue_link">
                 <ArrowLeft size={14} /> continue to add more items

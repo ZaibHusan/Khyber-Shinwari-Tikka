@@ -35,11 +35,11 @@ export default function SeoHead({
     ? title.includes(SITE_NAME)
       ? title
       : `${title} | ${SITE_NAME}`
-    : `${SITE_NAME} Peshawar | Authentic Karahi, Tikka & Rosh`;
+    : `${SITE_NAME} Peshawar | Mutton Karahi, Tikka, Gunderii & Kabli Pulao`;
 
   const cleanDesc =
     description ||
-    'Order online from Khyber Shinwari Tikka in Peshawar. Fresh Dumba Karahi, Charsi Tikka, Mutton Rosh, and family deals delivered hot.';
+    'Order authentic Mutton Shinwari Karahi, Mutton Tikka, Mutton Gunderii, Chicken Badami, Chicken BBQ & Kabli Pulao from Khyber Shinwari Tikka on University Road, Peshawar.';
 
   const canonicalUrl = toAbsoluteUrl(canonicalPath);
   const absImage = toAbsoluteUrl(image);
@@ -103,9 +103,9 @@ export default function SeoHead({
       });
     }
 
-    // Remove previous route JSON-LD tags and inject current ones
+    // Remove static fallback & previous route JSON-LD tags and inject current ones
     document.head
-      .querySelectorAll('script[data-kst-seo-ld="true"]')
+      .querySelectorAll('script[data-kst-seo-ld="true"], script[data-kst-static-ld="true"]')
       .forEach((node) => node.remove());
 
     const parsedSchemas = JSON.parse(serializedSchemas);

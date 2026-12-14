@@ -46,6 +46,11 @@ const orderSchema = new mongoose.Schema(
       enum: ['web', 'local'],
       default: 'web',
     },
+    orderSource: {
+      type: String,
+      enum: ['website', 'whatsapp', 'pos', 'qr_table'],
+      default: 'website',
+    },
 
     // Supports Online Delivery, Takeaway, and Dine-In / Table QR
     orderType: {

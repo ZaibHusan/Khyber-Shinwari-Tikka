@@ -55,6 +55,8 @@ export default function useSettings() {
   // 4. Contacts & Email Notifications
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [enableWebsiteOrder, setEnableWebsiteOrder] = useState(true);
+  const [enableWhatsappOrder, setEnableWhatsappOrder] = useState(true);
   const [emailNotifyEnabled, setEmailNotifyEnabled] = useState(false);
   const [emailNotifyTo, setEmailNotifyTo] = useState('');
   const [smtpConfigured, setSmtpConfigured] = useState(true);
@@ -120,6 +122,8 @@ export default function useSettings() {
     );
     setPhone(s.phone || '');
     setWhatsapp(s.whatsapp || '');
+    setEnableWebsiteOrder(s.enableWebsiteOrder !== false);
+    setEnableWhatsappOrder(s.enableWhatsappOrder !== false);
     setEmailNotifyEnabled(Boolean(s.emailNotifyEnabled));
     setEmailNotifyTo(s.emailNotifyTo || '');
     setSmtpConfigured(s.smtpConfigured !== false);
@@ -314,6 +318,8 @@ export default function useSettings() {
         paymentAccounts: cleanAccounts,
         phone: phone.trim(),
         whatsapp: whatsapp.trim(),
+        enableWebsiteOrder: Boolean(enableWebsiteOrder),
+        enableWhatsappOrder: Boolean(enableWhatsappOrder),
         emailNotifyEnabled,
         emailNotifyTo: emailNotifyTo.trim(),
         kpra: {
@@ -517,6 +523,10 @@ export default function useSettings() {
     setPhone,
     whatsapp,
     setWhatsapp,
+    enableWebsiteOrder,
+    setEnableWebsiteOrder,
+    enableWhatsappOrder,
+    setEnableWhatsappOrder,
     emailNotifyEnabled,
     handleToggleEmailNotify,
     emailNotifyTo,

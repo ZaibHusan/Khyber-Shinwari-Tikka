@@ -183,6 +183,14 @@ const storeSettingsSchema = new mongoose.Schema(
       maxlength: 30,
       default: '',
     },
+    enableWebsiteOrder: {
+      type: Boolean,
+      default: true,
+    },
+    enableWhatsappOrder: {
+      type: Boolean,
+      default: true,
+    },
 
     // 4b. Admin Order Email Notifications (Gmail)
     emailNotifyEnabled: {

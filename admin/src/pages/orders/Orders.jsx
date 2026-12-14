@@ -1,3 +1,4 @@
+import { useSelector } from 'react-redux';
 import {
   Search,
   RefreshCw,
@@ -35,6 +36,7 @@ import {
   formatPhoneDisplay,
   formatTelLink,
   buildWhatsAppUrl,
+  buildAdminWhatsAppOrderUrl,
   buildSmsUrl,
   formatOrderTime,
   getNextStepConfig,
@@ -78,6 +80,8 @@ function CustomerSummary({ order }) {
 }
 
 export default function Orders() {
+  const settingsData = useSelector((state) => state.settings?.data);
+  const adminWaNumber = settingsData?.whatsapp || settingsData?.phone || '03339585884';
   const {
     orders,
     filteredOrders,
@@ -262,6 +266,18 @@ export default function Orders() {
                           ? order.tableNumber
                           : ORDER_TYPE_LABELS[order.orderType]}
                       </span>
+                      {order.orderSource === 'whatsapp' && (
+                        <span
+                          className="ord-type-pill"
+                          style={{
+                            background: '#dcfce7',
+                            color: '#166534',
+                            borderColor: '#86efac',
+                          }}
+                        >
+                          WhatsApp
+                        </span>
+                      )}
                     </div>
                     <span className="ord-time">
                       <Clock size={12} />
@@ -452,6 +468,16 @@ export default function Orders() {
                         <span>WA</span>
                       </a>
                     )}
+                    <a
+                      href={buildAdminWhatsAppOrderUrl(order, adminWaNumber)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ord-icon-btn wa"
+                      title="Send order details to Admin WhatsApp"
+                    >
+                      <MessageCircle size={15} />
+                      <span>Admin WA</span>
+                    </a>
                     <button
                       type="button"
                       className="ord-icon-btn details"
@@ -497,6 +523,7 @@ export default function Orders() {
                   {selectedOrder.tableNumber
                     ? ` · ${selectedOrder.tableNumber}`
                     : ''}{' '}
+                  {selectedOrder.orderSource === 'whatsapp' ? '· WhatsApp Order ' : ''}
                   · {formatOrderTime(selectedOrder.createdAt)}
                 </span>
                 <h2>Order #{selectedOrder.orderCode}</h2>

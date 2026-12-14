@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import QRCode from 'qrcode';
 import {
   Plus,
@@ -22,9 +23,10 @@ import {
   ChevronDown,
   ChevronUp,
   RefreshCw,
+  MessageCircle,
 } from 'lucide-react';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
-import { formatOrderTime } from '../../utils/orderHelpers';
+import { formatOrderTime, buildAdminWhatsAppOrderUrl } from '../../utils/orderHelpers';
 import { playSoundEvent } from '../../utils/soundSystem';
 import { computeTaxPreview } from '../../utils/taxHelper';
 
@@ -503,6 +505,8 @@ function SettleOrderModal({ order, paymentAccounts, kpraConfig, settling, onClos
 }
 
 export default function LocalDashboard({ dash }) {
+  const settingsData = useSelector((state) => state.settings?.data);
+  const adminWaNumber = settingsData?.whatsapp || settingsData?.phone || '03339585884';
   const {
     stats,
     paymentAccounts,
@@ -1647,6 +1651,21 @@ export default function LocalDashboard({ dash }) {
                           >
                             <Printer size={14} /> Print Bill
                           </button>
+                          <a
+                            href={buildAdminWhatsAppOrderUrl(order, adminWaNumber)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="dash-tile-btn"
+                            style={{
+                              textDecoration: 'none',
+                              color: '#15803d',
+                              borderColor: '#86efac',
+                              background: '#f0fdf4',
+                            }}
+                            title="Send order details to Admin WhatsApp"
+                          >
+                            <MessageCircle size={14} /> WA
+                          </a>
                           {(order.kpra?.syncStatus === 'failed' ||
                             order.kpra?.creditNoteStatus === 'failed') && (
                             <button

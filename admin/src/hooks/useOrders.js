@@ -35,12 +35,37 @@ export default function useOrders() {
   );
 
   // Filters
+  const initialQueryOrder =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('order')?.trim() || ''
+      : '';
   const [statusFilter, setStatusFilter] = useState('pending');
   const [orderTypeFilter, setOrderTypeFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQueryOrder);
 
   // Modal & Prompts
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [autoOpenedCode, setAutoOpenedCode] = useState('');
+
+  useEffect(() => {
+    if (!initialQueryOrder || autoOpenedCode === initialQueryOrder || orders.length === 0) {
+      return;
+    }
+    const target = orders.find(
+      (o) => String(o.orderCode || '').toUpperCase() === initialQueryOrder.toUpperCase()
+    );
+    if (!target) return;
+    const t = setTimeout(() => {
+      const tabStatus =
+        target.status === 'confirmed' || target.status === 'preparing'
+          ? 'processing'
+          : target.status || 'pending';
+      setStatusFilter(tabStatus);
+      setSelectedOrderId(target._id);
+      setAutoOpenedCode(initialQueryOrder);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [initialQueryOrder, autoOpenedCode, orders]);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
   const [blockTarget, setBlockTarget] = useState(null);

@@ -68,14 +68,18 @@ export default function DashboardLayout() {
       const hasProof = Boolean(
         order.paymentProof?.url || order.paymentProof?.transactionId
       );
-      playSoundEvent("newWebOrder", {
-        voiceOverride: hasProof
+      const isWa = order.orderSource === "whatsapp";
+      const voiceText = isWa
+        ? hasProof
+          ? "New WhatsApp order with payment proof"
+          : "New WhatsApp order"
+        : hasProof
           ? "New online order with payment proof"
-          : "New online order",
-      });
-      const msg = `New Online Order #${order.orderCode} · Rs. ${Number(
-        order.totalAmount || 0
-      ).toLocaleString()}`;
+          : "New online order";
+      playSoundEvent("newWebOrder", { voiceOverride: voiceText });
+      const msg = `${isWa ? "New WhatsApp Order" : "New Online Order"} #${
+        order.orderCode
+      } · Rs. ${Number(order.totalAmount || 0).toLocaleString()}`;
       setLiveToast({
         message: msg,
         type: "success",

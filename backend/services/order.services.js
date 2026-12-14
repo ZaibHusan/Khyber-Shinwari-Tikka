@@ -337,6 +337,15 @@ export const placeOrderService = async (data, file, rawDeviceToken = '') => {
 
   // STEP 6: Payment & Max COD Rules
   let paymentStatus = 'unpaid';
+  // STEP 1b: Enforce Website vs WhatsApp checkout channel switches
+  const requestedSource = data.orderSource === 'whatsapp' ? 'whatsapp' : 'website';
+  if (requestedSource === 'whatsapp' && settings.enableWhatsappOrder === false) {
+    throw createError('Ordering via WhatsApp is currently disabled. Please use Place Order.', 400);
+  }
+  if (requestedSource === 'website' && settings.enableWebsiteOrder === false) {
+    throw createError('Direct website ordering is currently disabled. Please order via WhatsApp.', 400);
+  }
+
   let paymentProof = { url: '', publicId: '', transactionId: data.transactionId || '' };
 
   if (data.paymentMethod === 'cod') {
@@ -354,8 +363,9 @@ export const placeOrderService = async (data, file, rawDeviceToken = '') => {
       );
     }
   } else {
-    // Online Payment (Easypaisa / JazzCash / Bank): require either a Screenshot OR Transaction ID
-    if (!file && !data.transactionId) {
+    // Online Payment (Easypaisa / JazzCash / Bank):
+    // Standard website orders require screenshot or TID; WhatsApp orders may send proof in WhatsApp chat
+    if (data.orderSource !== 'whatsapp' && !file && !data.transactionId) {
       throw createError(
         'Please upload your payment screenshot or enter the Transaction ID.',
         400
@@ -455,6 +465,7 @@ export const placeOrderService = async (data, file, rawDeviceToken = '') => {
     paymentMethod: data.paymentMethod,
     paymentStatus,
     paymentProof,
+    orderSource: data.orderSource || 'website',
     status: 'pending',
     statusHistory: [{ status: 'pending', at: new Date() }],
   });

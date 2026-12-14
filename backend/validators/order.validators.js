@@ -85,6 +85,7 @@ export const placeOrderSchema = z.object({
 
   paymentMethod: z.enum(['cod', 'easypaisa', 'jazzcash', 'bank']).default('cod'),
   transactionId: z.string().trim().max(80).optional().default(''),
+  orderSource: z.enum(['website', 'whatsapp']).optional().default('website'),
 
   // Anti-bot honeypot field
   website: z.string().max(0, 'Spam detected').optional(),

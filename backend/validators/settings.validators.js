@@ -84,6 +84,8 @@ export const updateSettingsSchema = z.object({
 
   phone: z.string().trim().max(30).optional(),
   whatsapp: z.string().trim().max(30).optional(),
+  enableWebsiteOrder: z.boolean().optional(),
+  enableWhatsappOrder: z.boolean().optional(),
   emailNotifyEnabled: z.boolean().optional(),
   emailNotifyTo: z
     .string()

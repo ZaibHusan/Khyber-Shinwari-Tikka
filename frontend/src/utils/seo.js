@@ -107,7 +107,15 @@ export function buildRestaurantSchema(settings) {
     logo: toAbsoluteUrl('/images/logo.png'),
     telephone: phone,
     priceRange: 'PKR 500 - 5000',
-    servesCuisine: ['Pakistani', 'Pashtun', 'Shinwari', 'BBQ', 'Karahi'],
+    servesCuisine: [
+      'Pakistani',
+      'Pashtun',
+      'Peshawari',
+      'Shinwari',
+      'Mutton Karahi',
+      'BBQ',
+      'Kabli Pulao',
+    ],
     address: {
       '@type': 'PostalAddress',
       streetAddress: DEFAULT_ADDRESS,

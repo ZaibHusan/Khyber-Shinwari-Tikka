@@ -52,6 +52,7 @@ import {
   saveCustomer,
   clearSavedCustomer,
 } from '../../utils/customerStorage';
+import { buildCustomerOrderInquiryUrl } from '../../utils/whatsappOrder';
 import './Profile.css';
 
 const PK_PHONE_REGEX = /^03\d{2}-?\d{7}$/;
@@ -136,6 +137,7 @@ export default function Profile() {
     new URLSearchParams(location.search).get('order')?.trim().toUpperCase() || '';
   const highlightOrderCode = location.state?.highlightOrderCode || queryOrderCode;
   const promptSetPinOnArrival = Boolean(location.state?.promptSetPin);
+  const whatsappOrderUrl = location.state?.whatsappOrderUrl || '';
   const { products, deals, drinks } = useMenu();
   const { settings } = useSettings();
   const storeZones = useSelector(
@@ -808,6 +810,47 @@ export default function Profile() {
           </Link>
         </div>
 
+        {whatsappOrderUrl && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+              padding: '12px 16px',
+              borderRadius: 12,
+              background: '#f0fdf4',
+              border: '1.5px solid #86efac',
+              marginBottom: 14,
+            }}
+          >
+            <div style={{ fontSize: 13, color: '#166534' }}>
+              <strong>Order #{highlightOrderCode} saved!</strong> Tap the button to send your order details (and payment screenshot, if paying online) on WhatsApp.
+            </div>
+            <a
+              href={whatsappOrderUrl}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '9px 14px',
+                borderRadius: 10,
+                background: '#25d366',
+                color: '#ffffff',
+                fontWeight: 800,
+                fontSize: 13,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <MessageCircle size={15} /> Open WhatsApp
+            </a>
+          </div>
+        )}
+
         {/* YouTube-style Shimmer Skeleton while loading saved phone */}
         {loading && !profileData && <ProfileSkeleton />}
 
@@ -1467,6 +1510,33 @@ export default function Profile() {
                             <span>Reorder</span>
                           </button>
                         </div>
+
+                        <a
+                          href={buildCustomerOrderInquiryUrl(
+                            order,
+                            settings?.whatsapp || settings?.phone
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 7,
+                            width: '100%',
+                            marginTop: 8,
+                            padding: '9px 12px',
+                            borderRadius: 10,
+                            background: '#25d366',
+                            color: '#ffffff',
+                            fontSize: 12.5,
+                            fontWeight: 800,
+                            textDecoration: 'none',
+                          }}
+                        >
+                          <MessageCircle size={15} />
+                          <span>WhatsApp About Order #{order.orderCode}</span>
+                        </a>
 
                         {/* Full Inline Tracking + Bill Details when clicked */}
                         {isExpanded && renderOrderFullDetails(order)}

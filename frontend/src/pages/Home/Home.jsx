@@ -46,25 +46,29 @@ export default function Home() {
   const faqs = useMemo(
     () => [
       {
+        q: 'What are the most popular meat & Shinwari dishes at Khyber Shinwari Tikka Peshawar?',
+        a: 'Our signature dishes include Mutton Shinwari Karahi, Mutton Tikka, Mutton Pyaz Karahi, Mutton Gunderii, Chicken Karahi, Chicken Bar BQ, Chicken Badami, and authentic Kabli Pulao.',
+      },
+      {
         q: 'Which areas in Peshawar does Khyber Shinwari Tikka deliver to?',
         a:
           activeZones.length > 0
-            ? `We currently deliver hot across ${activeZones.join(', ')} in Peshawar, and also offer self pick-up and dine-in.`
-            : 'We deliver across major areas of Peshawar and also offer self pick-up and dine-in.',
+            ? `We currently deliver hot across ${activeZones.join(', ')} in Peshawar, and also offer executive & family dine-in and self pick-up at Shakeel Plaza, University Road.`
+            : 'We deliver across major areas of Peshawar and also offer executive & family dine-in and self pick-up at Shakeel Plaza, University Road, opposite Islamia College.',
       },
       {
         q: 'What are the opening and closing hours of Khyber Shinwari Tikka?',
         a: `Our kitchen operates ${hoursLabel} (Pakistan Standard Time).`,
       },
       {
-        q: 'Is all meat served at Khyber Shinwari Tikka 100% Halal?',
-        a: 'Yes, all mutton, chicken, beef, and BBQ items are prepared daily with fresh Zabiha Halal meat cooked to order over charcoal.',
+        q: 'Is all meat served at Khyber Shinwari Tikka 100% fresh Zabiha Halal?',
+        a: 'Yes, all mutton and chicken karahi, tikka, gunderii, and BBQ dishes are prepared daily with fresh Zabiha Halal meat cooked to order over charcoal.',
       },
       {
-        q: 'What payment methods are accepted for online orders?',
+        q: 'What payment methods are accepted for online and dine-in orders?',
         a: `We accept ${
           settings?.codEnabled !== false ? 'Cash on Delivery (COD), ' : ''
-        }Easypaisa, JazzCash, and Bank Transfer (IBFT).`,
+        }Easypaisa, JazzCash, Bank Transfer (IBFT), and Card at our restaurant.`,
       },
     ],
     [activeZones, hoursLabel, settings?.codEnabled]
@@ -73,8 +77,8 @@ export default function Home() {
   return (
     <div className="home">
       <SeoHead
-        title="Khyber Shinwari Tikka Peshawar | Authentic Karahi, Tikka & Rosh"
-        description="Order Mutton Shinwari Karahi, Dumba Rosh, Charsi Tikka, and family deals online in Peshawar. Fresh Zabiha Halal charcoal BBQ delivered hot or ready for pick-up."
+        title="Khyber Shinwari Tikka Peshawar | Mutton Karahi, Tikka, Gunderii & Kabli Pulao"
+        description="Authentic Mutton Shinwari Karahi, Mutton Tikka, Mutton Pyaz Karahi, Mutton Gunderii, Chicken Bar BQ, Chicken Badami & Kabli Pulao at Shakeel Plaza, University Road, Peshawar. Order online or dine in."
         canonicalPath="/"
         schemas={[
           buildRestaurantSchema(settings),
@@ -107,11 +111,13 @@ export default function Home() {
       <section className="kst_home_seo_band" aria-label="Restaurant information and FAQs">
         <div className="kst_home_seo_inner">
           <div className="kst_home_seo_intro">
-            <h1>Khyber Shinwari Tikka Peshawar — Karahi, Tikka &amp; Rosh</h1>
+            <h1>Khyber Shinwari Tikka Peshawar — Mutton Karahi, Tikka, Gunderii &amp; Kabli Pulao</h1>
             <p>
-              Located at {DEFAULT_ADDRESS}, Khyber Shinwari Tikka serves authentic
-              Peshawari Mutton Karahi, Dumba Rosh, Charsi Tikka, and family BBQ
-              bundles ({hoursLabel} · Tel: <a href={`tel:${phone}`}>{phone}</a>).
+              Located at {DEFAULT_ADDRESS}, Khyber Shinwari Tikka is a premier meat &amp;
+              Shinwari dining destination for professionals and families in Peshawar — serving
+              fresh Mutton Shinwari Karahi, Mutton Tikka, Mutton Pyaz Karahi, Mutton Gunderii,
+              Chicken Karahi, Chicken Bar BQ, Chicken Badami, and Kabli Pulao ({hoursLabel} · Tel:{' '}
+              <a href={`tel:${phone}`}>{phone}</a>).
             </p>
             {categories.length > 0 && (
               <nav className="kst_home_seo_links" aria-label="Menu categories">

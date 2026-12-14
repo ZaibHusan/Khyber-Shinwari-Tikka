@@ -85,6 +85,8 @@ export const getPublicSettingsService = async () => {
     paymentAccounts: settings.paymentAccounts.filter((acc) => acc.isActive),
     phone: settings.phone,
     whatsapp: settings.whatsapp,
+    enableWebsiteOrder: settings.enableWebsiteOrder !== false,
+    enableWhatsappOrder: settings.enableWhatsappOrder !== false,
     banners: settings.banners,
     taxConfig: (() => {
       const creds = getActiveKpraCredentials(settings);
@@ -116,6 +118,8 @@ const formatAdminSettingsResponse = (settings) => {
   return {
     ...raw,
     smtpConfigured: isMailerConfigured(),
+    enableWebsiteOrder: raw.enableWebsiteOrder !== false,
+    enableWhatsappOrder: raw.enableWhatsappOrder !== false,
     emailNotifyEnabled: Boolean(raw.emailNotifyEnabled),
     emailNotifyTo: raw.emailNotifyTo || '',
     kpra: {
