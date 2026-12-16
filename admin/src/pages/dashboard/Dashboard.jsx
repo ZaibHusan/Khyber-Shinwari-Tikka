@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Store, Globe, RefreshCw, AlertCircle, Volume2, VolumeX } from 'lucide-react';
+import { Store, Globe, RefreshCw, AlertCircle, Volume2, VolumeX, PlayCircle } from 'lucide-react';
 import Toast from '../../components/Toast/Toast';
 import SoundControlModal from '../../components/SoundControlModal/SoundControlModal';
+import AdminGuideModal from '../../components/AdminGuideModal/AdminGuideModal';
 import { getSoundPrefs } from '../../utils/soundSystem';
 import useDashboard from '../../hooks/useDashboard';
 import LocalDashboard from './LocalDashboard';
@@ -35,6 +36,7 @@ export default function Dashboard() {
   }, [mode]);
 
   const [soundModalOpen, setSoundModalOpen] = useState(false);
+  const [guideModalOpen, setGuideModalOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => getSoundPrefs().masterEnabled);
 
   const dash = useDashboard();
@@ -46,8 +48,23 @@ export default function Dashboard() {
     <div className="dash-container">
       <Toast toast={toast} onClose={clearToast} />
 
-      {/* Centered iPhone-style Web | Local Capsule */}
+      {/* Centered iPhone-style Web | Local Capsule + Guidance & Controls */}
       <div className="dash-mode-bar">
+        <div className="dash-mode-left-mini">
+          <button
+            type="button"
+            className="dash-guide-btn"
+            onClick={() => setGuideModalOpen(true)}
+            title="Watch step-by-step Admin Section Video Guide"
+          >
+            <span className="dash-guide-btn-icon" aria-hidden="true">
+              <PlayCircle size={15} strokeWidth={2.3} />
+            </span>
+            <span className="dash-guide-btn-label">Guidance: How Admin Works</span>
+            <em className="dash-guide-btn-tag">Video</em>
+          </button>
+        </div>
+
         <div className="dash-mode-segmented" role="group" aria-label="Dashboard mode">
           {DASHBOARD_MODES.map((m) => {
             const Icon = m.icon;
@@ -129,6 +146,13 @@ export default function Dashboard() {
         onClose={() => setSoundModalOpen(false)}
         onPrefsChange={(next) => setSoundEnabled(Boolean(next?.masterEnabled))}
       />
+
+      {guideModalOpen && (
+        <AdminGuideModal
+          isOpen={guideModalOpen}
+          onClose={() => setGuideModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

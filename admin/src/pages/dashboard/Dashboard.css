@@ -2061,6 +2061,63 @@
   justify-content: center;
 }
 
+.dash-mode-left-mini {
+  position: absolute;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dash-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 12px 5px 7px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #e7d4ce;
+  color: #252321;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(200, 61, 45, 0.1);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
+}
+
+.dash-guide-btn:hover {
+  border-color: #c83d2d;
+  box-shadow: 0 5px 16px rgba(200, 61, 45, 0.18);
+  transform: translateY(-1px);
+}
+
+.dash-guide-btn-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #c83d2d;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dash-guide-btn-label {
+  white-space: nowrap;
+}
+
+.dash-guide-btn-tag {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fbe9e6;
+  color: #c83d2d;
+  letter-spacing: 0.2px;
+}
+
 .dash-mode-right-mini {
   position: absolute;
   right: 0;
@@ -2069,11 +2126,24 @@
   gap: 8px;
 }
 
+@media (max-width: 1120px) {
+  .dash-mode-bar {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dash-mode-left-mini,
+  .dash-mode-right-mini {
+    position: static;
+  }
+}
+
 @media (max-width: 768px) {
   .dash-mode-bar {
     flex-direction: column;
     gap: 8px;
   }
+  .dash-mode-left-mini,
   .dash-mode-right-mini {
     position: static;
   }
@@ -2722,19 +2792,53 @@
     gap: 10px !important;
   }
 
-  /* Single-row sleek App Top Bar: Web | Local on left, Sound + Refresh on right */
+  /* Single-row sleek App Top Bar + Compact Full-Width Video Guide Strip */
   .dash-mode-bar {
     flex-direction: row !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 6px !important;
+    gap: 7px !important;
     padding-top: 2px !important;
     flex-wrap: wrap;
   }
 
   .dash-mode-segmented {
+    order: 1;
     padding: 3px;
     gap: 2px;
+  }
+
+  .dash-mode-right-mini {
+    order: 2;
+    position: static !important;
+    gap: 5px !important;
+    margin-left: auto;
+  }
+
+  .dash-mode-left-mini {
+    order: 3;
+    position: static !important;
+    width: 100%;
+  }
+
+  .dash-guide-btn {
+    width: 100%;
+    min-height: 35px !important;
+    padding: 5px 10px 5px 7px !important;
+    border-radius: 11px !important;
+    font-size: 12px !important;
+    gap: 7px !important;
+  }
+
+  .dash-guide-btn-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .dash-guide-btn-tag {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 2px 8px;
   }
 
   .dash-mode-capsule {
@@ -2743,12 +2847,6 @@
     padding: 5px 11px !important;
     font-size: 12px !important;
     gap: 5px;
-  }
-
-  .dash-mode-right-mini {
-    position: static !important;
-    gap: 5px !important;
-    margin-left: auto;
   }
 
   .dash-refresh-btn {
