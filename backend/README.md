@@ -1,6 +1,6 @@
-# Khyber Shinwari Tikka — Backend API Service
+# Raees Khan Khyber Shinwari Tikka — Backend API Service
 
-This is the RESTful API server for **Khyber Shinwari Tikka**, powering both the customer-facing ordering platform (`/frontend`) and the restaurant admin management portal (`/admin`).
+This is the RESTful API server for **Raees Khan Khyber Shinwari Tikka**, powering the customer-facing ordering platform (`/frontend`), the QR dining table app (`/qr-code`), and the restaurant admin management portal (`/admin`).
 
 ## Tech Stack
 - **Runtime:** Node.js (ES Modules)

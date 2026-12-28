@@ -141,12 +141,12 @@ export default function Sidebar() {
           <span className="brand-icon">
             <img
               src="/images/logo.png"
-              alt="Khyber Shinwari Tikka"
+              alt="Raees Khan Khyber Shinwari Tikka"
               className="brand-logo-img"
             />
           </span>
           <span className="brand-text">
-            <strong>Khyber Shinwari</strong>
+            <strong>Raees Khan Khyber Shinwari Tikka</strong>
             <small>Restaurant Admin</small>
           </span>
         </NavLink>
@@ -199,7 +199,7 @@ export default function Sidebar() {
                 <Store size={15} />
               </div>
               <div className="restaurant-card-title">
-                <strong>Khyber Shinwari</strong>
+                <strong>Raees Khan Khyber Shinwari Tikka</strong>
                 <small>
                   {isStoreOpen ? "Open" : "Closed"}
                   {storePhone ? ` · ${storePhone}` : " · Peshawar"}
@@ -250,7 +250,7 @@ export default function Sidebar() {
                 <Store size={15} />
               </div>
               <div className="restaurant-card-title">
-                <strong>Khyber Shinwari</strong>
+                <strong>Raees Khan Khyber Shinwari Tikka</strong>
                 <small>
                   {isStoreOpen ? "Store Open" : "Store Closed"}
                   {storePhone ? ` · ${storePhone}` : " · Peshawar"}

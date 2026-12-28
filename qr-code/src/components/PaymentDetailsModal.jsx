@@ -11,7 +11,11 @@ import {
   X,
 } from 'lucide-react';
 import { ACCOUNT_TITLES } from '../utils/tableHelpers';
-import { buildDynamicPaymentQr, generateQrDataUrl } from '../utils/paymentQr';
+import {
+  buildDynamicPaymentQr,
+  createBrandedPaymentQrPng,
+  generateQrDataUrl,
+} from '../utils/paymentQr';
 import { submitTablePaymentChoiceApi } from '../api/tableApi';
 import PinBoxInput from './PinBoxInput';
 
@@ -99,10 +103,28 @@ export default function PaymentDetailsModal({
     }
   };
 
-  const handleDownloadPng = () => {
+  const handleDownloadPng = async () => {
     if (!effectiveQrUrl) return;
+    let downloadHref = effectiveQrUrl;
+    if (dynamicInfo?.payload) {
+      try {
+        downloadHref = await createBrandedPaymentQrPng({
+          qrPayloadText: dynamicInfo.payload,
+          storeName: 'Raees Khan Khyber Shinwari Tikka',
+          bankLabel:
+            activeAcc?.bankName || ACCOUNT_TITLES[activeAcc?.type] || activeAcc?.type || 'Online',
+          accountTitle: activeAcc?.accountTitle || '',
+          accountNumber: activeAcc?.accountNumber || '',
+          amount: Number(dynamicInfo.amount || amount),
+          orderCode: activeOrder.orderCode,
+          compatHint: dynamicInfo.compatHint || '',
+        });
+      } catch {
+        downloadHref = effectiveQrUrl;
+      }
+    }
     const a = document.createElement('a');
-    a.href = effectiveQrUrl;
+    a.href = downloadHref;
     a.download = `KST-${activeOrder.orderCode}-Payment-QR.png`;
     document.body.appendChild(a);
     a.click();
@@ -214,6 +236,9 @@ export default function PaymentDetailsModal({
           {/* Compact Receipt / Items Summary */}
           {(activeOrder.items || []).length > 0 && (
             <div className="qr-pay-receipt-box">
+              <div className="qr-pay-receipt-brand">
+                Raees Khan Khyber Shinwari Tikka
+              </div>
               <div className="qr-pay-receipt-head">
                 <span>Order #{activeOrder.orderCode}</span>
                 <span>{(activeOrder.items || []).reduce((s, i) => s + Number(i.qty || 1), 0)} item(s)</span>
@@ -303,7 +328,10 @@ export default function PaymentDetailsModal({
 
                   {effectiveQrUrl && (
                     <div className="qr-pay-qr-wrap">
-                      <img src={effectiveQrUrl} alt="Payment QR Code" />
+                      <span className="qr-pay-qr-brand">
+                        Raees Khan Khyber Shinwari Tikka
+                      </span>
+                      <img src={effectiveQrUrl} alt="Raees Khan Khyber Shinwari Tikka Payment QR Code" />
                       {dynamicInfo?.isDynamic && (
                         <small style={{ color: '#15803d', fontWeight: 700 }}>
                           Amount-locked QR: Rs. {Number(dynamicInfo.amount || amount).toLocaleString()}

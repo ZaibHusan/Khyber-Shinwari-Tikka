@@ -93,7 +93,7 @@ export default function LocationModal() {
         <div className="loc-header">
           <img
             src="/images/logo.png"
-            alt="Khyber Shinwari Tikka"
+            alt="Raees Khan Khyber Shinwari Tikka"
             className="loc-logo"
           />
         </div>
@@ -223,7 +223,7 @@ export default function LocationModal() {
             </div>
           ) : (
             <p className="loc-pickup-note">
-              Self Pick-Up at <b>Khyber Shinwari Tikka, Peshawar</b>
+              Self Pick-Up at <b>Raees Khan Khyber Shinwari Tikka, Peshawar</b>
             </p>
           )}
 

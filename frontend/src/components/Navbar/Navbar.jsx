@@ -120,11 +120,11 @@ export default function Navbar() {
         <Link
           to="/"
           className="navbar_center"
-          aria-label="Khyber Shinwari Tikka home"
+          aria-label="Raees Khan Khyber Shinwari Tikka home"
         >
           <motion.img
             src="/images/logo.png"
-            alt="Khyber Shinwari Tikka"
+            alt="Raees Khan Khyber Shinwari Tikka"
             className="navbar_logo"
             initial={
               reduceMotion

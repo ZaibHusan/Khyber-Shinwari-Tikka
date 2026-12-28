@@ -168,8 +168,8 @@ export default function Profile() {
     supportWaDigits.startsWith('0') ? `92${supportWaDigits.slice(1)}` : supportWaDigits
   }?text=${encodeURIComponent(
     activeWaPhone
-      ? `Assalam-o-Alaikum Khyber Shinwari Tikka! Please reset the 4-digit PIN for my account number: ${activeWaPhone}.`
-      : 'Assalam-o-Alaikum Khyber Shinwari Tikka! Please reset my 4-digit account PIN on shinwaritikka.com.'
+      ? `Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! Please reset the 4-digit PIN for my account number: ${activeWaPhone}.`
+      : 'Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! Please reset my 4-digit account PIN on shinwaritikka.com.'
   )}`;
   const [errorMsg, setErrorMsg] = useState('');
   const [toastMsg, setToastMsg] = useState('');
@@ -788,7 +788,7 @@ export default function Profile() {
     <div className="profile_page_wrap">
       <SeoHead
         title="My Orders & Account"
-        description="Track your Khyber Shinwari Tikka orders."
+        description="Track your Raees Khan Khyber Shinwari Tikka orders."
         canonicalPath="/profile"
         noindex
       />
@@ -1146,7 +1146,7 @@ export default function Profile() {
                         ? `92${supportWaDigits.slice(1)}`
                         : supportWaDigits
                     }?text=${encodeURIComponent(
-                      `Assalam-o-Alaikum Khyber Shinwari Tikka! My number (${searchedPhone}) is showing blocked. Please review and unblock my account.`
+                      `Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! My number (${searchedPhone}) is showing blocked. Please review and unblock my account.`
                     )}`}
                     target="_blank"
                     rel="noreferrer"

@@ -84,7 +84,7 @@ export default function DashboardLayout() {
         message: msg,
         type: "success",
       });
-      notifyIfBackground("Khyber Shinwari · New Order", msg);
+      notifyIfBackground("Raees Khan Khyber Shinwari Tikka · New Order", msg);
     };
 
     const onOrderUpdated = (order) => {
@@ -108,7 +108,7 @@ export default function DashboardLayout() {
         message: msg,
         type: "success",
       });
-      notifyIfBackground("Khyber Shinwari · Table Request", msg);
+      notifyIfBackground("Raees Khan Khyber Shinwari Tikka · Table Request", msg);
       window.dispatchEvent(new CustomEvent("kst:table-request"));
     };
 
@@ -135,7 +135,7 @@ export default function DashboardLayout() {
 
       playSoundEvent(eventKey, { voiceOverride: voice });
       setLiveToast({ message: toastMsg, type: "success" });
-      notifyIfBackground("Khyber Shinwari · Table Payment", toastMsg);
+      notifyIfBackground("Raees Khan Khyber Shinwari Tikka · Table Payment", toastMsg);
       window.dispatchEvent(new CustomEvent("kst:table-request"));
     };
 

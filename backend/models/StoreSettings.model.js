@@ -127,6 +127,14 @@ const storeSettingsSchema = new mongoose.Schema(
       unique: true,
     },
 
+    // Official Restaurant Brand Name
+    restaurantName: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: 'Raees Khan Khyber Shinwari Tikka',
+    },
+
     // 1. Master Store Gate & Business Hours
     isStoreOpen: {
       type: Boolean,

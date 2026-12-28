@@ -55,11 +55,11 @@ export default function TablesDirectory() {
           <div className="qr-brand-wrap">
             <img
               src="/images/logo.png"
-              alt="Khyber Shinwari Tikka"
+              alt="Raees Khan Khyber Shinwari Tikka"
               className="qr-brand-logo"
             />
             <div className="qr-brand-text">
-              <strong>Khyber Shinwari</strong>
+              <strong>Raees Khan Khyber Shinwari Tikka</strong>
               <span className="qr-table-badge">Dine-In Tables</span>
             </div>
           </div>
@@ -91,7 +91,7 @@ export default function TablesDirectory() {
       <main className="qr-main qr-directory-main">
         <div className="qr-dir-hero">
           <div>
-            <h1>Select Your Dining Table</h1>
+            <h1>Raees Khan Khyber Shinwari Tikka — Dining Tables</h1>
             <p>Tap your table to browse the fresh menu or view its live order.</p>
           </div>
           <div className="qr-dir-counts">

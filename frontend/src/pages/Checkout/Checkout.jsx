@@ -116,18 +116,18 @@ export default function Checkout() {
     : rawSupportWa;
   const resetPinWaHref = `https://wa.me/${supportWaNumber}?text=${encodeURIComponent(
     phone.trim()
-      ? `Assalam-o-Alaikum Khyber Shinwari Tikka! Please reset the 4-digit PIN for my account number: ${phone.trim()}.`
-      : 'Assalam-o-Alaikum Khyber Shinwari Tikka! Please reset my 4-digit account PIN on shinwaritikka.com.'
+      ? `Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! Please reset the 4-digit PIN for my account number: ${phone.trim()}.`
+      : 'Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! Please reset my 4-digit account PIN on shinwaritikka.com.'
   )}`;
   const contactSupportWaHref = `https://wa.me/${supportWaNumber}?text=${encodeURIComponent(
     phone.trim()
-      ? `Assalam-o-Alaikum Khyber Shinwari Tikka! My number (${phone.trim()}) is already linked to another phone. Please help me unlock it on my new device.`
-      : 'Assalam-o-Alaikum Khyber Shinwari Tikka! Please help me unlock my account on shinwaritikka.com.'
+      ? `Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! My number (${phone.trim()}) is already linked to another phone. Please help me unlock it on my new device.`
+      : 'Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! Please help me unlock my account on shinwaritikka.com.'
   )}`;
   const blockedWaHref = `https://wa.me/${supportWaNumber}?text=${encodeURIComponent(
     phone.trim()
-      ? `Assalam-o-Alaikum Khyber Shinwari Tikka! My number (${phone.trim()}) is showing blocked. Please review and unblock my account.`
-      : 'Assalam-o-Alaikum Khyber Shinwari Tikka! My number is showing blocked. Please help unblock my account.'
+      ? `Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! My number (${phone.trim()}) is showing blocked. Please review and unblock my account.`
+      : 'Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! My number is showing blocked. Please help unblock my account.'
   )}`;
   const supportTelNumber = (settings?.phone || settings?.whatsapp || '03339585884').replace(
     /[^\d+]/g,
@@ -150,7 +150,7 @@ export default function Checkout() {
     <div className="kst_co_page">
       <SeoHead
         title="Checkout"
-        description="Complete your Khyber Shinwari Tikka order."
+        description="Complete your Raees Khan Khyber Shinwari Tikka order."
         canonicalPath="/checkout"
         noindex
       />

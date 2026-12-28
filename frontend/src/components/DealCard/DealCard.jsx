@@ -65,7 +65,7 @@ export default function DealCard({
         {badgeText && <span className="kst_deal_badge">{badgeText}</span>}
         <img
           src={deal.image}
-          alt={`${deal.title} — Khyber Shinwari Tikka Deal`}
+          alt={`${deal.title} — Raees Khan Khyber Shinwari Tikka Deal`}
           className="kst_deal_img"
           loading="lazy"
           onError={(e) => {

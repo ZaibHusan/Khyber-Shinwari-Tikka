@@ -1,6 +1,6 @@
 import { deliverMail, isMailerConfigured } from '../config/mailer.js';
 
-const BRAND = 'Khyber Shinwari Tikka';
+const BRAND = 'Raees Khan Khyber Shinwari Tikka';
 const ORDER_TYPES = {
   delivery: 'Delivery',
   takeaway: 'Takeaway',
@@ -49,7 +49,7 @@ export function buildNewOrderEmail(order) {
   const c = order.customer || {};
   const typeLabel = ORDER_TYPES[order.orderType] || 'Order';
   const title = `New Order #${order.orderCode} · ${typeLabel}`;
-  const subject = `${title} · ${pkr(order.totalAmount)}`;
+  const subject = `${BRAND} · ${title} · ${pkr(order.totalAmount)}`;
   const timeStr = new Date(order.createdAt || Date.now()).toLocaleString('en-PK', {
     timeZone: 'Asia/Karachi',
     dateStyle: 'medium',

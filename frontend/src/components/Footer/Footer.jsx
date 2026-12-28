@@ -44,11 +44,11 @@ export default function Footer() {
           {/* Brand Logo + Title */}
           <Link to="/" className="kst_footer_brand">
             <div className="kst_footer_logo_circle">
-              <img src="/images/logo.png" alt="Khyber Shinwari Tikka" />
+              <img src="/images/logo.png" alt="Raees Khan Khyber Shinwari Tikka" />
             </div>
             <div className="kst_footer_brand_text">
-              <h3>Khyber Shinwari</h3>
-              <span>Peshawar Flagship</span>
+              <h3>Raees Khan Khyber Shinwari Tikka</h3>
+              <span>University Road · Peshawar Flagship</span>
             </div>
           </Link>
 
@@ -87,7 +87,7 @@ export default function Footer() {
               {whatsappRaw && (
                 <a
                   href={`https://wa.me/${whatsappRaw}?text=${encodeURIComponent(
-                    'Assalam-o-Alaikum Khyber Shinwari Tikka! I am visiting shinwaritikka.com and need assistance with an order.'
+                    'Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! I am visiting shinwaritikka.com and need assistance with an order.'
                   )}`}
                   target="_blank"
                   rel="noreferrer"
@@ -103,7 +103,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="kst_social_circle facebook"
-                aria-label="Khyber Shinwari Tikka on Facebook"
+                aria-label="Raees Khan Khyber Shinwari Tikka on Facebook"
                 title="Facebook (19K Followers)"
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
@@ -115,7 +115,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="kst_social_circle tiktok"
-                aria-label="Khyber Shinwari Tikka on TikTok"
+                aria-label="Raees Khan Khyber Shinwari Tikka on TikTok"
                 title="TikTok (@khybershinwaritikka1)"
               >
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
@@ -127,7 +127,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="kst_social_circle instagram"
-                aria-label="Khyber Shinwari Tikka on Instagram"
+                aria-label="Raees Khan Khyber Shinwari Tikka on Instagram"
                 title="Instagram (@khybershinwaritikka1)"
               >
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -181,8 +181,8 @@ export default function Footer() {
         {/* Bottom Copyright */}
         <div className="kst_footer_bottom">
           <span>
-            © {new Date().getFullYear()} Khyber Shinwari Tikka Peshawar · Fresh
-            Halal Charcoal Kitchen
+            © {new Date().getFullYear()} Raees Khan Khyber Shinwari Tikka Peshawar · Shakeel Plaza,
+            University Road · Fresh Halal Charcoal Kitchen
           </span>
         </div>
       </div>

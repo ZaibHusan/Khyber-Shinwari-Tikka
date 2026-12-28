@@ -224,7 +224,10 @@ export const printKitchenSlip = (order, options = {}) => {
       <body>
         <div class="ticket">
           <div class="center">
-            <div class="bold" style="font-size: 10.5px; letter-spacing: 0.8px;">
+            <div class="bold" style="font-size: 9.5px; letter-spacing: 0.3px;">
+              RAEES KHAN KHYBER SHINWARI TIKKA
+            </div>
+            <div class="bold" style="font-size: 10.5px; letter-spacing: 0.8px; margin-top: 1px;">
               ${escapeHtml(subtitle || 'KITCHEN ORDER TICKET')}
             </div>
             <div style="font-size: 20px; font-weight: 900; line-height: 1.15; margin: 2px 0;">
@@ -496,7 +499,7 @@ export const printCustomerBill = async (order, storeInfo = {}) => {
       <body>
         <div class="ticket">
           <div class="center">
-            <div class="bold" style="font-size: 14px; letter-spacing: 0.3px;">KHYBER SHINWARI TIKKA</div>
+            <div class="bold" style="font-size: 12.5px; letter-spacing: 0.2px; line-height: 1.2;">RAEES KHAN KHYBER SHINWARI TIKKA</div>
             <div style="font-size: 9.5px;">Opp. Islamia College, University Rd, Peshawar</div>
             ${contactLine ? `<div style="font-size: 9.5px;">${contactLine}</div>` : ''}
           </div>
@@ -603,7 +606,7 @@ export const printTableQrCard = async (tableName, targetUrl) => {
       </head>
       <body>
         <div class="ticket center" style="padding-top: 3mm; padding-bottom: 3mm;">
-          <div class="bold" style="font-size: 13.5px;">KHYBER SHINWARI TIKKA</div>
+          <div class="bold" style="font-size: 12px; line-height: 1.2;">RAEES KHAN KHYBER SHINWARI TIKKA</div>
           <div style="font-size: 10px; margin: 2px 0 6px;">Scan to View Menu &amp; Order</div>
           <div>
             <span class="inv-pill" style="font-size: 15px; padding: 3px 12px;">

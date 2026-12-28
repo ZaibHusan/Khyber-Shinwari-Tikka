@@ -149,6 +149,10 @@ export const getPublicTableStateService = async (tableId) => {
     activeOrder,
     pendingRequests,
     store: {
+      restaurantName:
+        settings.restaurantName && settings.restaurantName !== 'Khyber Shinwari Tikka'
+          ? settings.restaurantName
+          : 'Raees Khan Khyber Shinwari Tikka',
       isStoreOpen: settings.isStoreOpen !== false,
       isAcceptingOrders: isStoreCurrentlyOpen(settings),
       closedMessage: settings.closedMessage || '',
@@ -495,6 +499,10 @@ export const getPublicTablesListService = async () => {
     .replace(/\/$/, '');
 
   return {
+    restaurantName:
+      settings.restaurantName && settings.restaurantName !== 'Khyber Shinwari Tikka'
+        ? settings.restaurantName
+        : 'Raees Khan Khyber Shinwari Tikka',
     tables,
     mainWebsiteUrl,
     isAcceptingOrders: isStoreCurrentlyOpen(settings),

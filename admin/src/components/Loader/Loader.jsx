@@ -49,7 +49,7 @@ export default function Loader({ fullScreen = true, label = "Preparing your kitc
 
       {/* Brand text */}
       <div className="loader-text">
-        <strong>KHYBER SHINWARI</strong>
+        <strong>RAEES KHAN KHYBER SHINWARI TIKKA</strong>
         <span className="loader-sub">{label}</span>
       </div>
 

@@ -188,9 +188,14 @@ function TableQrModal({
       ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
 
       ctx.fillStyle = '#1D1A17';
-      ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+      ctx.font = '800 22px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('KHYBER SHINWARI TIKKA', canvas.width / 2, 86);
+      ctx.fillText(
+        'RAEES KHAN KHYBER SHINWARI TIKKA',
+        canvas.width / 2,
+        86,
+        canvas.width - 80
+      );
 
       const pillW = 280;
       const pillH = 54;
@@ -251,7 +256,7 @@ function TableQrModal({
         <div className="dash-qr-preview-body">
           <div className="dash-qr-stand-card">
             <div className="dash-qr-stand-top">
-              <span className="dash-qr-brand">KHYBER SHINWARI TIKKA</span>
+              <span className="dash-qr-brand">RAEES KHAN KHYBER SHINWARI TIKKA</span>
               <strong className="dash-qr-table-pill">{table.name}</strong>
             </div>
             <div className="dash-qr-frame">

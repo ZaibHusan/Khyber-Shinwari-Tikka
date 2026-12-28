@@ -16,11 +16,11 @@ export default function TableNavbar({
         <div className="qr-brand-wrap">
           <img
             src="/images/logo.png"
-            alt="Khyber Shinwari Tikka"
+            alt="Raees Khan Khyber Shinwari Tikka"
             className="qr-brand-logo"
           />
           <div className="qr-brand-text">
-            <strong>Khyber Shinwari</strong>
+            <strong>Raees Khan Khyber Shinwari Tikka</strong>
             <span className="qr-table-badge">{tableName || 'Table'}</span>
           </div>
         </div>

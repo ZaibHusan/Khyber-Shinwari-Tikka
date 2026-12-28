@@ -68,7 +68,7 @@ export default function About() {
   const whatsappRaw = (settings?.whatsapp || DEFAULT_WHATSAPP).replace(/\D/g, '');
   const waNumber = whatsappRaw.startsWith('0') ? `92${whatsappRaw.slice(1)}` : whatsappRaw;
   const waHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(
-    'Assalam-o-Alaikum Khyber Shinwari Tikka! I want to inquire about dine-in / ordering (Shakeel Plaza, University Road, Peshawar).'
+    'Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! I want to inquire about dine-in / ordering (Shakeel Plaza, University Road, Peshawar).'
   )}`;
   const hours = settings?.businessHours
     ? formatBusinessHours(settings.businessHours)
@@ -88,8 +88,8 @@ export default function About() {
   return (
     <div className="kst_ab_page">
       <SeoHead
-        title="Hamari Kahani, Location & Timings | Khyber Shinwari Tikka Peshawar"
-        description="Raees Khan Khyber Shinwari Tikka — Shakeel Plaza, University Road, Opposite Islamia College, Peshawar. Fresh Dumba Karahi, Mutton Tikka, Dine-In, Pick-Up aur Home Delivery."
+        title="Hamari Kahani, Location & Timings | Raees Khan Khyber Shinwari Tikka Peshawar"
+        description="Raees Khan Khyber Shinwari Tikka — Shakeel Plaza, University Road, Opposite Islamia College, Peshawar. Authentic Mutton Karahi Peshawar, Shinwari Tikka & Kabli Pulao for Dine-In, Pick-Up aur Home Delivery."
         canonicalPath="/about"
         schemas={[
           buildRestaurantSchema(settings),
@@ -104,7 +104,7 @@ export default function About() {
       <section className="kst_ab_hero">
         <img
           src="/images/shinwari-karahi-feast.jpg"
-          alt="Khyber Shinwari Tikka Peshawar — Karahi & BBQ"
+          alt="Raees Khan Khyber Shinwari Tikka Peshawar — Mutton Karahi, Tikka & Kabli Pulao"
           className="kst_ab_hero_img"
         />
         <div className="kst_ab_hero_overlay" />
@@ -113,9 +113,9 @@ export default function About() {
             <ArrowLeft size={15} /> Menu Par Wapas Jayein
           </Link>
           <span className="kst_ab_tag">
-            Raees Khan · Khyber Shinwari Tikka (KST) · Peshawar
+            Raees Khan Khyber Shinwari Tikka · University Road, Peshawar
           </span>
-          <h1>Peshawar Ka Asli Shinwari Zaiqa, Ab Ghar Baithe</h1>
+          <h1>Raees Khan Khyber Shinwari Tikka — Peshawar Ka Asli Shinwari Zaiqa</h1>
           <p>
             Hamara maqsad hai ke aapko behtareen khana, saaf mahol aur tez service mile — chahe aap restaurant aayein ya ghar se order karein.
           </p>
@@ -127,7 +127,7 @@ export default function About() {
           <div className="kst_ab_story_img_wrap">
             <img
               src="/images/restaurant-owner.png"
-              alt="Raees Khan — Khyber Shinwari Tikka Peshawar"
+              alt="Raees Khan — Owner of Raees Khan Khyber Shinwari Tikka Peshawar"
               className="kst_ab_owner_img"
             />
           </div>
@@ -136,10 +136,13 @@ export default function About() {
             <span className="kst_ab_eyebrow">Hamari Pehchan</span>
             <h2>Asli Taste, Saaf Mahol &amp; Dil Se Service</h2>
             <p>
-              <strong>Khyber Shinwari Tikka (KST)</strong> Peshawar mein apni
-              namkeen Dumba Karahi aur charcoal Mutton Tikka ki wajah se mashhoor
-              hai. Har order fresh tayyar hota hai — bilkul wahi traditional
-              zaiqa jo aap hamare restaurant par pasand karte hain.
+              <strong>Raees Khan Khyber Shinwari Tikka</strong> (Shakeel Plaza,
+              University Road, Opposite Islamia College, Peshawar) apni namkeen
+              Dumba &amp; Mutton Karahi, charcoal Shinwari Tikka aur Kabli Pulao
+              ki wajah se poore Peshawar mein mashhoor hai. Raees Khan ki
+              zere-nigrani har order fresh tayyar hota hai — bilkul wahi
+              traditional Shinwari zaiqa jo aap hamare restaurant par pasand
+              karte hain.
             </p>
 
             <div className="kst_ab_visit_meta">
@@ -204,7 +207,7 @@ export default function About() {
           </div>
           <div className="kst_ab_map_frame_wrap">
             <iframe
-              title="Khyber Shinwari Tikka — Shakeel Plaza, University Rd, Peshawar"
+              title="Raees Khan Khyber Shinwari Tikka — Shakeel Plaza, University Rd, Peshawar"
               src={GOOGLE_MAPS_EMBED}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
@@ -215,7 +218,7 @@ export default function About() {
 
         <section className="kst_ab_pillars_sec">
           <div className="kst_ab_sec_head">
-            <h2>Khyber Shinwari Kyun Khaas Hai?</h2>
+            <h2>Raees Khan Khyber Shinwari Tikka Kyun Khaas Hai?</h2>
             <p>Saaf niyat, taaza gosht aur asli koylay ki aag.</p>
           </div>
           <div className="kst_ab_pillars_grid">

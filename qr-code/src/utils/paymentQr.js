@@ -223,3 +223,84 @@ export const generateQrDataUrl = (text, width = 220) =>
     errorCorrectionLevel: 'M',
     color: { dark: '#1D1A17', light: '#FFFFFF' },
   });
+
+export const createBrandedPaymentQrPng = async ({
+  qrPayloadText,
+  storeName = 'Raees Khan Khyber Shinwari Tikka',
+  bankLabel = 'Online Payment',
+  accountTitle = '',
+  accountNumber = '',
+  amount = 0,
+  orderCode = '',
+  compatHint = '',
+}) => {
+  const qrCanvas = document.createElement('canvas');
+  await QRCode.toCanvas(qrCanvas, String(qrPayloadText || ''), {
+    width: 320,
+    margin: 2,
+    errorCorrectionLevel: 'M',
+    color: { dark: '#1D1A17', light: '#FFFFFF' },
+  });
+
+  const width = 520;
+  const height = 630;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return qrCanvas.toDataURL('image/png');
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = '#1D1A17';
+  ctx.fillRect(0, 0, width, 114);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 18px system-ui, -apple-system, sans-serif';
+  ctx.fillText(storeName.toUpperCase(), width / 2, 44, width - 44);
+
+  ctx.fillStyle = '#FCA5A5';
+  ctx.font = '700 14.5px system-ui, -apple-system, sans-serif';
+  ctx.fillText(
+    `Scan & Pay via ${bankLabel}${orderCode ? ` · #${orderCode}` : ''}`,
+    width / 2,
+    72,
+    width - 44
+  );
+
+  if (compatHint) {
+    ctx.fillStyle = '#D4D4D8';
+    ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+    ctx.fillText(compatHint, width / 2, 96, width - 44);
+  }
+
+  ctx.strokeStyle = '#E4DCD2';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(96, 136, 328, 328);
+  ctx.drawImage(qrCanvas, 100, 140, 320, 320);
+
+  let y = 508;
+  if (Number(amount) > 0) {
+    ctx.fillStyle = '#15803D';
+    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`Rs. ${Number(amount).toLocaleString()}`, width / 2, y);
+    y += 34;
+  }
+
+  if (accountTitle) {
+    ctx.fillStyle = '#1D1A17';
+    ctx.font = '800 17px system-ui, -apple-system, sans-serif';
+    ctx.fillText(String(accountTitle).toUpperCase(), width / 2, y, width - 44);
+    y += 24;
+  }
+
+  if (accountNumber) {
+    ctx.fillStyle = '#52525B';
+    ctx.font = '700 14.5px system-ui, -apple-system, sans-serif';
+    ctx.fillText(String(accountNumber), width / 2, y, width - 44);
+  }
+
+  return canvas.toDataURL('image/png');
+};

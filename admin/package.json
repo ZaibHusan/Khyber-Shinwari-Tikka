@@ -2,7 +2,7 @@
   "name": "khyber-shinwari-tikka-admin",
   "private": true,
   "version": "0.1.0",
-  "description": "Admin management dashboard for Khyber Shinwari Tikka",
+  "description": "Admin management dashboard for Raees Khan Khyber Shinwari Tikka",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -96,14 +96,14 @@ app.use(cookieParser());
 app.get('/', (req, res) => {
   res.json({
     success: true,
-    message: "Khyber Shinwari Tikka API is running successfully 🍖"
+    message: "Raees Khan Khyber Shinwari Tikka API is running successfully 🍖"
   });
 });
 
 app.get('/health', (req, res) => {
   res.json({
     success: true,
-    message: "Khyber Shinwari Tikka API is healthy 🍖"
+    message: "Raees Khan Khyber Shinwari Tikka API is healthy 🍖"
   });
 });
 

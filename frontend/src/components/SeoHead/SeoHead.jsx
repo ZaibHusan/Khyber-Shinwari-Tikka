@@ -35,11 +35,11 @@ export default function SeoHead({
     ? title.includes(SITE_NAME)
       ? title
       : `${title} | ${SITE_NAME}`
-    : `${SITE_NAME} Peshawar | Mutton Karahi, Tikka, Gunderii & Kabli Pulao`;
+    : `${SITE_NAME} Peshawar | Mutton Karahi, Tikka & Kabli Pulao`;
 
   const cleanDesc =
     description ||
-    'Order authentic Mutton Shinwari Karahi, Mutton Tikka, Mutton Gunderii, Chicken Badami, Chicken BBQ & Kabli Pulao from Khyber Shinwari Tikka on University Road, Peshawar.';
+    'Order authentic Mutton Shinwari Karahi, Mutton Tikka, Mutton Gunderii, Chicken Badami, Chicken BBQ & Kabli Pulao from Raees Khan Khyber Shinwari Tikka at Shakeel Plaza, University Road (Opposite Islamia College), Peshawar.';
 
   const canonicalUrl = toAbsoluteUrl(canonicalPath);
   const absImage = toAbsoluteUrl(image);
@@ -61,6 +61,10 @@ export default function SeoHead({
 
     upsertLink('canonical', canonicalUrl);
 
+    upsertMeta('meta[property="og:site_name"]', {
+      property: 'og:site_name',
+      content: SITE_NAME,
+    });
     upsertMeta('meta[property="og:title"]', {
       property: 'og:title',
       content: fullTitle,

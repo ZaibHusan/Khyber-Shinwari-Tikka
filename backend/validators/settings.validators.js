@@ -64,6 +64,7 @@ const kpraSettingsSchema = z.object({
 });
 
 export const updateSettingsSchema = z.object({
+  restaurantName: z.string().trim().max(120).optional(),
   isStoreOpen: z.boolean().optional(),
   closedMessage: z.string().trim().max(250).optional(),
 

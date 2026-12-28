@@ -9,6 +9,15 @@ import {
 import { isMailerConfigured } from '../config/mailer.js';
 
 const BANNER_FOLDER = 'khyber-shinwari/banners';
+const DEFAULT_RESTAURANT_NAME = 'Raees Khan Khyber Shinwari Tikka';
+
+export const resolveRestaurantName = (settings) => {
+  const raw = String(settings?.restaurantName || '').trim();
+  if (!raw || raw === 'Khyber Shinwari Tikka') {
+    return DEFAULT_RESTAURANT_NAME;
+  }
+  return raw;
+};
 
 const generateVisitCode = (exclude = '') => {
   for (let i = 0; i < 8; i += 1) {
@@ -25,6 +34,10 @@ export const getOrCreateSettings = async () => {
     settings = await StoreSettings.create({ singletonKey: 'MAIN_STORE' });
   }
   let dirty = false;
+  if (!settings.restaurantName || settings.restaurantName === 'Khyber Shinwari Tikka') {
+    settings.restaurantName = DEFAULT_RESTAURANT_NAME;
+    dirty = true;
+  }
   for (const tbl of settings.tables || []) {
     if (!/^\d{4}$/.test(String(tbl.visitCode || ''))) {
       tbl.visitCode = generateVisitCode();
@@ -75,6 +88,7 @@ export const getPublicSettingsService = async () => {
   const settings = await getOrCreateSettings();
 
   return {
+    restaurantName: resolveRestaurantName(settings),
     isAcceptingOrders: isStoreCurrentlyOpen(settings),
     isStoreOpen: settings.isStoreOpen,
     closedMessage: settings.closedMessage,
@@ -117,6 +131,7 @@ const formatAdminSettingsResponse = (settings) => {
 
   return {
     ...raw,
+    restaurantName: resolveRestaurantName(raw),
     smtpConfigured: isMailerConfigured(),
     enableWebsiteOrder: raw.enableWebsiteOrder !== false,
     enableWhatsappOrder: raw.enableWhatsappOrder !== false,

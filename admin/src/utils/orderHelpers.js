@@ -194,7 +194,7 @@ export const buildWhatsAppUrl = (order, customStatus = null) => {
 
     body = [
       `Assalam-o-Alaikum ${name}! 👋`,
-      `🧾 *KHYBER SHINWARI TIKKA — ORDER BILL*`,
+      `🧾 *RAEES KHAN KHYBER SHINWARI TIKKA — ORDER BILL*`,
       `🔖 Order: *#${code}* · ${typeLabel}${timeStr ? `\n⏰ Time: ${timeStr}` : ''}`,
       '',
       `🍽️ *Items:*`,
@@ -208,7 +208,7 @@ export const buildWhatsAppUrl = (order, customStatus = null) => {
   } else if (status === 'confirmed' || status === 'preparing') {
     const trackUrl = `https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
     body = [
-      `👨‍🍳 *Khyber Shinwari Tikka — Order #${code}*`,
+      `👨‍🍳 *Raees Khan Khyber Shinwari Tikka — Order #${code}*`,
       `We have processed your order and sent it to our kitchen.`,
       `🔗 Track your order here: ${trackUrl}`,
     ].join('\n');
@@ -216,25 +216,25 @@ export const buildWhatsAppUrl = (order, customStatus = null) => {
     const trackUrl = `https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
     body =
       order.orderType === 'delivery'
-        ? `🛵 *Khyber Shinwari Tikka — Order #${code}*\nYour parcel is on the way! Please be ready — the rider will soon deliver it to you. (💰 Total: Rs. ${total})\n🔗 Track your order here: ${trackUrl}`
-        : `📦 *Khyber Shinwari Tikka — Order #${code}*\nYour order is ready for pickup at our counter! (💰 Total: Rs. ${total})\n🔗 View your order here: ${trackUrl}`;
+        ? `🛵 *Raees Khan Khyber Shinwari Tikka — Order #${code}*\nYour parcel is on the way! Please be ready — the rider will soon deliver it to you. (💰 Total: Rs. ${total})\n🔗 Track your order here: ${trackUrl}`
+        : `📦 *Raees Khan Khyber Shinwari Tikka — Order #${code}*\nYour order is ready for pickup at our counter! (💰 Total: Rs. ${total})\n🔗 View your order here: ${trackUrl}`;
   } else if (status === 'delivered') {
     const kpraTag =
       order.kpra?.syncStatus === 'synced' && order.kpra?.invoiceNo
         ? ` · KPRA Inv: ${order.kpra.invoiceNo}`
         : '';
     body = [
-      `✅ *Khyber Shinwari Tikka — Order #${code}*`,
+      `✅ *Raees Khan Khyber Shinwari Tikka — Order #${code}*`,
       `Thank you ${name}! Your order has been delivered (💰 Rs. ${total}${kpraTag}).`,
       `⭐ Please share your review — and don't forget to reorder anytime at:`,
       `🔗 https://shinwaritikka.com`,
     ].join('\n');
   } else if (status === 'cancelled') {
-    body = `❌ *Khyber Shinwari Tikka — Order #${code}*\nYour order has been cancelled.${
+    body = `❌ *Raees Khan Khyber Shinwari Tikka — Order #${code}*\nYour order has been cancelled.${
       order.cancelReason ? ` Reason: ${order.cancelReason}.` : ''
     }\n🔗 Visit our menu anytime at: https://shinwaritikka.com`;
   } else {
-    body = `📌 *Khyber Shinwari Tikka — Order #${code}*\nOrder status: ${
+    body = `📌 *Raees Khan Khyber Shinwari Tikka — Order #${code}*\nOrder status: ${
       STATUS_LABELS[status] || status
     } (💰 Total: Rs. ${total}).\n🔗 Track your order here: https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
   }
@@ -250,19 +250,19 @@ export const buildSmsUrl = (order) => {
   const total = Number(order.totalAmount || 0).toLocaleString();
   const trackUrl = `https://shinwaritikka.com/profile?order=${encodeURIComponent(code)}`;
   const textByStatus = {
-    pending: `Khyber Shinwari Tikka: Order #${code} received (Total Rs. ${total}). Track your order here: ${trackUrl}`,
-    confirmed: `Khyber Shinwari Tikka: We have processed your order #${code}. Track here: ${trackUrl}`,
-    preparing: `Khyber Shinwari Tikka: We have processed your order #${code}. Track here: ${trackUrl}`,
+    pending: `Raees Khan Khyber Shinwari Tikka: Order #${code} received (Total Rs. ${total}). Track your order here: ${trackUrl}`,
+    confirmed: `Raees Khan Khyber Shinwari Tikka: We have processed your order #${code}. Track here: ${trackUrl}`,
+    preparing: `Raees Khan Khyber Shinwari Tikka: We have processed your order #${code}. Track here: ${trackUrl}`,
     out_for_delivery:
       order.orderType === 'delivery'
-        ? `Khyber Shinwari Tikka: Order #${code} (Rs. ${total}) is on the way! Please be ready. Track here: ${trackUrl}`
-        : `Khyber Shinwari Tikka: Order #${code} (Rs. ${total}) is ready for pickup. Details: ${trackUrl}`,
-    delivered: `Khyber Shinwari Tikka: Thank you! Order #${code} delivered. Reorder anytime at https://shinwaritikka.com`,
-    cancelled: `Khyber Shinwari Tikka: Order #${code} has been cancelled.`,
+        ? `Raees Khan Khyber Shinwari Tikka: Order #${code} (Rs. ${total}) is on the way! Please be ready. Track here: ${trackUrl}`
+        : `Raees Khan Khyber Shinwari Tikka: Order #${code} (Rs. ${total}) is ready for pickup. Details: ${trackUrl}`,
+    delivered: `Raees Khan Khyber Shinwari Tikka: Thank you! Order #${code} delivered. Reorder anytime at https://shinwaritikka.com`,
+    cancelled: `Raees Khan Khyber Shinwari Tikka: Order #${code} has been cancelled.`,
   };
   const text =
     textByStatus[order.status] ||
-    `Khyber Shinwari Tikka: Order #${code} (Rs. ${total}) is ${
+    `Raees Khan Khyber Shinwari Tikka: Order #${code} (Rs. ${total}) is ${
       STATUS_LABELS[order.status] || order.status
     }.`;
   return `sms:${digits}?body=${encodeURIComponent(text)}`;
@@ -453,7 +453,7 @@ export const buildAdminWhatsAppOrderUrl = (order, adminPhone = '03339585884') =>
   const sections = [
     [
       `🔔 *${heading}*`,
-      '*Khyber Shinwari Tikka*',
+      '*Raees Khan Khyber Shinwari Tikka*',
       '━━━━━━━━━━━━━━━━━━━━',
       '',
       `*Order:* #${order?.orderCode || ''}`,

@@ -362,7 +362,7 @@ const wrapCanvasLines = (ctx, text, maxWidth) => {
  */
 export const createPaymentPosterDataUrl = async ({
   qrPayloadText,
-  storeName = 'Khyber Shinwari Tikka',
+  storeName = 'Raees Khan Khyber Shinwari Tikka',
   bankLabel = 'Easypaisa',
   accountTitle = '',
   accountNumber = '',
@@ -398,8 +398,8 @@ export const createPaymentPosterDataUrl = async ({
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText(storeName.toUpperCase(), width / 2, 46);
+  ctx.font = '800 18px system-ui, -apple-system, sans-serif';
+  ctx.fillText(storeName.toUpperCase(), width / 2, 46, width - 48);
 
   ctx.fillStyle = '#FCA5A5';
   ctx.font = '700 15px system-ui, -apple-system, sans-serif';

@@ -1,6 +1,6 @@
-# Khyber Shinwari Tikka — Admin Dashboard
+# Raees Khan Khyber Shinwari Tikka — Admin Dashboard
 
-This is the administrative control panel for **Khyber Shinwari Tikka**. It provides the restaurant owner and staff with tools to manage daily operations, including incoming orders, menu categories, dishes, modifiers, and deals.
+This is the administrative control panel for **Raees Khan Khyber Shinwari Tikka**. It provides the restaurant owner and staff with tools to manage daily operations, including incoming orders, menu categories, dishes, modifiers, and deals.
 
 ## Features
 - **Secure Authentication:** Cookie-based JWT authentication with protected routes.

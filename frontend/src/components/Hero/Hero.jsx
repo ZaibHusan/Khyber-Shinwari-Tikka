@@ -7,17 +7,17 @@ const FALLBACK_BANNERS = [
   {
     id: 'fallback-1',
     image: '/images/shinwari-dera-banner.jpg',
-    alt: 'Khyber Shinwari Tikka Traditional Dera & Charcoal Kitchen',
+    alt: 'Raees Khan Khyber Shinwari Tikka Traditional Dera & Charcoal Kitchen Peshawar',
   },
   {
     id: 'fallback-2',
     image: '/images/shinwari-karahi-feast.jpg',
-    alt: 'Authentic Peshawari Shinwari Mutton Karahi Feast',
+    alt: 'Authentic Peshawari Shinwari Mutton Karahi Feast at Raees Khan Khyber Shinwari Tikka',
   },
   {
     id: 'fallback-3',
     image: '/images/hero-1.jpg',
-    alt: 'Khyber Shinwari Tikka Special Platter',
+    alt: 'Raees Khan Khyber Shinwari Tikka Special Platter',
   },
   {
     id: 'fallback-4',
@@ -40,7 +40,7 @@ export default function Hero() {
       ? settingsBanners.map((b, idx) => ({
           id: b._id || `banner-${idx}`,
           image: b.url,
-          alt: b.title || 'Khyber Shinwari Tikka Promotion',
+          alt: b.title || 'Raees Khan Khyber Shinwari Tikka Promotion',
         }))
       : FALLBACK_BANNERS;
 

@@ -27,8 +27,8 @@ export default function PageHeader({
 
         <div className="ph-right-col">
           {showLogo && (
-            <div className="ph-logo-badge" title="Khyber Shinwari Tikka">
-              <img src="/images/logo.png" alt="Khyber Shinwari Tikka" />
+            <div className="ph-logo-badge" title="Raees Khan Khyber Shinwari Tikka">
+              <img src="/images/logo.png" alt="Raees Khan Khyber Shinwari Tikka" />
             </div>
           )}
           {actions && <div className="ph-actions-row">{actions}</div>}

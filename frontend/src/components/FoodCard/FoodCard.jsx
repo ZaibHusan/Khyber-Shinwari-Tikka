@@ -27,7 +27,7 @@ export default function FoodCard({ product, onAdd, onSelect }) {
         )}
         <img
           src={product.image}
-          alt={`${product.title} — Khyber Shinwari Tikka Peshawar`}
+          alt={`${product.title} — Raees Khan Khyber Shinwari Tikka Peshawar`}
           className="nandos_card_img"
           loading="lazy"
           onError={(e) => {

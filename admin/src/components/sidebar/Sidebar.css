@@ -112,12 +112,12 @@
 
 .brand-text strong {
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 15px;
+  font-size: 13px;
+  line-height: 1.22;
   font-weight: 700;
   color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .brand-text small {
@@ -282,12 +282,12 @@
 }
 
 .restaurant-card-title strong {
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 1.22;
   font-weight: 700;
   color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .restaurant-card-title small {
@@ -533,7 +533,7 @@
   }
 
   .brand-text strong {
-    font-size: 14px;
+    font-size: 12px;
   }
 }
 

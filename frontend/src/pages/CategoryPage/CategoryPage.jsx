@@ -37,7 +37,7 @@ export default function CategoryPage() {
         kind: 'deals',
         name: 'Special Deals & Family Bundles',
         description:
-          'Save on value combos, Mutton Shinwari Karahi deals, and family BBQ bundles in Peshawar.',
+          'Save on value combos, Mutton Shinwari Karahi deals, and family BBQ bundles at Raees Khan Khyber Shinwari Tikka on University Road, Peshawar.',
         image: deals[0]?.image?.url || '/images/shinwari-karahi-feast.jpg',
         items: deals.map((deal) => {
           const dealPrice = Number(deal.price || 0);
@@ -62,7 +62,7 @@ export default function CategoryPage() {
         kind: 'drinks',
         name: 'Fresh Drinks & Peshawari Qehwa',
         description:
-          'Peshawari Green Qehwa, chilled Lassi, mineral water, and soft drinks delivered cold.',
+          'Peshawari Green Qehwa, chilled Lassi, mineral water, and soft drinks from Raees Khan Khyber Shinwari Tikka Peshawar.',
         image: drinks[0]?.image?.url || '/images/dish-pulao.jpg',
         items: drinks.map((drink) => {
           const startPrice = Number(
@@ -118,7 +118,7 @@ export default function CategoryPage() {
       name: cat.name,
       description:
         cat.description ||
-        `Order ${cat.name} fresh from Khyber Shinwari Tikka in Peshawar.`,
+        `Order ${cat.name} fresh from Raees Khan Khyber Shinwari Tikka at Shakeel Plaza, University Road, Peshawar.`,
       image: cat.image?.url || catItems[0]?.image || '/images/dish-karahi.jpg',
       items: catItems,
     };
@@ -132,7 +132,7 @@ export default function CategoryPage() {
     return (
       <NotFound
         title="Category Not Found"
-        message="This menu category could not be found. Browse our full Khyber Shinwari Tikka menu instead."
+        message="This menu category could not be found. Browse our full Raees Khan Khyber Shinwari Tikka menu instead."
       />
     );
   }

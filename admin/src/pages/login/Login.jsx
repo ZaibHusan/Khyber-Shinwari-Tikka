@@ -58,7 +58,7 @@ export default function Login() {
             <a href="/" className="ks-login__brand">
               <img
                 src="/images/logo.png"
-                alt="Khyber Shinwari Tikka Shop"
+                alt="Raees Khan Khyber Shinwari Tikka"
                 className="ks-login__brand-logo"
               />
             </a>
@@ -143,7 +143,7 @@ export default function Login() {
           </div>
 
           <footer className="ks-login__footer">
-            © {new Date().getFullYear()} Khyber Shinwari
+            © {new Date().getFullYear()} Raees Khan Khyber Shinwari Tikka
           </footer>
         </section>
 
@@ -151,7 +151,7 @@ export default function Login() {
         <section className="ks-login__visual">
           <img
             src="/restaurant-owner.png"
-            alt="Khyber Shinwari restaurant owner"
+            alt="Raees Khan — Raees Khan Khyber Shinwari Tikka"
             className="ks-login__photo"
             draggable="false"
           />
@@ -161,9 +161,9 @@ export default function Login() {
               Hospitality,<br />served with pride.
             </p>
             <div className="ks-login__signature">
-              <span className="ks-login__signature-mark">KS</span>
+              <span className="ks-login__signature-mark">RK</span>
               <div>
-                <p className="ks-login__signature-name">Khyber Shinwari</p>
+                <p className="ks-login__signature-name">Raees Khan Khyber Shinwari Tikka</p>
                 <p className="ks-login__signature-role">Restaurant Management</p>
               </div>
             </div>

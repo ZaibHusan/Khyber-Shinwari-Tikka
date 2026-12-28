@@ -46,29 +46,29 @@ export default function Home() {
   const faqs = useMemo(
     () => [
       {
-        q: 'What are the most popular meat & Shinwari dishes at Khyber Shinwari Tikka Peshawar?',
-        a: 'Our signature dishes include Mutton Shinwari Karahi, Mutton Tikka, Mutton Pyaz Karahi, Mutton Gunderii, Chicken Karahi, Chicken Bar BQ, Chicken Badami, and authentic Kabli Pulao.',
+        q: 'What are the most popular meat & Shinwari dishes at Raees Khan Khyber Shinwari Tikka Peshawar?',
+        a: 'At Raees Khan Khyber Shinwari Tikka (Raees Khan Shinwari), our signature dishes include Mutton Shinwari Karahi, Mutton Tikka, Mutton Pyaz Karahi, Mutton Gunderii, Chicken Karahi, Chicken Bar BQ, Chicken Badami, and authentic Kabli Pulao.',
       },
       {
-        q: 'Which areas in Peshawar does Khyber Shinwari Tikka deliver to?',
+        q: 'Which areas in Peshawar does Raees Khan Khyber Shinwari Tikka deliver to?',
         a:
           activeZones.length > 0
-            ? `We currently deliver hot across ${activeZones.join(', ')} in Peshawar, and also offer executive & family dine-in and self pick-up at Shakeel Plaza, University Road.`
-            : 'We deliver across major areas of Peshawar and also offer executive & family dine-in and self pick-up at Shakeel Plaza, University Road, opposite Islamia College.',
+            ? `Raees Khan Khyber Shinwari Tikka delivers hot across ${activeZones.join(', ')} in Peshawar, and also offers executive & family dine-in and self pick-up at Shakeel Plaza, University Road, Opposite Islamia College.`
+            : 'Raees Khan Khyber Shinwari Tikka delivers across major areas of Peshawar and offers executive & family dine-in and self pick-up at Shakeel Plaza, University Road, Opposite Islamia College.',
       },
       {
-        q: 'What are the opening and closing hours of Khyber Shinwari Tikka?',
-        a: `Our kitchen operates ${hoursLabel} (Pakistan Standard Time).`,
+        q: 'What are the opening and closing hours of Raees Khan Khyber Shinwari Tikka?',
+        a: `Our University Road Peshawar kitchen at Raees Khan Khyber Shinwari Tikka operates ${hoursLabel} (Pakistan Standard Time).`,
       },
       {
-        q: 'Is all meat served at Khyber Shinwari Tikka 100% fresh Zabiha Halal?',
-        a: 'Yes, all mutton and chicken karahi, tikka, gunderii, and BBQ dishes are prepared daily with fresh Zabiha Halal meat cooked to order over charcoal.',
+        q: 'Is all meat served at Raees Khan Khyber Shinwari Tikka 100% fresh Zabiha Halal?',
+        a: 'Yes, all Mutton Karahi, Shinwari Tikka, Gunderii, Kabli Pulao, and BBQ dishes at Raees Khan Khyber Shinwari Tikka are prepared daily with 100% fresh Zabiha Halal meat cooked to order over charcoal.',
       },
       {
         q: 'What payment methods are accepted for online and dine-in orders?',
         a: `We accept ${
           settings?.codEnabled !== false ? 'Cash on Delivery (COD), ' : ''
-        }Easypaisa, JazzCash, Bank Transfer (IBFT), and Card at our restaurant.`,
+        }Easypaisa, JazzCash, Bank Transfer (IBFT), and Card at Raees Khan Khyber Shinwari Tikka.`,
       },
     ],
     [activeZones, hoursLabel, settings?.codEnabled]
@@ -77,8 +77,8 @@ export default function Home() {
   return (
     <div className="home">
       <SeoHead
-        title="Khyber Shinwari Tikka Peshawar | Mutton Karahi, Tikka, Gunderii & Kabli Pulao"
-        description="Authentic Mutton Shinwari Karahi, Mutton Tikka, Mutton Pyaz Karahi, Mutton Gunderii, Chicken Bar BQ, Chicken Badami & Kabli Pulao at Shakeel Plaza, University Road, Peshawar. Order online or dine in."
+        title="Raees Khan Khyber Shinwari Tikka Peshawar | Mutton Karahi, Tikka & Kabli Pulao"
+        description="Raees Khan Khyber Shinwari Tikka (Khyber Shinwari Tikka) at Shakeel Plaza, University Road, Opposite Islamia College, Peshawar. Authentic Mutton Karahi Peshawar, Shinwari Tikka, Mutton Gunderii, Chicken BBQ & Kabli Pulao. Order online or dine in."
         canonicalPath="/"
         schemas={[
           buildRestaurantSchema(settings),
@@ -111,13 +111,14 @@ export default function Home() {
       <section className="kst_home_seo_band" aria-label="Restaurant information and FAQs">
         <div className="kst_home_seo_inner">
           <div className="kst_home_seo_intro">
-            <h1>Khyber Shinwari Tikka Peshawar — Mutton Karahi, Tikka, Gunderii &amp; Kabli Pulao</h1>
+            <h1>Raees Khan Khyber Shinwari Tikka Peshawar — Mutton Karahi, Tikka &amp; Kabli Pulao</h1>
             <p>
-              Located at {DEFAULT_ADDRESS}, Khyber Shinwari Tikka is a premier meat &amp;
-              Shinwari dining destination for professionals and families in Peshawar — serving
-              fresh Mutton Shinwari Karahi, Mutton Tikka, Mutton Pyaz Karahi, Mutton Gunderii,
-              Chicken Karahi, Chicken Bar BQ, Chicken Badami, and Kabli Pulao ({hoursLabel} · Tel:{' '}
-              <a href={`tel:${phone}`}>{phone}</a>).
+              Located at {DEFAULT_ADDRESS}, <strong>Raees Khan Khyber Shinwari Tikka</strong>{' '}
+              (widely known across Shinwari Peshawar as Raees Khan Shinwari and Khyber Shinwari
+              Tikka) is a premier meat &amp; charcoal dining destination on University Road
+              Peshawar — serving fresh Mutton Karahi Peshawar, Mutton Shinwari Tikka, Mutton Pyaz
+              Karahi, Mutton Gunderii, Chicken Karahi, Chicken Bar BQ, Chicken Badami, and Kabli
+              Pulao ({hoursLabel} · Tel: <a href={`tel:${phone}`}>{phone}</a>).
             </p>
             {categories.length > 0 && (
               <nav className="kst_home_seo_links" aria-label="Menu categories">

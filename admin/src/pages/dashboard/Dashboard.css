@@ -1923,8 +1923,9 @@
 .dash-qr-brand {
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 1px;
+  letter-spacing: 0.6px;
   color: #252321;
+  text-align: center;
 }
 
 .dash-qr-table-pill {

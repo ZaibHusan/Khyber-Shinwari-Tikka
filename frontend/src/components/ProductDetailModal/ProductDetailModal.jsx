@@ -144,7 +144,7 @@ export default function ProductDetailModal({ product, onClose, onConfirmAdd }) {
   };
 
   const shareUrl = toAbsoluteUrl(getItemSeoPath(product));
-  const shareText = `Check out ${product.title} (Rs. ${unitItemPrice.toLocaleString()}) at Khyber Shinwari Tikka!`;
+  const shareText = `Check out ${product.title} (Rs. ${unitItemPrice.toLocaleString()}) at Raees Khan Khyber Shinwari Tikka!`;
 
   const handleCopyLink = async () => {
     try {

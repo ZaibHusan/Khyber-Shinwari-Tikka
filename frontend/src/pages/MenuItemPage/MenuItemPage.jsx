@@ -107,7 +107,7 @@ export default function MenuItemPage({ mode = 'product' }) {
     return (
       <NotFound
         title="Dish Not Found"
-        message="This menu item is no longer available. Explore our fresh Shinwari Karahi, Tikka, and family deals."
+        message="This menu item is no longer available. Explore our fresh Shinwari Karahi, Tikka, Kabli Pulao, and family deals at Raees Khan Khyber Shinwari Tikka."
       />
     );
   }
@@ -170,7 +170,7 @@ export default function MenuItemPage({ mode = 'product' }) {
 
   const seoDescription =
     raw.description?.trim() ||
-    `Order ${raw.name} fresh from Khyber Shinwari Tikka Peshawar starting at Rs. ${basePrice.toLocaleString()}. Available for delivery across Peshawar and self pick-up.`;
+    `Order ${raw.name} fresh from Raees Khan Khyber Shinwari Tikka (University Road, Peshawar) starting at Rs. ${basePrice.toLocaleString()}. Available for dine-in, self pick-up, and delivery across Peshawar.`;
 
   const relatedItems = (
     itemType === 'deal'
@@ -325,7 +325,7 @@ export default function MenuItemPage({ mode = 'product' }) {
           <div className="kst_item_media">
             <img
               src={itemImage}
-              alt={`${raw.name} — Khyber Shinwari Tikka Peshawar`}
+              alt={`${raw.name} — Raees Khan Khyber Shinwari Tikka Peshawar`}
               loading="eager"
               fetchPriority="high"
             />

@@ -304,13 +304,13 @@ export default function MenuSection({ onSectionVisible }) {
         0
       );
       return [
-        'Assalam-o-Alaikum Khyber Shinwari Tikka!',
+        'Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka!',
         'I need assistance with my order:',
         cartSummary,
         `Items Total: Rs. ${subtotal.toLocaleString()}${selectedArea ? ` · Area: ${selectedArea}` : ''}`,
       ].join('\n');
     }
-    return `Assalam-o-Alaikum Khyber Shinwari Tikka! I am browsing your menu on shinwaritikka.com${
+    return `Assalam-o-Alaikum Raees Khan Khyber Shinwari Tikka! I am browsing your menu on shinwaritikka.com${
       selectedArea ? ` (Area: ${selectedArea})` : ''
     } and want help placing an order.`;
   }, [cartItems, selectedArea]);

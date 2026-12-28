@@ -124,7 +124,7 @@ export function buildCustomerWhatsappOrderUrl(order, restaurantWhatsapp = '') {
   const sections = [
     [
       `🔔 *${heading}*`,
-      '*Khyber Shinwari Tikka*',
+      '*Raees Khan Khyber Shinwari Tikka*',
       '━━━━━━━━━━━━━━━━━━━━',
       '',
       `*Order:* #${order?.orderCode || ''}`,
@@ -175,7 +175,7 @@ export function buildCustomerOrderInquiryUrl(order, restaurantWhatsapp = '') {
   const total = Number(order?.totalAmount || 0).toLocaleString();
 
   const lines = [
-    'Assalam-o-Alaikum *Khyber Shinwari Tikka*!',
+    'Assalam-o-Alaikum *Raees Khan Khyber Shinwari Tikka*!',
     '',
     `*Order:* #${code}`,
     `*Status:* ${statusLabel}`,

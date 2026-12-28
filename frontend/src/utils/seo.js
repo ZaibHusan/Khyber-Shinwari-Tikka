@@ -1,10 +1,18 @@
-export const SITE_NAME = 'Khyber Shinwari Tikka';
+export const SITE_NAME = 'Raees Khan Khyber Shinwari Tikka';
+export const SITE_ALTERNATE_NAMES = [
+  'Khyber Shinwari Tikka',
+  'Raees Khan Shinwari',
+  'Shinwari Tikka',
+  'Khyber Shinwari Peshawar',
+];
 export const DEFAULT_CITY = 'Peshawar';
 export const DEFAULT_REGION = 'Khyber Pakhtunkhwa';
 export const DEFAULT_COUNTRY = 'PK';
+export const DEFAULT_STREET_ADDRESS =
+  'Shakeel Plaza, University Rd, Opposite Islamia College, Wahidabad, Rahat Abad';
 export const DEFAULT_ADDRESS =
   'Shakeel Plaza, University Rd, Opposite Islamia College, Wahidabad, Rahat Abad, Peshawar, 25000';
-export const DEFAULT_PHONE = '+92 333 9585884';
+export const DEFAULT_PHONE = '+92-333-9585884';
 export const DEFAULT_IMAGE = '/images/shinwari-karahi-feast.jpg';
 
 export function getSiteOrigin() {
@@ -102,6 +110,9 @@ export function buildRestaurantSchema(settings) {
     '@type': ['Restaurant', 'LocalBusiness'],
     '@id': `${origin}/#restaurant`,
     name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
+    description:
+      'Raees Khan Khyber Shinwari Tikka on University Road, Opposite Islamia College (Shakeel Plaza), Peshawar — authentic Mutton Karahi Peshawar, Shinwari Tikka, Mutton Gunderii, Chicken BBQ & Kabli Pulao.',
     url: origin,
     image: toAbsoluteUrl(DEFAULT_IMAGE),
     logo: toAbsoluteUrl('/images/logo.png'),
@@ -118,7 +129,7 @@ export function buildRestaurantSchema(settings) {
     ],
     address: {
       '@type': 'PostalAddress',
-      streetAddress: DEFAULT_ADDRESS,
+      streetAddress: DEFAULT_STREET_ADDRESS,
       addressLocality: DEFAULT_CITY,
       addressRegion: DEFAULT_REGION,
       postalCode: '25000',
@@ -158,6 +169,7 @@ export function buildWebSiteSchema() {
     '@type': 'WebSite',
     '@id': `${origin}/#website`,
     name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
     url: origin,
     potentialAction: {
       '@type': 'SearchAction',
@@ -198,7 +210,7 @@ export function buildMenuItemSchema({
     name,
     description:
       description ||
-      `Order ${name} fresh from Khyber Shinwari Tikka in Peshawar.`,
+      `Order ${name} fresh from ${SITE_NAME} on University Road, Peshawar.`,
     image: absImage,
     url: absUrl,
     suitableForDiet: 'https://schema.org/HalalDiet',

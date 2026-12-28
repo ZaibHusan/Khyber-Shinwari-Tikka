@@ -580,7 +580,7 @@ export default function Settings() {
                             <label>Account Title</label>
                             <input
                               type="text"
-                              placeholder="e.g. Khyber Shinwari Tikka"
+                              placeholder="e.g. Raees Khan Khyber Shinwari Tikka"
                               value={acc.accountTitle}
                               onChange={(e) =>
                                 updatePaymentAccount(idx, 'accountTitle', e.target.value)

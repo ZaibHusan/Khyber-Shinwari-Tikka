@@ -36,7 +36,7 @@ export async function deliverMail({ to, subject, text, html }) {
   }
 
   const mail = {
-    from: { name: 'Khyber Shinwari Tikka', address: user },
+    from: { name: 'Raees Khan Khyber Shinwari Tikka', address: user },
     to,
     subject,
     text,
