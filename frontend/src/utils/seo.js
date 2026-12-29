@@ -98,6 +98,13 @@ export function buildOpeningHoursSpec(businessHours) {
   ];
 }
 
+export function humanizeSlug(slug = '') {
+  return String(slug || '')
+    .replace(/[-_]+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
 export function buildRestaurantSchema(settings) {
   const origin = getSiteOrigin();
   const phone = settings?.phone || DEFAULT_PHONE;
@@ -117,7 +124,11 @@ export function buildRestaurantSchema(settings) {
     image: toAbsoluteUrl(DEFAULT_IMAGE),
     logo: toAbsoluteUrl('/images/logo.png'),
     telephone: phone,
+    email: 'shinwaritikka26@gmail.com',
     priceRange: 'PKR 500 - 5000',
+    currenciesAccepted: 'PKR',
+    paymentAccepted:
+      'Cash, Credit Card, Debit Card, Easypaisa, JazzCash, Bank Transfer',
     servesCuisine: [
       'Pakistani',
       'Pashtun',
@@ -143,7 +154,12 @@ export function buildRestaurantSchema(settings) {
     hasMap:
       'https://maps.google.com/maps/search/shakeel%20plaza%2C%20University%20Rd%2C%20opposite%20to%20islamia%20college%2C%20Wahidabad%20Rahat%20Abad%2C%20Peshawar%2C%2025000%2C%20Pakistan/@33.9969,71.4762,17z?hl=en',
     openingHoursSpecification: buildOpeningHoursSpec(settings?.businessHours),
-    hasMenu: `${origin}/#menu`,
+    hasMenu: {
+      '@type': 'Menu',
+      '@id': `${origin}/#menu`,
+      name: `${SITE_NAME} Menu`,
+      url: `${origin}/`,
+    },
     acceptsReservations: false,
     sameAs: [
       'https://web.facebook.com/profile.php?id=100095228325786',
@@ -201,58 +217,79 @@ export function buildMenuItemSchema({
   categoryName = 'Shinwari Menu',
   urlPath = '/',
 }) {
+  const origin = getSiteOrigin();
   const absUrl = toAbsoluteUrl(urlPath);
   const absImage = toAbsoluteUrl(image || DEFAULT_IMAGE);
+  const cleanDescription =
+    description ||
+    `Order ${name} fresh from ${SITE_NAME} on University Road, Peshawar.`;
+  const numericPrice = Number(price || 0);
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'MenuItem',
-    name,
-    description:
-      description ||
-      `Order ${name} fresh from ${SITE_NAME} on University Road, Peshawar.`,
-    image: absImage,
+    '@type': 'Menu',
+    '@id': `${absUrl}#menu-item-view`,
+    name: `${name} — ${SITE_NAME}`,
     url: absUrl,
-    suitableForDiet: 'https://schema.org/HalalDiet',
-    menuAddOn: undefined,
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'PKR',
-      price: Number(price || 0),
-      availability: isAvailable
-        ? 'https://schema.org/InStock'
-        : 'https://schema.org/OutOfStock',
-      url: absUrl,
-      seller: {
-        '@type': 'Restaurant',
-        name: SITE_NAME,
-      },
+    inLanguage: 'en-PK',
+    hasMenuSection: {
+      '@type': 'MenuSection',
+      name: categoryName || 'Shinwari Menu',
+      hasMenuItem: [
+        {
+          '@type': 'MenuItem',
+          '@id': `${absUrl}#menuitem`,
+          name,
+          description: cleanDescription,
+          image: absImage,
+          url: absUrl,
+          suitableForDiet: 'https://schema.org/HalalDiet',
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'PKR',
+            price: numericPrice,
+            availability: isAvailable
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock',
+            url: absUrl,
+            seller: {
+              '@type': 'Restaurant',
+              '@id': `${origin}/#restaurant`,
+              name: SITE_NAME,
+            },
+          },
+        },
+      ],
     },
-    inMenuSection: categoryName
-      ? {
-          '@type': 'MenuSection',
-          name: categoryName,
-        }
-      : undefined,
   };
 }
 
 export function buildCategoryMenuSchema(categoryName, items = [], urlPath = '/') {
+  const absUrl = toAbsoluteUrl(urlPath);
   return {
     '@context': 'https://schema.org',
-    '@type': 'MenuSection',
-    name: categoryName,
-    url: toAbsoluteUrl(urlPath),
-    hasMenuItem: items.slice(0, 30).map((item) => ({
-      '@type': 'MenuItem',
-      name: item.title || item.name,
-      url: toAbsoluteUrl(getItemSeoPath(item)),
-      offers: {
-        '@type': 'Offer',
-        priceCurrency: 'PKR',
-        price: Number(item.priceValue || item.price || 0),
-      },
-    })),
+    '@type': 'Menu',
+    '@id': `${absUrl}#category-menu`,
+    name: `${categoryName} — ${SITE_NAME}`,
+    url: absUrl,
+    hasMenuSection: {
+      '@type': 'MenuSection',
+      name: categoryName,
+      url: absUrl,
+      hasMenuItem: items.slice(0, 30).map((item) => ({
+        '@type': 'MenuItem',
+        name: item.title || item.name,
+        image: toAbsoluteUrl(item.image || DEFAULT_IMAGE),
+        url: toAbsoluteUrl(getItemSeoPath(item)),
+        suitableForDiet: 'https://schema.org/HalalDiet',
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'PKR',
+          price: Number(item.priceValue || item.price || 0),
+          availability: 'https://schema.org/InStock',
+        },
+      })),
+    },
   };
 }
 

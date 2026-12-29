@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { ChevronRight } from 'lucide-react';
@@ -13,20 +13,35 @@ import SeoHead from '../../components/SeoHead/SeoHead';
 import NotFound from '../NotFound/NotFound';
 import { PageRouteSkeleton } from '../../components/Skeleton/Skeleton';
 import { useMenu } from '../../hooks/useMenu';
+import { useSettings } from '../../hooks/useSettings';
 import { addToCart } from '../../redux/cartSlice';
 import {
   buildBreadcrumbSchema,
   buildCategoryMenuSchema,
+  buildRestaurantSchema,
   getCategorySeoPath,
+  humanizeSlug,
   slugifyText,
 } from '../../utils/seo';
+import { trackAddToCart, trackViewItem } from '../../utils/analytics';
 import './CategoryPage.css';
 
 export default function CategoryPage() {
   const { slug } = useParams();
   const dispatch = useDispatch();
-  const { categories, products, deals, drinks, loading, hasFetched } = useMenu();
+  const { categories, products, deals, drinks, error, hasFetched, refetchMenu } = useMenu();
+  const { settings } = useSettings();
   const [selectedProduct, setSelectedProduct] = useState(null);
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    trackViewItem({
+      id: selectedProduct.id,
+      name: selectedProduct.title,
+      category: selectedProduct.itemType || 'Menu',
+      price: selectedProduct.priceValue,
+    });
+  }, [selectedProduct]);
 
   const categoryData = useMemo(() => {
     const target = String(slug || '').toLowerCase();
@@ -124,8 +139,50 @@ export default function CategoryPage() {
     };
   }, [slug, categories, products, deals, drinks]);
 
-  if (loading && !hasFetched) {
-    return <PageRouteSkeleton />;
+  const canonicalPath = `/category/${slug}`;
+  const fallbackName = humanizeSlug(slug) || 'Menu Category';
+
+  if (!hasFetched && !error) {
+    const pendingCrumbs = [
+      { name: 'Home', path: '/' },
+      { name: fallbackName, path: canonicalPath },
+    ];
+    return (
+      <>
+        <SeoHead
+          title={`${fallbackName} Menu & Prices Peshawar`}
+          description={`Order fresh ${fallbackName} from Raees Khan Khyber Shinwari Tikka at Shakeel Plaza, University Road, Peshawar.`}
+          canonicalPath={canonicalPath}
+          schemas={[
+            buildRestaurantSchema(settings),
+            buildBreadcrumbSchema(pendingCrumbs),
+          ]}
+        />
+        <PageRouteSkeleton />
+      </>
+    );
+  }
+
+  if (!hasFetched && error) {
+    return (
+      <div className="kst_cat_page">
+        <SeoHead
+          title={`${fallbackName} Menu & Prices Peshawar`}
+          description={`Order fresh ${fallbackName} from Raees Khan Khyber Shinwari Tikka at Shakeel Plaza, University Road, Peshawar.`}
+          canonicalPath={canonicalPath}
+          schemas={[buildRestaurantSchema(settings)]}
+        />
+        <Navbar />
+        <main className="kst_cat_main" style={{ textAlign: 'center', padding: '48px 16px' }}>
+          <h1>{fallbackName}</h1>
+          <p style={{ margin: '10px 0 18px' }}>{error}</p>
+          <button type="button" className="kst_cat_pill is-active" onClick={refetchMenu}>
+            Retry Loading Menu
+          </button>
+        </main>
+        <Footer />
+      </div>
+    );
   }
 
   if (!categoryData) {
@@ -137,7 +194,6 @@ export default function CategoryPage() {
     );
   }
 
-  const canonicalPath = `/category/${slug}`;
   const crumbs = [
     { name: 'Home', path: '/' },
     { name: categoryData.name, path: canonicalPath },
@@ -167,22 +223,22 @@ export default function CategoryPage() {
         ? firstVar?.size || ''
         : firstVar?.name || '';
 
-    dispatch(
-      addToCart({
-        itemType: cardProduct.itemType,
-        itemId: raw._id,
-        variantId: firstVar?._id,
-        variantName: variantLabel,
-        spiceLevel: '',
-        extras: [],
-        title: variantLabel
-          ? `${cardProduct.title} (${variantLabel})`
-          : cardProduct.title,
-        image: cardProduct.image,
-        priceValue: cardProduct.priceValue,
-        qty: 1,
-      })
-    );
+    const payload = {
+      itemType: cardProduct.itemType,
+      itemId: raw._id,
+      variantId: firstVar?._id,
+      variantName: variantLabel,
+      spiceLevel: '',
+      extras: [],
+      title: variantLabel
+        ? `${cardProduct.title} (${variantLabel})`
+        : cardProduct.title,
+      image: cardProduct.image,
+      priceValue: cardProduct.priceValue,
+      qty: 1,
+    };
+    dispatch(addToCart(payload));
+    trackAddToCart(payload);
   };
 
   return (
@@ -193,6 +249,7 @@ export default function CategoryPage() {
         canonicalPath={canonicalPath}
         image={categoryData.image}
         schemas={[
+          buildRestaurantSchema(settings),
           buildBreadcrumbSchema(crumbs),
           buildCategoryMenuSchema(
             categoryData.name,
@@ -284,7 +341,11 @@ export default function CategoryPage() {
           product={selectedProduct}
           onClose={() => setSelectedProduct(null)}
           onConfirmAdd={(itemsToAdd, note) => {
-            itemsToAdd.forEach((entry) => dispatch(addToCart({ ...entry, note })));
+            itemsToAdd.forEach((entry) => {
+              const item = { ...entry, note };
+              dispatch(addToCart(item));
+              trackAddToCart(item);
+            });
           }}
         />
       )}

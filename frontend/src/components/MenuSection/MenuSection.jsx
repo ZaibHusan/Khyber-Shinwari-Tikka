@@ -7,6 +7,7 @@ import FoodCard from '../FoodCard/FoodCard';
 import DealCard from '../DealCard/DealCard';
 import CartDrawer from '../CartDrawer/CartDrawer';
 import ProductDetailModal from '../ProductDetailModal/ProductDetailModal';
+import { trackAddToCart, trackViewItem } from '../../utils/analytics';
 import './MenuSection.css';
 
 const HIGHLIGHT_COLORS = ['#c5e898', '#fbc4ab', '#ffd166', '#bde4f4'];
@@ -116,22 +117,32 @@ export default function MenuSection({ onSectionVisible }) {
           ? raw.badge || 'Deal Bundle'
           : firstVar?.name || '';
 
-    dispatch(
-      addToCart({
-        itemType: cardProduct.itemType,
-        itemId: raw._id,
-        variantId: firstVar?._id,
-        variantName: variantLabel,
-        spiceLevel: '',
-        extras: [],
-        title: cardProduct.title,
-        image: cardProduct.image,
-        priceValue: Number(firstVar?.price ?? cardProduct.priceValue ?? 0),
-        qty: 1,
-      })
-    );
+    const cartEntry = {
+      itemType: cardProduct.itemType,
+      itemId: raw._id,
+      variantId: firstVar?._id,
+      variantName: variantLabel,
+      spiceLevel: '',
+      extras: [],
+      title: cardProduct.title,
+      image: cardProduct.image,
+      priceValue: Number(firstVar?.price ?? cardProduct.priceValue ?? 0),
+      qty: 1,
+    };
+    dispatch(addToCart(cartEntry));
+    trackAddToCart(cartEntry);
     pulseTray();
   };
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    trackViewItem({
+      id: selectedProduct.id,
+      name: selectedProduct.title,
+      category: selectedProduct.itemType || 'Menu',
+      price: selectedProduct.priceValue,
+    });
+  }, [selectedProduct]);
 
   // Build popular cards
   const popularCards = useMemo(
@@ -540,7 +551,10 @@ export default function MenuSection({ onSectionVisible }) {
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
         onConfirmAdd={(itemsToAdd) => {
-          itemsToAdd.forEach((item) => dispatch(addToCart(item)));
+          itemsToAdd.forEach((item) => {
+            dispatch(addToCart(item));
+            trackAddToCart(item);
+          });
           pulseTray();
         }}
       />

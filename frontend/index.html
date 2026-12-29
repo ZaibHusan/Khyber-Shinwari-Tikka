@@ -9,6 +9,10 @@
 
     <meta name="theme-color" content="#c83d2d" />
     <meta
+      name="google-site-verification"
+      content="hsuB05BeSKv1UvleckvcsNRG36bLZ7JMi2awycd2ef4"
+    />
+    <meta
       name="description"
       content="Raees Khan Khyber Shinwari Tikka at Shakeel Plaza, University Road (Opposite Islamia College), Peshawar. Authentic Mutton Karahi Peshawar, Shinwari Tikka, Mutton Gunderii, Chicken BBQ &amp; Kabli Pulao. Dine-in, takeaway &amp; hot delivery."
     />
@@ -48,7 +52,38 @@
       content="https://shinwaritikka.com/images/shinwari-karahi-feast.jpg"
     />
 
-    <!-- Static Restaurant & WebSite JSON-LD for immediate non-JS crawler discovery -->
+    <!-- Sync initial canonical URL immediately for deep routes before SPA hydration -->
+    <script>
+      (function () {
+        try {
+          var rawPath = window.location.pathname || '/';
+          var cleanPath = rawPath === '/' ? '/' : rawPath.replace(/\/+$/, '');
+          var fullUrl = 'https://shinwaritikka.com' + cleanPath;
+          var canon = document.querySelector('link[rel="canonical"]');
+          if (canon) canon.setAttribute('href', fullUrl);
+          var ogUrl = document.querySelector('meta[property="og:url"]');
+          if (ogUrl) ogUrl.setAttribute('content', fullUrl);
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Google Analytics 4 (Main Customer Site Only: shinwaritikka.com) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-K2DVC30V2D"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      if (
+        window.location.hostname === 'shinwaritikka.com' ||
+        window.location.hostname === 'www.shinwaritikka.com'
+      ) {
+        gtag('config', 'G-K2DVC30V2D', { send_page_view: false });
+      }
+    </script>
+
+    <!-- Static Restaurant, WebSite & FAQPage JSON-LD for immediate crawler discovery -->
     <script type="application/ld+json" data-kst-static-ld="true">
       {
         "@context": "https://schema.org",
@@ -66,7 +101,17 @@
         "image": "https://shinwaritikka.com/images/shinwari-karahi-feast.jpg",
         "logo": "https://shinwaritikka.com/images/logo.png",
         "telephone": "+92-333-9585884",
+        "email": "shinwaritikka26@gmail.com",
         "priceRange": "PKR 500 - 5000",
+        "currenciesAccepted": "PKR",
+        "paymentAccepted": "Cash, Credit Card, Debit Card, Easypaisa, JazzCash, Bank Transfer",
+        "acceptsReservations": false,
+        "hasMenu": {
+          "@type": "Menu",
+          "@id": "https://shinwaritikka.com/#menu",
+          "name": "Raees Khan Khyber Shinwari Tikka Menu",
+          "url": "https://shinwaritikka.com/"
+        },
         "servesCuisine": [
           "Pakistani",
           "Pashtun",
@@ -89,6 +134,23 @@
           "latitude": 33.9969,
           "longitude": 71.4762
         },
+        "hasMap": "https://maps.google.com/maps/search/shakeel%20plaza%2C%20University%20Rd%2C%20opposite%20to%20islamia%20college%2C%20Wahidabad%20Rahat%20Abad%2C%20Peshawar%2C%2025000%2C%20Pakistan/@33.9969,71.4762,17z?hl=en",
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "12:00",
+            "closes": "23:59"
+          }
+        ],
         "sameAs": [
           "https://web.facebook.com/profile.php?id=100095228325786",
           "https://www.tiktok.com/@khybershinwaritikka1",
@@ -114,6 +176,38 @@
           "target": "https://shinwaritikka.com/?q={search_term_string}",
           "query-input": "required name=search_term_string"
         }
+      }
+    </script>
+    <script type="application/ld+json" data-kst-static-ld="true">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What are the most popular meat & Shinwari dishes at Raees Khan Khyber Shinwari Tikka Peshawar?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "At Raees Khan Khyber Shinwari Tikka (Raees Khan Shinwari), our signature dishes include Mutton Shinwari Karahi, Mutton Tikka, Patta Tikka, Lamb Rosh, Mutton Pyaz Karahi, Mutton Gunderii, Chicken Karahi, Chicken Bar BQ, Chicken Badami, and authentic Kabli Pulao."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where is Raees Khan Khyber Shinwari Tikka located in Peshawar?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Raees Khan Khyber Shinwari Tikka is located at Shakeel Plaza, University Rd, Opposite Islamia College, Wahidabad, Rahat Abad, Peshawar, 25000, offering family & executive dine-in, self pick-up, and hot home delivery across Peshawar."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is all meat served at Raees Khan Khyber Shinwari Tikka 100% fresh Zabiha Halal?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, all Mutton Karahi, Shinwari Tikka, Gunderii, Kabli Pulao, and BBQ dishes at Raees Khan Khyber Shinwari Tikka are prepared daily with 100% fresh Zabiha Halal meat cooked to order over charcoal."
+            }
+          }
+        ]
       }
     </script>
 

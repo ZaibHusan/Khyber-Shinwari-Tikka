@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -13,6 +13,7 @@ import { openLocationModal, setFulfillment } from '../redux/fulfillmentSlice';
 import { getSavedCustomer, saveCustomer } from '../utils/customerStorage';
 import { computeTaxPreview } from '../utils/taxHelper';
 import { buildCustomerWhatsappOrderUrl } from '../utils/whatsappOrder';
+import { trackBeginCheckout, trackPurchase } from '../utils/analytics';
 
 const PK_PHONE_REGEX = /^03\d{2}-?\d{7}$/;
 
@@ -107,6 +108,14 @@ export function useCheckout() {
   );
 
   const grandTotal = taxInfo.totalAmount;
+  const trackedCheckoutRef = useRef(false);
+
+  useEffect(() => {
+    if (!trackedCheckoutRef.current && cart.length > 0) {
+      trackedCheckoutRef.current = true;
+      trackBeginCheckout(cart, subtotal, orderType || 'delivery');
+    }
+  }, [cart, subtotal, orderType]);
 
   // 5. Recognize returning customer & check device/PIN lock BEFORE placing order
   const checkPhoneLock = useCallback(
@@ -330,6 +339,7 @@ export function useCheckout() {
       const createdOrder = res.data?.data;
 
       if (createdOrder?.orderCode) {
+        trackPurchase(createdOrder, mode);
         try {
           localStorage.setItem('kst_last_order_code', createdOrder.orderCode);
         } catch {

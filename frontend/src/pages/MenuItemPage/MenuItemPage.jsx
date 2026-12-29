@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
@@ -23,18 +23,22 @@ import { useSettings } from '../../hooks/useSettings';
 import { addToCart, openCartDrawer } from '../../redux/cartSlice';
 import {
   buildBreadcrumbSchema,
+  buildFaqSchema,
   buildMenuItemSchema,
+  buildRestaurantSchema,
   getCategorySeoPath,
   getDrinkSlug,
   getItemSeoPath,
+  humanizeSlug,
   slugifyText,
 } from '../../utils/seo';
+import { trackAddToCart, trackViewItem } from '../../utils/analytics';
 import './MenuItemPage.css';
 
 export default function MenuItemPage({ mode = 'product' }) {
   const { slug } = useParams();
   const dispatch = useDispatch();
-  const { categories, products, deals, drinks, loading, hasFetched } = useMenu();
+  const { categories, products, deals, drinks, error, hasFetched, refetchMenu } = useMenu();
   const { settings } = useSettings();
 
   const matchInfo = useMemo(() => {
@@ -99,8 +103,68 @@ export default function MenuItemPage({ mode = 'product' }) {
   const [selectedDrinkIds, setSelectedDrinkIds] = useState([]);
   const [qty, setQty] = useState(1);
 
-  if (loading && !hasFetched) {
-    return <PageRouteSkeleton />;
+  const trackedItemPrice = raw
+    ? itemType === 'deal'
+      ? Number(raw.price || 0)
+      : Number(availableVariants[0]?.price ?? raw.startingPrice ?? 0)
+    : 0;
+
+  useEffect(() => {
+    if (!raw?._id) return;
+    trackViewItem({
+      id: raw._id,
+      name: raw.name,
+      category: category?.name || itemType,
+      price: trackedItemPrice,
+    });
+  }, [raw?._id, raw?.name, category?.name, itemType, trackedItemPrice]);
+
+  const routePrefix =
+    mode === 'deal' ? '/deals' : mode === 'drink' ? '/drinks' : '/menu';
+  const fallbackCanonicalPath = `${routePrefix}/${slug}`;
+  const fallbackDishName = humanizeSlug(slug) || 'Menu Dish';
+
+  if (!hasFetched && !error) {
+    const pendingCrumbs = [
+      { name: 'Home', path: '/' },
+      { name: fallbackDishName, path: fallbackCanonicalPath },
+    ];
+    return (
+      <>
+        <SeoHead
+          title={`${fallbackDishName} — Peshawar`}
+          description={`Order ${fallbackDishName} fresh from Raees Khan Khyber Shinwari Tikka at Shakeel Plaza, University Road, Peshawar.`}
+          canonicalPath={fallbackCanonicalPath}
+          schemas={[
+            buildRestaurantSchema(settings),
+            buildBreadcrumbSchema(pendingCrumbs),
+          ]}
+        />
+        <PageRouteSkeleton />
+      </>
+    );
+  }
+
+  if (!hasFetched && error) {
+    return (
+      <div className="kst_item_page">
+        <SeoHead
+          title={`${fallbackDishName} — Peshawar`}
+          description={`Order ${fallbackDishName} fresh from Raees Khan Khyber Shinwari Tikka at Shakeel Plaza, University Road, Peshawar.`}
+          canonicalPath={fallbackCanonicalPath}
+          schemas={[buildRestaurantSchema(settings)]}
+        />
+        <Navbar />
+        <main className="kst_item_main" style={{ textAlign: 'center', padding: '48px 16px' }}>
+          <h1>{fallbackDishName}</h1>
+          <p style={{ margin: '10px 0 18px' }}>{error}</p>
+          <button type="button" className="kst_item_order_btn" onClick={refetchMenu}>
+            Retry Loading Dish
+          </button>
+        </main>
+        <Footer />
+      </div>
+    );
   }
 
   if (!matchInfo || !raw) {
@@ -238,20 +302,20 @@ export default function MenuItemPage({ mode = 'product' }) {
         ? `${raw.name} (${detailParts.join(' · ')})`
         : raw.name;
 
-    dispatch(
-      addToCart({
-        itemType,
-        itemId: raw._id,
-        variantId: activeVariant?._id,
-        variantName: variantLabel,
-        spiceLevel: activeSpice,
-        extras: selectedExtras,
-        title: displayTitle,
-        image: itemImage,
-        priceValue: unitItemPrice,
-        qty,
-      })
-    );
+    const mainCartItem = {
+      itemType,
+      itemId: raw._id,
+      variantId: activeVariant?._id,
+      variantName: variantLabel,
+      spiceLevel: activeSpice,
+      extras: selectedExtras,
+      title: displayTitle,
+      image: itemImage,
+      priceValue: unitItemPrice,
+      qty,
+    };
+    dispatch(addToCart(mainCartItem));
+    trackAddToCart(mainCartItem);
 
     selectedDrinkIds.forEach((drinkId) => {
       const drink = suggestedDrinks.find((d) => d._id === drinkId);
@@ -279,6 +343,17 @@ export default function MenuItemPage({ mode = 'product' }) {
     dispatch(openCartDrawer());
   };
 
+  const itemFaqs = [
+    {
+      q: `How much does ${raw.name} cost at Raees Khan Khyber Shinwari Tikka Peshawar?`,
+      a: `${raw.name} starts at Rs. ${basePrice.toLocaleString()} at Raees Khan Khyber Shinwari Tikka (Shakeel Plaza, University Road, Opposite Islamia College, Peshawar), prepared fresh to order with 100% Zabiha Halal ingredients.`,
+    },
+    {
+      q: `Can I order ${raw.name} for home delivery or dine-in in Peshawar?`,
+      a: `Yes, ${raw.name} is available for hot home delivery across Peshawar, self pick-up, and family/executive dine-in at Raees Khan Khyber Shinwari Tikka on University Road.`,
+    },
+  ];
+
   return (
     <div className="kst_item_page">
       <SeoHead
@@ -288,6 +363,7 @@ export default function MenuItemPage({ mode = 'product' }) {
         image={itemImage}
         ogType="product"
         schemas={[
+          buildRestaurantSchema(settings),
           buildBreadcrumbSchema(crumbs),
           buildMenuItemSchema({
             name: raw.name,
@@ -301,6 +377,7 @@ export default function MenuItemPage({ mode = 'product' }) {
             categoryName: categoryLabel,
             urlPath: canonicalPath,
           }),
+          buildFaqSchema(itemFaqs),
         ]}
       />
 

@@ -58,6 +58,7 @@ export function useMenu() {
     drinks,
     loading,
     error,
+    hasFetched,
     refetchMenu: fetchMenu,
   };
 }
